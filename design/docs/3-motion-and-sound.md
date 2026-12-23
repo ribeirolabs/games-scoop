@@ -21,6 +21,7 @@ Physics runs in fixed steps of 1/120 s, so it feels the same at any frame rate. 
 |---|---|
 | Deal | The cards fly in 48 ms apart, then turn over 44 ms apart, each with a snap that climbs in pitch |
 | Drag | The card lifts, leans with speed and casts a longer shadow. A spot lights up under it |
+| Hold the hand or the table | Gold dots light up one by one in a ring around the finger, then a snap and a short buzz. With less motion the whole ring is there at once, still |
 | Someone sets | A double knock and a "Set" tag on their portrait |
 | Clock | The table's edge burns down like a fuse |
 | Last 10 seconds | A tick each second, louder and higher. The room darkens at the edges |
