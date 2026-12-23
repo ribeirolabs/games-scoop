@@ -33,10 +33,12 @@ Send the arrangement as it changes, lightly throttled. If someone disconnects wi
 | Back in time | Same cards, same arrangement, clock where it really is |
 | Not back at the deadline, all 13 placed | The hand counts |
 | Not back at the deadline, cards missing | They sit the round out, 0 points against everyone |
-| Missed 2 rounds in a row, or left | The host chooses: play on, computer takes the seat, or end the match |
+| Not back within 1 minute, or left | They are **away**: still at the table, greyed out, not dealt in. The game goes on without them and nobody waits for them |
+| Opens the game again while away | An "I'm back" button. Press it and they are dealt in next round, with the points they had |
+| Fewer than 2 players left | The match pauses until someone is back |
 | The host drops | The next seat becomes host, so nobody is stuck |
 
-The "sit out" rule is for people who lost signal. Someone who is connected and runs out of time fouls. The host rule and the "13 placed" rule are proposals that nobody has confirmed yet.
+The "sit out" rule is for people who lost signal. Someone who is connected and runs out of time fouls. Igor confirmed the 1 minute and the away rule on 23 December 2026. They replace the earlier idea of the host choosing what happens. The new host, "13 placed" and pause rules are proposals that nobody has confirmed yet.
 
 ## Suggested technology
 TypeScript throughout, React for menus, canvas for the table, one shared rules package. For the table, one small stateful process each with WebSockets, such as a Cloudflare Durable Object per table, or a plain Node server with WebSockets if hosting that is easier. There is little to store: nothing needs a database at first. Solo records stay on the device.
