@@ -29,7 +29,6 @@ export function SoloGame({ mode, onHome, onPointsGuide }: SoloProps) {
 
   if (!run) return null;
   if (deal) {
-    const best = mode === 'one' ? records.one.bestRun : records.two.bestRound;
     return (
       <ArrangeScreen
         dealId={deal.id}
@@ -41,7 +40,13 @@ export function SoloGame({ mode, onHome, onPointsGuide }: SoloProps) {
         me={{ name: text.common.you, face: 'you', total: totalOf(run) }}
         others={[]}
         heading={text.solo.heading[mode](run.done.length + 1, lengthOf(mode))}
-        note={text.solo.note(totalOf(run), best)}
+        run={{
+          done: run.done.map((d) => d.points),
+          of: lengthOf(mode),
+          total: totalOf(run),
+          bestOne: mode === 'one' ? records.one.bestHand : records.two.bestRound,
+          bestRun: mode === 'one' ? records.one.bestRun : null, // not kept for rounds of two
+        }}
         onArrange={(boards) => moveCards(mode, deal.id, boards)}
         onSet={(boards) => setHand(mode, deal.id, boards)}
         onPointsGuide={onPointsGuide}

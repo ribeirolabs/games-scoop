@@ -1,5 +1,6 @@
 import { rowOfSpot } from '@scoop/rules';
 import { CH, CW } from '../kit/card.ts';
+import { PETS_H } from './corner.ts';
 
 /**
  * Where everything goes, in stage units (see Stage: 390 by 560 and up). Pure, so it can be checked at any size.
@@ -29,6 +30,9 @@ export interface Layout {
   clock: { x: number; y: number; box: Rect | null };
   /** Right edge of the row names, from the middle of the board. */
   labels: { x: number; size: number } | null;
+  /** Alone on a computer: the lamp's middle, and the cat's shelf, steam included. */
+  lamp: number | null;
+  shelf: Rect | null;
   /** Drawn in HTML. */
   you: Rect;
   guide: Rect;
@@ -94,7 +98,7 @@ function tall({ W, H, scale, boards, others, waiting }: LayoutInput): Layout {
     labels: W / 2 - (FIVE / 2) * s > 66 ? { x: -(FIVE / 2) * s - 14, size: 20 } : null,
     you: { x: 14, y: 4, w: others ? W / 2 - 50 : W - guideW - 116, h: head - 6 },
     guide: { x: W - 12 - guideW, y: 3, w: guideW, h: touch },
-    setWidth: 0,
+    setWidth: 0, lamp: null, shelf: null,
   };
 }
 
@@ -109,11 +113,14 @@ function wide({ W, H, scale, boards, others }: LayoutInput): Layout {
   const top = two ? table.y + 18 : others ? 94 : table.y + 34, room = table.y + table.h - (two ? 10 : 22) - top;
   const half = (W - 36) / 2, fits = (half - 92) / FIVE, s = Math.min(1.5, room / ROWS, two ? (fits > 0.9 ? fits : (half - 28) / FIVE) : 1.5);
   const tables = two ? [0, 1].map((i) => ({ x: 12 + i * (half + 12), y: table.y, w: half, h: table.h })) : [table];
+  const tight = !two && table.w / 2 - (FIVE / 2) * s < 116; // the row names need room beside the rail
   const labelled = !two || half - FIVE * s > 91;
-  const boardX = two ? tables.map((t) => (labelled ? t.x + t.w - 14 - (FIVE / 2) * s : t.x + t.w / 2)) : [table.x + table.w / 2];
+  const boardX = two ? tables.map((t) => (labelled ? t.x + t.w - 14 - (FIVE / 2) * s : t.x + t.w / 2)) : [table.x + table.w / 2 + (tight ? 14 : 0)];
   const side = Math.min(150, boardX[0]! - (FIVE / 2) * s - 92), middle = 40 + (bar.y - 50) * 0.5;
   const seat = { left: { x: 11, y: middle - 74, w: side, h: 132 }, top: { x: W / 2 - 151, y: 10, w: 302, h: 76 }, right: { x: W - 11 - side, y: middle - 74, w: side, h: 132 } };
-  const setWidth = two ? 140 : 124, clockW = 104;
+  const chalk = { x: 20, y: 20, w: 184, h: 258 }, feet = Math.min(bar.y - 9, chalk.y + chalk.h + 150), alone = !two && !others;
+  const shelf = alone && feet - PETS_H >= chalk.y + chalk.h + 12 ? { x: 17, y: feet - PETS_H, w: 190, h: PETS_H } : null;
+  const setWidth = two ? Math.max(140, 112 / scale) : 124, clockW = 104;
   const box = { x: bar.x + bar.w - setWidth - 14 - clockW, y: bar.y + 1, w: clockW, h: barH - 2 };
   return {
     kind: 'wide', tabs: null, oval: !two, tables, tray, bar, setWidth, status: null,
@@ -121,8 +128,9 @@ function wide({ W, H, scale, boards, others }: LayoutInput): Layout {
     hand: { x: W / 2, y: tray.y + 6 + (CH / 2) * handScale, w: tray.w - 20, pitch: PITCH_X * handScale, rowPitch: 62 * handScale, arc: 0, turn: 0, perRow: 13, middle: two ? 2 : 0 },
     panels: others === 1 ? [seat.top] : others === 2 ? [seat.left, seat.right] : others === 3 ? [seat.left, seat.top, seat.right] : [],
     clock: { x: box.x + box.w / 2, y: box.y + box.h / 2, box },
-    labels: labelled ? { x: -(FIVE / 2) * s - 14, size: two ? 17 : 24 } : null,
-    you: two ? { x: 14, y: 8, w: W - guideW - 54, h: 34 } : others ? { x: 11, y: 11, w: 190, h: 60 } : { x: 14, y: 14, w: board - 14, h: 110 },
+    labels: labelled ? { x: -(FIVE / 2) * s - 14, size: two || tight ? 17 : 24 } : null,
+    you: two ? { x: 14, y: 8, w: W - guideW - 54, h: 34 } : others ? { x: 11, y: 11, w: 190, h: 60 } : chalk,
+    lamp: alone ? table.x + table.w / 2 : null, shelf,
     guide: { x: W - 14 - guideW, y: Math.max(8, (50 - touch) / 2), w: guideW, h: Math.max(33, touch) },
   };
 }
