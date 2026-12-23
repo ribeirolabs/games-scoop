@@ -39,10 +39,9 @@ To play the whole test match on it, about 4 minutes and one table:
 SCOOP_URL=https://scoop.apps-a15.workers.dev npx -w @scoop/e2e playwright test
 ```
 
-To let the GitHub Pages site use it too:
-
-1. Its address must be in `ALLOWED_ORIGINS` in `wrangler.jsonc`. `https://ribeirolabs.github.io` already is.
-2. Set `VITE_SERVER_URL` to the server's address in the build step of `.github/workflows/ci.yml`.
+The GitHub Pages copy plays on the same server:
+- Its address is in `ALLOWED_ORIGINS` in `wrangler.jsonc`, or the server refuses it.
+- The server's address is `VITE_SERVER_URL` in the build step of `.github/workflows/ci.yml`. It is public, like the address of any site.
 
 A new version drops every socket for a moment. Players come back by themselves, to the same cards.
 
