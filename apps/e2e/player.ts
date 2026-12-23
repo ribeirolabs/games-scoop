@@ -1,5 +1,5 @@
 import { expect, type Browser, type BrowserContextOptions, type Page } from '@playwright/test';
-import type { SeatView, ServerMessage, TableView } from '@scoop/protocol';
+import type { SeatView, ServerMessage, Showdown, TableView } from '@scoop/protocol';
 import { emptySpots, type Spots } from '@scoop/rules';
 import { suitOf, valueOf, type Card } from 'poker-hands';
 import { legalHand } from '../../packages/engine/test/legal.ts';
@@ -15,6 +15,8 @@ export class Player {
   view!: TableView;
   /** Rounds in which what they were sent was checked for cards that are not theirs. */
   checked = new Set<number>();
+  /** How each round of this match ended, as sent. */
+  shown = new Map<number, Showdown>();
   problems: string[] = [];
   readonly name: string;
   readonly page: Page;
@@ -44,6 +46,9 @@ export class Player {
     }
     if (message.type !== 'table') return;
     if (secret) this.checked.add(message.view.round);
+    const { phase, round, showdown, facts } = message.view;
+    if (facts && phase !== 'finished') this.problems.push(`was told the match facts in ${phase}, round ${round}`);
+    if (showdown) this.shown.set(round, showdown);
     this.view = message.view;
   }
 
@@ -80,13 +85,15 @@ export class Player {
       await expect(this.page.locator('.tb-key[data-id^="h"]')).toHaveCount(left - i);
     }
   }
-  /** Pick each card, then its spot, for a hand that is not a foul. */
-  async placeWell(): Promise<void> {
-    for (const [spot, card] of legalHand(this.view.hand!.dealt).entries()) {
+  /** Pick each card, then its spot, for a hand that is not a foul. Returns where they went. */
+  async placeWell(): Promise<Spots> {
+    const goal = legalHand(this.view.hand!.dealt);
+    for (const [spot, card] of goal.entries()) {
       await this.page.locator(`.tb-key[data-id^="h"][aria-label="${spoken(card!)}"]`).press('Enter');
       await this.key(`b0-${spot}`).press('Enter');
     }
     await expect(this.page.locator('.tb-key[data-id^="h"]')).toHaveCount(0);
+    return goal;
   }
   async setHand(): Promise<void> {
     await this.button(en.arrange.set).click();
@@ -112,6 +119,17 @@ export class Player {
       await this.page.mouse.up();
     }
     await expect(target).toBeVisible();
+  }
+  /** "See the hands" in the standings, and back. */
+  async lookAtHands(): Promise<void> {
+    await this.watchUntil(en.standings.seeHands);
+    await this.button(en.standings.seeHands).click();
+    await expect(this.button(en.standings.closeHands)).toHaveAttribute('aria-expanded', 'true');
+    const hands = this.page.locator(`[id="${await this.button(en.standings.closeHands).getAttribute('aria-controls')}"]`);
+    await expect(hands).toBeVisible();
+    await this.button(en.standings.closeHands).click();
+    await expect(hands).toHaveCount(0);
+    await expect(this.button(en.standings.seeHands)).toHaveAttribute('aria-expanded', 'false');
   }
   async next(round: number): Promise<void> {
     expect(this.problems, this.name).toEqual([]);
