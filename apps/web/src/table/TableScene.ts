@@ -131,7 +131,9 @@ export class TableScene implements Scene {
       for (const o of props.others) {
         const old = was.others.find((q) => q.seat === o.seat), seat = this.seats.find((q) => q.view.seat === o.seat);
         if (!old || !seat) continue;
-        if (o.set && !old.set) {
+        if (o.away) {
+          if (!old.away) this.speak(say.isAway(o.name));
+        } else if (o.set && !old.set) {
           seat.setAt = this.stage!.T;
           seat.v -= 190;
           S.knock();
@@ -508,13 +510,12 @@ export class TableScene implements Scene {
       S.half();
     }
   }
-  /** Freezes with the cards where they are. A card in the air goes back first. */
+  /** Freezes with the cards where they are, silently: the showdown says who ran out of time. A card in the air goes back first. */
   private timeUp(): void {
     this.letGo();
     if (this.dealing) { this.endDeal(); this.settle(); }
     this.over = true;
     this.doubtAt = 0;
-    if (!this.isSet) S.up();
     this.speak(text.arrange.timeUp);
     this.tell();
   }

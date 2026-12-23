@@ -6,22 +6,22 @@ import { changeSettings, useSettings } from '../settings.ts';
 import { ArrangeScreen } from '../table/ArrangeScreen.tsx';
 
 /**
- * `#/dev/table?others=3&two=1&state=last10&bare=1`. States: deal, play, full, wait, last10, last5, lost, gone, waiting-for-you.
+ * `#/dev/table?others=3&two=1&state=last10&bare=1`. States: deal, play, full, wait, last10, last5, lost, away, waiting-for-you.
  * `bare` hides the strip of switches, for screenshots.
  */
 const query = new URLSearchParams(location.hash.split('?')[1]);
 const EXAMPLE = 'As Jh 8h 6h 3h 5c 6d 7s Qs Qd 9d 8c 4c'.split(' ') as Card[];
 const SECOND = 'Kc Ks Kd 2s 2d Js Jd 5s Ah Tc 9c 5d 4s'.split(' ') as Card[];
-const STATES = ['deal', 'play', 'full', 'wait', 'last10', 'last5', 'lost', 'gone', 'waiting-for-you'] as const;
+const STATES = ['deal', 'play', 'full', 'wait', 'last10', 'last5', 'lost', 'away', 'waiting-for-you'] as const;
 type State = (typeof STATES)[number];
 
-const seat = (i: number, change: Partial<SeatView>): SeatView => ({ seat: i, name: '', face: 'marina', connected: true, heldUntil: null, gone: false, bot: false, ready: true, set: false, placed: 0, total: 0, ...change });
+const seat = (i: number, change: Partial<SeatView>): SeatView => ({ seat: i, name: '', face: 'marina', connected: true, heldUntil: null, away: false, returning: false, ready: true, set: false, placed: 0, total: 0, ...change });
 function people(n: number, state: State): SeatView[] {
-  const quick = state === 'waiting-for-you', lost = state === 'lost', gone = state === 'gone';
+  const quick = state === 'waiting-for-you', lost = state === 'lost', away = state === 'away';
   return [
     seat(1, { name: 'Marina', face: 'marina', total: 22, placed: 8, set: quick }),
     seat(2, { name: 'Bia', face: 'bia', total: -5, placed: 13, set: state !== 'deal' }),
-    seat(3, { name: 'Teo', face: 'teo', total: -31, placed: 5, set: quick, connected: !lost && !gone, gone, heldUntil: lost ? Date.now() + 48_000 : null }),
+    seat(3, { name: 'Teo', face: 'teo', total: -31, placed: 5, set: quick, connected: !lost && !away, away, heldUntil: lost ? Date.now() + 48_000 : null }),
   ].slice(3 - n);
 }
 function start(others: number, two: boolean, state: State) {
@@ -63,6 +63,7 @@ export default function TableDemo() {
           <button type="button" onClick={next}>Someone sets</button>
           <button type="button" onClick={() => everyone((o) => ({ placed: Math.min(13, o.placed + 1) }))}>They place</button>
           <button type="button" onClick={() => everyone((o) => (o.seat === 3 ? { connected: !o.connected, heldUntil: o.connected ? Date.now() + 60_000 : null } : {}))}>Teo drops</button>
+          <button type="button" onClick={() => everyone((o) => (o.seat === 3 ? { away: !o.away, connected: o.away, heldUntil: null } : {}))}>Teo is away</button>
           <button type="button" onClick={() => change((q) => ({ ...q, deadline: Date.now() + 11_000 }))}>Last 10 s</button>
           <button type="button" onClick={() => changeSettings({ lessMotion: !lessMotion })}>Less motion {lessMotion ? 'on' : 'off'}</button>
         </div>

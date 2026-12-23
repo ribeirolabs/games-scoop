@@ -77,7 +77,7 @@ export function Spoken({ scene, view, others }: { scene: TableScene; view: Table
         <TimeLeft scene={scene} />
         {others.length > 0 && (
           <ul aria-label={say.others}>
-            {others.map((o) => <li key={o.seat}>{say.player(o.name, signed(o.total), o.gone || !o.connected ? text.arrange.away : o.set ? text.arrange.setTag : text.arrange.placed(o.placed))}</li>)}
+            {others.map((o) => <li key={o.seat}>{say.player(o.name, signed(o.total), o.away ? text.arrange.away : !o.connected ? say.noSignal : o.set ? text.arrange.setTag : text.arrange.placed(o.placed))}</li>)}
           </ul>
         )}
         <p aria-live="polite" key="said"><span key={view.said.n}>{view.said.text}</span></p>

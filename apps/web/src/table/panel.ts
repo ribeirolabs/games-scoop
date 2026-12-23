@@ -69,7 +69,7 @@ export function frame(stage: Stage, r: Rect, fill: string, rim: string, low = ri
 }
 
 export function drawPanel(stage: Stage, seat: Seat, place: string | null, crown: boolean, now: number): void {
-  const { shape: p, view } = seat, g = stage.g, away = !view.connected || view.gone;
+  const { shape: p, view } = seat, g = stage.g, away = view.away || !view.connected;
   const rim = view.set && !away ? COL.gold : away ? COL.panelEdge : '#8a6aa6';
   g.save();
   g.translate(p.x, p.y + seat.hop * 0.1);
@@ -87,10 +87,12 @@ export function drawPanel(stage: Stage, seat: Seat, place: string | null, crown:
   }
   fit(stage, view.name, p.nameX, p.nameY, p.nameSize, p.nameW, away ? COL.lilac : COL.cream);
   if (away) {
-    const left = view.heldUntil === null || view.gone ? 0 : view.heldUntil - now;
-    for (let i = 0; i < 4; i++) stage.box(p.nameX + i * 6, p.totalY + 5 - i * 4, 4, 4 + i * 4, COL.panelEdge);
-    for (const [x, y] of [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]] as const) stage.box(p.nameX + 24 + x * 3, p.totalY - 9 + y * 3, 3, 3, COL.coral);
-    fit(stage, left > 0 ? clockText(left / 1000) : text.arrange.away, p.w > 200 || p.h <= 110 ? p.nameX : p.gridX, p.h > 110 ? p.countY : p.h * 0.82, Math.min(24, p.h * 0.32), p.nameW, COL.coral);
+    const left = view.heldUntil === null || view.away ? 0 : view.heldUntil - now;
+    // Away keeps their points. Only a lost signal shows the bars and the countdown.
+    if (view.away) stage.text(signed(view.total), p.nameX, p.totalY, p.totalSize, '#8d7f9c', { align: 'left' });
+    else for (let i = 0; i < 4; i++) stage.box(p.nameX + i * 6, p.totalY + 5 - i * 4, 4, 4 + i * 4, COL.panelEdge);
+    if (!view.away) for (const [x, y] of [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]] as const) stage.box(p.nameX + 24 + x * 3, p.totalY - 9 + y * 3, 3, 3, COL.coral);
+    fit(stage, left > 0 ? clockText(left / 1000) : text.arrange.away, p.w > 200 || p.h <= 110 ? p.nameX : p.gridX, p.h > 110 ? p.countY : p.h * 0.82, Math.min(24, p.h * 0.32), p.nameW, view.away ? COL.lilac : COL.coral);
   } else {
     // A narrow panel has no room for both the cards and the tag. All 13 are there anyway.
     const tagged = view.set && p.w <= 200 && p.h <= 110;

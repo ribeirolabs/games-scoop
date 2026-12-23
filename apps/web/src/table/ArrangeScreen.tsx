@@ -19,7 +19,7 @@ export function ArrangeScreen(props: ArrangeProps) {
   const view = useSyncExternalStore(scene.subscribe, scene.snapshot);
   const { layout: at, scale, phase } = view, two = view.cards.boards.length === 2, wide = at?.kind === 'wide';
   const box = (r: Rect): CSSProperties => ({ left: r.x * scale, top: r.y * scale, width: r.w * scale, height: r.h * scale });
-  const free = phase === 'play', slow = others.filter((o) => !o.set);
+  const free = phase === 'play', slow = arranging(others);
 
   const main = phase === 'wait' ? (
     onEdit && others.length > 0 && <button type="button" className="tb-button tb-edit" disabled={!slow.length} onClick={scene.editHand}>{t.edit}</button>
@@ -73,18 +73,20 @@ export function ArrangeScreen(props: ArrangeProps) {
   );
 }
 
+/** Those everyone is waiting for. Nobody waits for someone who is away. */
+const arranging = (others: ArrangeProps['others']) => others.filter((o) => !o.away && !o.set);
+
 /** One line about what is going on. The most pressing thing wins. */
 function Status({ view, others }: { view: TableView; others: ArrangeProps['others'] }): ReactNode {
-  const now = useNow(), slow = others.filter((o) => !o.set), gone = others.find((o) => o.gone), lost = others.find((o) => !o.connected);
+  const now = useNow(), slow = arranging(others), here = others.filter((o) => !o.away), lost = here.find((o) => !o.connected);
   if (view.phase === 'over') return <span data-warn>{t.timeUp}</span>;
   if (view.phase === 'deal') return null;
-  if (gone) return <span data-warn>{t.leftTable(gone.name)}</span>;
   if (lost) {
     const left = (lost.heldUntil ?? 0) - now;
     return <><span data-warn>{t.lostSignal(lost.name)}</span>{left > 0 && <span>{t.seatHeld(clockText(left / 1000))}</span>}</>;
   }
   if (view.phase === 'wait') return others.length ? <span>{slow.length ? t.waitingFor(t.and(slow.map((o) => o.name))) : t.everyoneSet}</span> : null;
-  if (others.length && !slow.length) return <span data-warn>{t.waitingForYou(others.length === 1 ? others[0]!.name : null)}</span>;
+  if (here.length && !slow.length) return <span data-warn>{t.waitingForYou(here.length === 1 ? here[0]!.name : null)}</span>;
   return <span>{t.left(view.cards.hand.length)}</span>;
 }
 

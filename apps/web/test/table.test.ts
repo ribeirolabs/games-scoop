@@ -124,7 +124,7 @@ describe('layout', () => {
   });
 });
 
-const seat = (i: number, change: Partial<SeatView> = {}): SeatView => ({ seat: i, name: `P${i}`, face: 'teo', connected: true, heldUntil: null, gone: false, bot: false, ready: true, set: false, placed: 0, total: 0, ...change });
+const seat = (i: number, change: Partial<SeatView> = {}): SeatView => ({ seat: i, name: `P${i}`, face: 'teo', connected: true, heldUntil: null, away: false, returning: false, ready: true, set: false, placed: 0, total: 0, ...change });
 let deals = 0;
 function setUp(boards: number, others: number, change: Partial<TableProps> = {}, [w, h] = [390, 844]) {
   const u = units(w!, h!);
@@ -222,6 +222,16 @@ describe('the table', () => {
     expect(scene.snapshot().cards).toEqual(before);
     expect(props.onArrange).not.toHaveBeenCalled();
     vi.useRealTimers();
+  });
+
+  it('says once that someone went away, and never that they are set', () => {
+    const { scene, props } = setUp(1, 2, { deadline: Date.now() + 40_000 });
+    const away = { ...props, others: [seat(1), seat(2, { away: true, connected: false })] };
+    scene.sync(away);
+    const { said } = scene.snapshot();
+    expect(said.text).toBe('P2 is away');
+    scene.sync({ ...away, others: [seat(1), seat(2, { away: true, returning: true, set: true })] });
+    expect(scene.snapshot().said.n).toBe(said.n);
   });
 
   it('carries on with the same deal, and starts over with a new one', () => {
