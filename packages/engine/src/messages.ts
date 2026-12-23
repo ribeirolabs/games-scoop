@@ -1,0 +1,70 @@
+import { FACES, NAME_MAX, type ClientMessage, type Face } from '@scoop/protocol';
+import { CLOCK_OPTIONS, ROUNDS_OPTIONS, SEATS_OPTIONS, SPOT_COUNT, type Spots, type TableSettings } from '@scoop/rules';
+import { isCard } from 'poker-hands';
+
+/** Far more than any real message needs. */
+export const MESSAGE_MAX = 2000;
+
+/** Text off the wire to a message with the right shape, or null. Copies only the fields it knows. */
+export function readMessage(text: unknown): ClientMessage | null {
+  if (typeof text !== 'string' || text.length > MESSAGE_MAX) return null;
+  let m: unknown;
+  try {
+    m = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!isRecord(m)) return null;
+  switch (m.type) {
+    case 'hello': {
+      if (typeof m.version !== 'number') return null;
+      const token = typeof m.token === 'string' ? m.token : null;
+      return { type: 'hello', version: m.version, token, name: cleanName(m.name), face: m.face as Face };
+    }
+    case 'ready':
+      return typeof m.ready === 'boolean' ? { type: 'ready', ready: m.ready } : null;
+    case 'settings': {
+      const settings = readSettings(m.settings);
+      return settings && { type: 'settings', settings };
+    }
+    case 'arrange':
+    case 'set':
+      return isRound(m.round) && isSpots(m.spots) ? { type: m.type, round: m.round, spots: m.spots } : null;
+    case 'edit':
+      return isRound(m.round) ? { type: 'edit', round: m.round } : null;
+    case 'next':
+      if (!isRound(m.round)) return null;
+      if (m.phase === undefined) return { type: 'next', round: m.round };
+      return m.phase === 'showdown' || m.phase === 'standings' ? { type: 'next', round: m.round, phase: m.phase } : null;
+    case 'choose':
+      if (m.choice !== 'play-on' && m.choice !== 'computer' && m.choice !== 'end-match') return null;
+      return isRound(m.seat) ? { type: 'choose', seat: m.seat, choice: m.choice } : null;
+    case 'ping':
+      return typeof m.at === 'number' ? { type: 'ping', at: m.at } : null;
+    case 'start':
+    case 'leave':
+      return { type: m.type };
+    default:
+      return null;
+  }
+}
+
+export function readSettings(value: unknown): TableSettings | null {
+  if (!isRecord(value)) return null;
+  const { rounds, clock, seats, bonuses } = value as unknown as TableSettings;
+  const ok = ROUNDS_OPTIONS.includes(rounds) && CLOCK_OPTIONS.includes(clock) && SEATS_OPTIONS.includes(seats) && typeof bonuses === 'boolean';
+  return ok ? { rounds, clock, seats, bonuses } : null;
+}
+
+export const isFace = (value: unknown): value is Face => (FACES as readonly unknown[]).includes(value);
+
+/** No invisible or control characters, one space at a time, cut to length. '' when nothing is left. */
+export function cleanName(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const text = value.replace(/\s+/gu, ' ').replace(/\p{C}/gu, '').trim();
+  return [...text].slice(0, NAME_MAX).join('').trim();
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+const isRound = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0;
+const isSpots = (value: unknown): value is Spots => Array.isArray(value) && value.length === SPOT_COUNT && value.every((c) => c === null || isCard(c));
