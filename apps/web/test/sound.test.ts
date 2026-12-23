@@ -3,12 +3,12 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 /** A browser that only starts audio inside the gestures phones accept. */
 let allowed = false, stuck = false, now = 0;
 const made: FakeAudio[] = [];
-class FakeAudio {
+class FakeAudio extends EventTarget {
   state: string = allowed ? 'running' : 'suspended';
   currentTime = 0; sampleRate = 8; destination = {}; started = 0;
   /** The first gain made: the volume of everything. */
   gain: ReturnType<typeof param> | null = null;
-  constructor() { made.push(this); }
+  constructor() { super(); made.push(this); }
   resume() {
     if (stuck) return new Promise<void>(() => {});
     if (!allowed) return Promise.reject(new Error('NotAllowedError'));
@@ -94,6 +94,35 @@ test('comes back by itself when the page is seen again, where the browser allows
   made[0]!.state = 'interrupted';
   fire('visibilitychange', true, {}, doc);
   expect(made[0]!.state).toBe('running');
+});
+
+test('after a lock the next touch makes new audio, even if the old one says it is running', async () => {
+  const { S } = await load();
+  touch();
+  doc.hidden = true;
+  fire('visibilitychange', false, {}, doc);
+  doc.hidden = false;
+  fire('visibilitychange', false, {}, doc);
+  expect(made[0]!.state).toBe('running'); // what iOS can say while playing nothing
+  touch();
+  S.over();
+  expect(made).toHaveLength(2);
+  expect(made[0]!.state).toBe('closed');
+  expect(made[1]!.state).toBe('running');
+  expect(made[1]!.started).toBe(1);
+  touch();
+  expect(made).toHaveLength(2); // once is enough
+});
+
+test('the same after a call, which does not hide the page', async () => {
+  await load();
+  touch();
+  made[0]!.state = 'interrupted';
+  made[0]!.dispatchEvent(new Event('statechange'));
+  made[0]!.state = 'running';
+  touch();
+  expect(made).toHaveLength(2);
+  expect(made[1]!.state).toBe('running');
 });
 
 test('starts over when it stays asleep through a gesture', async () => {
