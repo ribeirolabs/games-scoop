@@ -19,22 +19,34 @@ For phones on the same wifi, use the computer's address instead of `localhost`.
 
 `npm test -w @scoop/server` starts its own copy, with nothing to set up.
 
-## Put it online
-You need a Cloudflare account. It is built for the free plan: check the current limits before a big night.
+## Online
+It is at https://scoop.apps-a15.workers.dev, on Cloudflare's free plan. Every merge to `main` builds and publishes it by itself. Cloudflare is connected to this one repository, so there is no token to keep.
 
-1. `npx wrangler login`
-2. `npm run deploy -w @scoop/server` builds the game with online play on, then uploads both. Wrangler prints the address.
-3. Open the address and make a table.
+The settings are in the Cloudflare dashboard, under Workers & Pages > `scoop` > Settings > Build:
 
-To let the GitHub Pages site use it too:
+| Setting | Value | Why |
+|---|---|---|
+| Project name | `scoop` | Must be the `name` in `wrangler.jsonc` |
+| Root directory | `apps/server` | Where `wrangler.jsonc` is |
+| Build command | `npm ci --prefix ../.. && npm run build:web` | Installing from here leaves out what the game needs, so it installs from the top |
+| Deploy command | `npx wrangler deploy` | |
+| Preview builds | Off | Only `main` is published |
 
-1. Its address must be in `ALLOWED_ORIGINS` in `wrangler.jsonc`. `https://ribeirolabs.github.io` already is.
-2. Set `VITE_SERVER_URL` to the server's address in the build step of `.github/workflows/ci.yml`.
+By hand, from a computer: `npx wrangler login`, then `npm run deploy -w @scoop/server`.
+
+To play the whole test match on it, about 4 minutes and one table:
+```
+SCOOP_URL=https://scoop.apps-a15.workers.dev npx -w @scoop/e2e playwright test
+```
+
+The GitHub Pages copy plays on the same server:
+- Its address is in `ALLOWED_ORIGINS` in `wrangler.jsonc`, or the server refuses it.
+- The server's address is `VITE_SERVER_URL` in the build step of `.github/workflows/ci.yml`. It is public, like the address of any site.
 
 A new version drops every socket for a moment. Players come back by themselves, to the same cards.
 
 ## Limits
-The free plan allows 100,000 requests a day, and messages from players count too. `test/cost.test.ts` counts a whole match and fails if it gets chatty.
+The free plan allows 100,000 requests and 13,000 GB-s of running time a day, and messages from players count too. Past either, tables stop working until 00:00 UTC. Playing alone still works. `test/cost.test.ts` counts a whole match and fails if it gets chatty.
 - Looking up or joining: 60 a minute per address. Making tables: 10 a minute. Both in `wrangler.jsonc`.
 - A table goes after 30 minutes with nobody there, or 6 hours with nothing happening. Both in `packages/engine/src/table.ts`.
 - If a new version changes the shape of `Table`, raise `TABLE_VERSION` there. Tables from before are then forgotten.
