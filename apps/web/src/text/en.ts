@@ -28,7 +28,38 @@ export const en = {
   arrange: {},
 
   /** Showdown, bonuses, scoop, foul. */
-  showdown: {},
+  showdown: {
+    label: 'The showdown. Hold anywhere on the table to speed it up.',
+    hold: 'Hold to speed up',
+    match: (total: string) => `Match ${total}`,
+    tie: 'Tie',
+    foul: 'Foul',
+    late: 'Time’s up',
+    satOut: 'Sat out',
+    topBeatsMiddle: 'Your top beats your middle',
+    middleBeatsBottom: 'Your middle beats your bottom',
+    notPlaced: 'Not every card was placed',
+    /** On your label when a hand pays extra. */
+    bonus: (hand: string, points: string, each: boolean) => `${hand}  ${points}${each ? ' each' : ''}`,
+    scoop: 'Scoop!',
+    scooped: 'Scooped!',
+    /** For screen readers. */
+    say: {
+      and: 'and',
+      points: (n: number) => (n ? `You ${n > 0 ? 'win' : 'lose'} ${Math.abs(n)} ${Math.abs(n) === 1 ? 'point' : 'points'}.` : 'No points.'),
+      hand: (name: string, hand: string, bonus: number) => `${name}: ${hand}${bonus ? `, bonus ${bonus}` : ''}.`,
+      youFoul: (reason: string) => `You fouled. ${reason}.`,
+      youLate: 'You ran out of time. That is a foul.',
+      foul: (name: string) => `${name} fouled.`,
+      late: (name: string) => `${name} ran out of time. That is a foul.`,
+      scoop: (names: string) => `Scoop! You won all three rows from ${names}.`,
+      wholeTable: 'Scoop! You won all three rows from the whole table.',
+      scooped: (names: string) => `Scooped. You lost all three rows to ${names}.`,
+      end: (round: number, match: number) => `Round over. ${round > 0 ? 'Plus ' : round < 0 ? 'Minus ' : ''}${Math.abs(round)} for the round. ${match < 0 ? 'Minus ' : ''}${Math.abs(match)} for the match.`,
+      youSatOut: 'Round over. You sat this one out.',
+      theirEnd: (name: string, points: number) => `${name}: ${points < 0 ? 'minus ' : ''}${Math.abs(points)}.`,
+    },
+  },
 
   /** Standings and match end. */
   standings: {},
