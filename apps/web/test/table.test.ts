@@ -3,7 +3,7 @@ import { DECK, shuffle, valueOf, type Card } from 'poker-hands';
 import type { SeatView } from '@scoop/protocol';
 import { emptySpots, SPOT_COUNT, type Spots } from '@scoop/rules';
 import type { Stage } from '../src/kit/index.ts';
-import { arrange, cardAt, clearBoards, isComplete, nextFree, place, sortHand, spotOf, toHand, type Arrangement } from '../src/table/arrangement.ts';
+import { arrange, cardAt, clearBoards, fillRest, isComplete, nextFree, place, sortHand, spotOf, toHand, type Arrangement } from '../src/table/arrangement.ts';
 import { handXY, layoutTable, spotXY, type Rect } from '../src/table/layout.ts';
 import { TableScene, type TableProps } from '../src/table/TableScene.ts';
 
@@ -92,6 +92,23 @@ describe('arrangement', () => {
   });
 });
 
+describe('fill the rest', () => {
+  it.each([1, 2])('puts the hand, left to right, where taps would have put it, and moves nothing else: %i board(s)', (n) => {
+    for (let game = 0; game < 200; game++) {
+      const roll = dice(game + n * 1000), dealt = shuffle(DECK, roll).slice(0, n * 13);
+      let a = arrange(dealt, boardsOf(n));
+      for (let i = roll(n * 13 + 1); i > 0; i--) a = place(a, dealt[roll(dealt.length)]!, { board: roll(n), spot: roll(13) });
+      if (roll(2)) a = sortHand(a, roll(2) ? 'rank' : 'suit');
+      const board = roll(n), full = fillRest(a, board);
+      let taps = a, on = board;
+      for (const card of a.hand) { const to = nextFree(taps, on, [0, 1])!; taps = place(taps, card, to); on = to.board; }
+      expect(full).toEqual(taps);
+      expect(isComplete(full)).toBe(true);
+      a.boards.forEach((b, i) => b.forEach((card, spot) => { if (card) expect(full.boards[i]![spot]).toBe(card); }));
+    }
+  });
+});
+
 const SIZES = [[320, 480], [375, 548], [390, 664], [390, 844], [430, 932], [820, 1180], [768, 1024], [600, 700], [1024, 768], [1180, 820], [1280, 800], [1366, 650], [844, 390], [667, 375], [1920, 1080], [2560, 1440]] as const;
 /** The stage's own arithmetic. */
 function units(w: number, h: number) {
@@ -163,6 +180,7 @@ describe('the table', () => {
       else if (kind < 95) scene.putDown();
       else if (kind < 96) scene.show(roll(2));
       else if (kind < 97 && roll(4) === 0) scene.clear();
+      else if (kind < 97 && roll(6) === 0) scene.fill();
       else if (kind < 98) scene.setHand();
       else if (kind < 99) scene.editHand();
       else scene.layout();
@@ -175,6 +193,71 @@ describe('the table', () => {
   });
 
   const fill = (scene: TableScene, n = 13) => { for (let i = 0; i < n; i++) { scene.press({ hand: 0 }); scene.press({ hand: 0 }); } };
+
+  it.each(['fingers', 'time'])('filling hands over every card at once, holds Set hand back until they land, and survives %s', async (what) => {
+    vi.useFakeTimers();
+    const { scene, props, stage } = setUp(2, 0, { deadline: Date.now() + 5000 }), waits: (() => void)[] = [];
+    stage.wait = () => new Promise((ok) => waits.push(ok));
+    fill(scene, 3);
+    const kept = [8, 9, 10].map((spot) => scene.snapshot().cards.boards[0]![spot]);
+    scene.fill();
+    expect(scene.snapshot()).toMatchObject({ filling: true, complete: true });
+    expect(isComplete({ hand: [], boards: vi.mocked(props.onArrange).mock.lastCall![0] })).toBe(true);
+    expect([8, 9, 10].map((spot) => scene.snapshot().cards.boards[0]![spot])).toEqual(kept);
+    scene.setHand();
+    expect(props.onSet).not.toHaveBeenCalled();
+    if (what === 'time') { vi.advanceTimersByTime(5001); scene.step(1 / 120); expect(scene.snapshot().phase).toBe('over'); }
+    else {
+      for (let i = 0; i < 40; i++) { waits.splice(0).forEach((ok) => ok()); await Promise.resolve(); await Promise.resolve(); }
+      expect(scene.snapshot()).toMatchObject({ filling: false, phase: 'play', board: 1 });
+      scene.setHand();
+      expect(props.onSet).toHaveBeenCalledTimes(1);
+    }
+    expectAllThere(scene.snapshot().cards, props.dealt);
+    vi.useRealTimers();
+  });
+
+  it('two quick taps fill from the hand and ask on the table, and slower or wider ones are two single taps', () => {
+    vi.useFakeTimers();
+    const { scene } = setUp(1, 0, { deadline: Date.now() + 60_000 }), look = scene.snapshot, hand = () => look().cards.hand.length;
+    const settle = () => { for (let i = 0; i < 240; i++) scene.step(1 / 120); }, wait = (ms: number) => { vi.advanceTimersByTime(ms); };
+    const tap = (x: number, y: number) => { scene.down(x, y, finger('pointerdown')); scene.up(x, y, finger('pointerup')); };
+    const card = (i: number): [number, number] => { const [x, y] = handXY(look().layout!, i, hand()); return [x, y]; };
+    settle();
+    const [x, y] = card(3);
+    tap(x, y); wait(500); settle(); tap(x, y); // slow, same place
+    expect(hand()).toBe(11);
+    wait(500); settle(); tap(...card(1)); wait(150); settle(); tap(...card(8)); // quick, two different cards
+    expect(hand()).toBe(9);
+    wait(500); settle();
+    const [a, b] = card(0), kept = look().cards.boards[0]!.filter(Boolean);
+    tap(a, b); wait(150); tap(a, b);
+    expect(hand()).toBe(0);
+    expect(look().cards.boards[0]).toEqual(expect.arrayContaining(kept));
+    tap(a, b); // the third of the burst
+    expect(hand()).toBe(0);
+    wait(500); tap(200, 5); settle(); wait(500);
+
+    // On a card: the first tap takes it back, the second puts it there again and asks.
+    const before = look().cards, [p, q] = spotXY(look().layout!, 0, 4);
+    tap(p, q); expect(hand()).toBe(1);
+    wait(150); tap(p, q);
+    expect(look()).toMatchObject({ asking: true });
+    expect(look().cards).toEqual(before);
+    scene.answer(true); // still the same burst
+    expect(hand()).toBe(0);
+    wait(400); tap(p, q); // beside the question
+    expect(look()).toMatchObject({ asking: false });
+    expect(hand()).toBe(0);
+    wait(500); settle(); tap(p, q); wait(100); tap(p, q); wait(400);
+    scene.answer(true);
+    expect(look()).toMatchObject({ asking: false });
+    expect(hand()).toBe(13);
+    // Nothing to reset: no question.
+    wait(500); tap(p, q); wait(100); tap(p, q);
+    expect(look()).toMatchObject({ asking: false });
+    vi.useRealTimers();
+  });
 
   it('sets only a full hand, and once', () => {
     const { scene, props } = setUp(1, 2, { deadline: Date.now() + 40_000 });

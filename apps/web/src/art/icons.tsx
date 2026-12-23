@@ -3,6 +3,7 @@
  *
  *   Back, Forward       arrows (5 x 7)
  *   Close, Check        (7 x 7, 9 x 6)
+ *   Reset               the table is emptied (11 x 11)
  *   Plus                an open seat (8 x 8)
  *   Copy, Share         the invite link (9 x 10)
  *   Hourglass           the clock (9 x 10)
@@ -51,6 +52,7 @@ function icon(name: BitmapName, usual = 4) {
 export const Back = icon('back');
 export const Forward = icon('forward');
 export const Close = icon('close', 3);
+export const Reset = icon('reset', 2);
 export const Check = icon('check', 3);
 export const Plus = icon('plus');
 export const Copy = icon('copy', 2);

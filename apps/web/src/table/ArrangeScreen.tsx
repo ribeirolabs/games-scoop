@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import type { ArrangeProps, SoloRun } from '../contracts.ts';
 import { StageView, wake } from '../kit/index.ts';
 import { signed, text } from '../text/index.ts';
+import { Reset } from '../art/icons.tsx';
 import './arrange.css';
 import { placed } from './arrangement.ts';
 import type { Rect } from './layout.ts';
@@ -22,18 +23,24 @@ export function ArrangeScreen(props: ArrangeProps) {
   const box = (r: Rect): CSSProperties => ({ left: r.x * scale, top: r.y * scale, width: r.w * scale, height: r.h * scale });
   const free = phase === 'play', slow = arranging(others);
 
+  // Around the top and the bottom row of the board in use, and the middle of the table.
+  const x = at?.boardX[at.tabs ? view.board : 0] ?? 0, k = at?.boardScale ?? 1;
+  const lines = (row: number): Rect => ({ x: x - 158 * k, y: at!.boardY + (93 * row - 43) * k, w: 316 * k, h: 86 * k });
+  const middle: Rect = at ? { x: at.tables[0]!.x, y: at.boardY - 43 * k, w: at.tables.at(-1)!.x + at.tables.at(-1)!.w - at.tables[0]!.x, h: 272 * k } : { x: 0, y: 0, w: 0, h: 0 };
+
   const main = phase === 'wait' ? (
     onEdit && others.length > 0 && <button type="button" className="tb-button tb-edit" disabled={!slow.length} onClick={scene.editHand}>{t.edit}</button>
   ) : (
-    <button type="button" className="tb-button tb-set" disabled={!free || !view.complete} onClick={scene.setHand}>{two ? t.setBoth : t.set}</button>
+    <button type="button" className="tb-button tb-set" disabled={!free || !view.complete || view.filling} onClick={scene.setHand}>{two ? t.setBoth : t.set}</button>
   );
-  const tools = (phase !== 'wait' || wide) && (['rank', 'suit'] as const).map((by) => (
-    <button key={by} type="button" className="tb-button" aria-pressed={view.sort === by} aria-label={by === 'rank' ? t.byRank : t.bySuit} disabled={!free || !view.cards.hand.length} onClick={() => scene.sortBy(by)}>
-      {wide ? (by === 'rank' ? t.byRank : t.bySuit) : by === 'rank' ? t.byRankShort : t.bySuitShort}
-    </button>
-  ));
-  const clear = (phase !== 'wait' || wide) && (
-    <button type="button" className="tb-button tb-plain" aria-label={t.clear} disabled={!free || view.cards.hand.length === props.dealt.length} onClick={scene.clear}>{wide ? t.clear : t.clearShort}</button>
+  const by = view.sort === 'rank' ? 'suit' : 'rank'; // the button says what a press will do
+  const sort = (phase !== 'wait' || wide) && (
+    <button type="button" className="tb-button" disabled={!free || !view.cards.hand.length} onClick={() => scene.sortBy(by)}>{by === 'rank' ? t.byRank : t.bySuit}</button>
+  );
+  // Two quick taps mean nothing to a keyboard or a screen reader, so they get unseen buttons, about where the gestures are.
+  // Never `disabled`: that would throw the keyboard's focus away.
+  const key = (r: Rect, label: string, on: boolean, act: () => void) => (
+    <button type="button" className="tb-key" style={box(r)} aria-label={label} aria-disabled={!on} onClick={act} />
   );
 
   return (
@@ -57,6 +64,9 @@ export function ArrangeScreen(props: ArrangeProps) {
               </button>
             ))}
             <Spoken scene={scene} view={view} others={others} />
+            {phase === 'play' && key(lines(0), two ? t.resetBoth : t.reset, scene.canReset(), scene.askReset)}
+            {phase === 'play' && key(lines(2), t.fill, scene.canFill(), scene.fill)}
+            {view.asking && <AskReset two={two} at={box(middle)} answer={scene.answer} />}
             {at.status && <div className="tb-status" style={box(at.status)}><Status view={view} others={others} /></div>}
             {wide && phase === 'wait' && others.length > 0 && at.tray && (
               <div className="tb-isset" style={box(at.tray)}>
@@ -65,13 +75,38 @@ export function ArrangeScreen(props: ArrangeProps) {
               </div>
             )}
             <div className="tb-bar" style={box(at.bar)}>
-              {tools}{clear}
+              {sort}
               {wide && <div className="tb-status"><Status view={view} others={others} /></div>}
               {at.clock.box && <span style={{ flex: 'none', width: (at.clock.box.w + 4) * scale }} />}
               {main || (wide && <span />)}
             </div>
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** The clock goes on, so this is small, in place, and gone with any tap beside it. */
+function AskReset({ two, at, answer }: { two: boolean; at: CSSProperties; answer(yes: boolean): void }) {
+  const box = useRef<HTMLDivElement>(null), title = useId();
+  useEffect(() => {
+    const from = document.activeElement as HTMLElement | null;
+    box.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true });
+    return () => from?.focus({ preventScroll: true });
+  }, []);
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') answer(false);
+    if (e.key !== 'Tab') return;
+    e.preventDefault(); // two buttons: Tab goes to the other one
+    [...box.current!.querySelectorAll('button')].find((b) => b !== document.activeElement)?.focus();
+  };
+  return (
+    <div className="tb-ask" style={at}>
+      <div ref={box} role="alertdialog" aria-labelledby={title} onKeyDown={onKey}>
+        <h2 id={title}>{two ? t.askResetBoth : t.askReset}</h2>
+        <button type="button" className="tb-button" data-first onClick={() => answer(false)}>{t.keep}</button>
+        <button type="button" className="tb-button tb-yes" onClick={() => answer(true)}><Reset pixel={2} />{t.reset}</button>
       </div>
     </div>
   );
