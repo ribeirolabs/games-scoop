@@ -35,7 +35,18 @@
 .st-end .st-wait { justify-content: center; }
 .st-buttons { display: flex; gap: calc(var(--u) * 16); }
 .st-button { --e: 4px; flex: 1; height: max(44px, var(--u) * 48); font-size: calc(var(--u) * 26); background: var(--panel-shade); box-shadow: 0 calc(-1 * var(--e)) 0 var(--panel-shade), 0 var(--e) 0 var(--panel-low); }
-.st-foot > .st-button { flex: none; }
+.st-round-foot .st-go { flex: 1.4; }
+.st-see { font-size: calc(var(--u) * 24); }
+.st-hands { position: absolute; inset: 0; background: var(--night); }
+
+/* Always there for screen readers. Seen only where there is room: see below. */
+.st-facts { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); }
+.st-facts > div { animation: st-fade .3s both; }
+.st-facts dt { color: var(--quiet); white-space: nowrap; }
+.st-facts dd { margin: 0; display: flex; gap: .35em; }
+.st-facts b { font-weight: 400; color: var(--gold-lit); }
+.st-names { position: relative; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-measure { position: absolute; visibility: hidden; }
 .st-button:active { transform: translateY(4px); box-shadow: 0 -4px 0 var(--panel-shade); }
 .st-go { flex: 2; color: var(--ink); background: var(--gold); box-shadow: 0 calc(-1 * var(--e)) 0 var(--gold), 0 var(--e) 0 var(--gold-shade); }
 .st-go:active { box-shadow: 0 -4px 0 var(--gold); }
@@ -63,13 +74,40 @@
   .st-table { grid-area: 1 / 2 / 3 / 3; }
   .st-after { display: none; }
   .st-foot, .st-end .st-foot { height: calc(var(--u) * 88); width: min(100%, max(880px, var(--u) * 1000)); flex-direction: row; align-items: center; justify-content: space-between; padding: 0 calc(var(--u) * 36); }
-  .st-foot:not(:has(.st-buttons)) { padding-right: calc(50% + var(--u) * 20); }
-  .st-foot:has(.st-hold) { padding: 0; }
-  .st-foot > .st-button { min-width: calc(var(--u) * 190); }
+  /* Ready ends with the left column. The hands are under the right one, which they are about. */
+  .st-round-foot { display: grid; grid-template-columns: calc(50% - var(--u) * 220) calc(var(--u) * 200) 1fr; justify-content: normal; gap: 0; }
+  .st-round-foot .st-buttons { display: contents; }
+  .st-round-foot .st-button { grid-row: 1; }
+  .st-round-foot .st-buttons .st-go { grid-column: 2; min-width: 0; }
+  .st-round-foot .st-buttons .st-see { grid-column: 3; justify-self: end; min-width: calc(var(--u) * 170); font-size: calc(var(--u) * 26); }
+  .st-round-foot .st-wait { white-space: nowrap; }
   .st-wait { flex-direction: column; gap: 0; white-space: nowrap; }
   .st-buttons { margin-left: auto; }
   .st-buttons .st-button { min-width: calc(var(--u) * 140); }
   .st-buttons .st-go { min-width: calc(var(--u) * 230); }
+}
+/* A tall phone: one line each. */
+@container (max-aspect-ratio: 1/1.9) {
+  .st-told .st-main { bottom: calc(var(--u) * 200); }
+  .st-told .st-foot { height: calc(var(--u) * 200); }
+  .st-facts { position: static; width: auto; height: calc(var(--u) * 74); margin: 0 0 auto; padding-top: calc(var(--u) * 10); clip-path: none; font-size: calc(var(--u) * 20); line-height: calc(var(--u) * 22); }
+  .st-facts > div { display: flex; justify-content: space-between; gap: 1em; }
+  .st-facts dt { flex: none; }
+}
+/* A tablet or a computer: side by side. */
+@container (min-width: 600px) and (min-height: 500px) {
+  .st-facts { position: static; width: auto; height: auto; margin: 0; clip-path: none; display: flex; gap: calc(var(--u) * 20); font-size: calc(var(--u) * 20); line-height: 1.1; }
+  .st-facts > div { flex: 1; }
+}
+@container (min-width: 600px) and (min-height: 500px) and (max-aspect-ratio: 1/1) {
+  .st-told .st-main { bottom: calc(var(--u) * 172); }
+  .st-told .st-foot { height: calc(var(--u) * 172); }
+  .st-facts { height: calc(var(--u) * 62); margin-bottom: auto; padding-top: calc(var(--u) * 14); }
+}
+@container (min-height: 500px) and (min-aspect-ratio: 1/1) {
+  .st-facts { flex: 1; }
+  .st-told .st-foot { gap: calc(var(--u) * 24); }
+  .st-told .st-wait { white-space: normal; width: calc(var(--u) * 150); text-align: right; }
 }
 @keyframes st-in { from { opacity: 0; transform: translateX(calc(var(--u) * -40)); } }
 @keyframes st-land { from { opacity: 0; transform: scale(1.8); } }

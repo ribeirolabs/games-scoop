@@ -15,7 +15,7 @@ export default function StandingsDemo() {
   return (
     <main style={{ position: 'fixed', inset: 0 }}>
       {end
-        ? <MatchEndScreen key={`${i}-${take}`} seats={end.seats} you={end.you} onPlayAgain={end.host ? again : undefined} onHome={again} />
+        ? <MatchEndScreen key={`${i}-${take}`} seats={end.seats} you={end.you} facts={end.facts ?? null} onPlayAgain={end.host ? again : undefined} onHome={again} />
         : <Standings key={`${i}-${take}`} name={name} />}
       {!clean && (
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, display: 'flex', gap: 8, padding: 4, font: '14px sans-serif', opacity: 0.8 }}>

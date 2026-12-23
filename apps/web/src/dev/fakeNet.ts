@@ -54,7 +54,7 @@ const refused = (error: ErrorCode): TableClient => {
   return { state: () => state, subscribe: () => () => {}, send() {}, close() {} };
 };
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
-const blank = (code: string, settings: TableSettings): TableView => ({ code, phase: 'waiting', settings, round: 0, you: 0, host: 0, seats: [], deadline: null, hand: null, showdown: null });
+const blank = (code: string, settings: TableSettings): TableView => ({ code, phase: 'waiting', settings, round: 0, you: 0, host: 0, seats: [], deadline: null, hand: null, showdown: null, facts: null });
 
 function sit(from: TableView, me: { name: string; face: Face }, keep: (view: TableView) => void): { client: TableClient; tricks: Tricks } {
   let state: TableState = { link: 'connecting', view: null, clockOffset: 0, error: null };

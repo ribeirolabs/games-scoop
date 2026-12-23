@@ -42,7 +42,7 @@ function view(part: Partial<TableView> = {}, me: { set?: boolean; ready?: boolea
   const seat = { face: 'teo' as const, connected: true, heldUntil: null, away: false, returning: false, ready: false, set: false, placed: 0, total: 0 };
   return {
     code: 'K7QZ', phase: 'arranging', settings: DEFAULT_SETTINGS, round: 1, you: 0, host: 0, deadline: serverNow() + 90_000,
-    hand: { dealt, spots: emptySpots() }, showdown: null, seats: [{ ...seat, seat: 0, name: 'Me', ...me }, { ...seat, seat: 1, name: 'Teo' }], ...part,
+    hand: { dealt, spots: emptySpots() }, showdown: null, facts: null, seats: [{ ...seat, seat: 0, name: 'Me', ...me }, { ...seat, seat: 1, name: 'Teo' }], ...part,
   };
 }
 const spots = (n: number): Spots => dealt.map((c, i) => (i < n ? c : null));
