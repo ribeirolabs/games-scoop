@@ -7,7 +7,7 @@ import { ArrangeScreen } from '../table/ArrangeScreen.tsx';
 
 /**
  * `#/dev/table?others=3&two=1&state=last10&bare=1`. States: deal, play, full, wait, last10, last5, lost, away, waiting-for-you.
- * `bare` hides the strip of switches, for screenshots.
+ * `first` is a first run, without records. `bare` hides the strip of switches, for screenshots.
  */
 const query = new URLSearchParams(location.hash.split('?')[1]);
 const EXAMPLE = 'As Jh 8h 6h 3h 5c 6d 7s Qs Qd 9d 8c 4c'.split(' ') as Card[];
@@ -49,7 +49,7 @@ export default function TableDemo() {
       <div style={{ position: 'relative', flex: 1, minHeight: 0 }}>
         <ArrangeScreen
           {...now} me={{ name: 'Igor', face: 'you', total: 14 }}
-          heading={two ? 'Two hands' : n ? 'Round 4 of 10' : 'Hand 4 of 10'} {...(two ? { note: 'Round 2 of 5. Run 19, best 27' } : n ? {} : { note: 'Run 20, best 84' })}
+          heading={two ? 'Round 2 of 5' : n ? 'Round 4 of 10' : 'Hand 4 of 10'} {...(two ? { run: { done: [19], of: 5, total: 19, bestOne: 27, bestRun: null } } : n ? {} : { run: query.has('first') ? { done: [], of: 10, total: 0, bestOne: null, bestRun: null } : { done: [6, 14, 0], of: 10, total: 20, bestOne: 16, bestRun: 84 } })}
           onArrange={() => {}} onSet={() => setTimeout(() => change((q) => ({ ...q, isSet: true })), 120)} onPointsGuide={() => {}}
           {...(two || !n ? {} : { onEdit: () => setTimeout(() => change((q) => ({ ...q, isSet: false })), 120) })}
         />
