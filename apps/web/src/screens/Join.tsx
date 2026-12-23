@@ -8,10 +8,6 @@ import { useNet } from './plugs.ts';
 import { cleanCode, go, isCode, tablePath } from './router.ts';
 import { useWho } from './Who.tsx';
 
-/** Why someone new cannot sit here, or null when they can. */
-export const refusal = (peek: TablePeek | null): Problem | null =>
-  !peek ? 'no-table' : peek.phase !== 'waiting' ? 'started' : peek.open < 1 ? 'full' : null;
-
 /** Code first. A phone asks for the name on the next screen, bigger ones on the same. */
 export function Join() {
   const t = text.menus.join, net = useNet(), phone = usePhone(), who = useWho();
@@ -27,12 +23,12 @@ export function Join() {
     if (hasSeatAt(code)) return go(tablePath(code));
     setBusy(true);
     try {
-      const no = refusal(await net.peekTable(code));
-      if (!no) {
+      // Only whether it exists. Someone with a seat gets in even when it is full or playing, so the table itself decides.
+      if (await net.peekTable(code)) {
         if (!phone) rememberTable(code);
         return go(tablePath(code));
       }
-      setWhy(no);
+      setWhy('no-table');
     } catch (error) {
       setWhy(problemOf(error));
     }
@@ -72,7 +68,7 @@ export function Invite({ code, onSit }: { code: string; onSit(me: Player): void 
     setWhy(null);
     if (!isCode(code)) return setWhy('no-table');
     net.peekTable(code).then(
-      (found) => { if (!gone) { setPeek(found); setWhy(refusal(found)); } },
+      (found) => { if (!gone) { setPeek(found); if (!found) setWhy('no-table'); } },
       (error: unknown) => { if (!gone) setWhy(problemOf(error)); },
     );
     return () => { gone = true; };
@@ -84,8 +80,7 @@ export function Invite({ code, onSit }: { code: string; onSit(me: Player): void 
     const me = who.submit();
     if (me) onSit(me);
   };
-  // Seats come in order, and whoever opened the table took the first one.
-  const host = peek?.seats[0];
+  const host = peek?.host;
   return (
     <main className="page join">
       <form className="split invite" onSubmit={submit} noValidate>
@@ -94,7 +89,7 @@ export function Invite({ code, onSit }: { code: string; onSit(me: Player): void 
           <div className="invite-by">
             {host && <span className="rim gold"><FaceImg face={host.face} size={3} /></span>}
             <h1 className="title">{host ? t.invited(host.name) : t.invitedByNobody}</h1>
-            <p>{t.table(code)}{peek && `, ${t.open(peek.open)}`}</p>
+            <p>{peek ? t.tableRounds(code, peek.settings.rounds) : t.table(code)}</p>
           </div>
         </section>
         <section className="split-rest">

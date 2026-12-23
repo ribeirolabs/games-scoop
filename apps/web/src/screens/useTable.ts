@@ -35,8 +35,7 @@ export function useTable(net: Net, code: string, me: Player) {
     send: useCallback((message: ClientMessage) => client?.send(message), [client]),
     /** Asks for the same seat straight away. A client that has stopped for good is replaced. */
     retry: useCallback(() => {
-      const { retry } = (client ?? {}) as { retry?(): void };
-      if (retry && client!.state().link !== 'closed') return retry.call(client);
+      if (client?.retry && client.state().link !== 'closed') return client.retry();
       setLast(STARTING);
       setTries((n) => n + 1);
     }, [client]),

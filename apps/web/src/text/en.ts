@@ -207,7 +207,7 @@ export const en = {
       where: 'The host has the code. With an invite link you skip this step.', whereShort: 'Ask whoever opened the table.',
       invited: (name: string) => `${name} invited you`, invitedByNobody: 'You are invited',
       table: (code: string) => `Table ${code}`,
-      open: (seats: number) => (seats === 1 ? '1 seat open' : `${seats} seats open`),
+      tableRounds: (code: string, rounds: number) => `Table ${code}, ${rounds} rounds`,
       noAccount: 'No account needed',
       shortCode: 'The code has 4 letters or numbers.', noName: 'Type a name first.',
     },
@@ -252,6 +252,7 @@ export const en = {
       lessMotion: ['Less motion', 'No card flips or flicker'], fourColours: ['Four colours', 'A colour for each suit'],
       back: 'Card back', backs: { lattice: 'Keyhole', moon: 'Moonlit', palm: 'Palm court' },
     },
+    leave: { title: 'Leave the table?', waiting: 'Your seat goes to whoever sits down next.', playing: 'The game goes on without you. The same link brings you back.', stay: 'Stay', go: 'Leave' },
     game: { round: (round: number, rounds: number) => `Round ${round} of ${rounds}`, sittingDown: 'Sitting down' },
   },
 
@@ -264,6 +265,7 @@ export const en = {
     youAway: 'You are away', tableGoesOn: 'The table goes on without you. Your points stay as they are.', imBack: 'I’m back', nextRound: 'You are in from the next round',
     seats: { set: 'Set', placed: (cards: number) => `${cards} of 13`, away: 'Away', returning: 'Next round', lost: 'No signal' },
     home: 'Home', again: 'Try again', reload: 'Reload', here: 'Play here', otherCode: 'Try another code', newTable: 'Open a new table', alone: 'Play alone',
+    /** By the code in `TableState.error` or `NetError.code`. */
     errors: {
       'no-table': { title: 'No such table', say: 'Check the code. Tables close when everyone has gone.' },
       full: { title: 'The table is full', say: 'Every seat is taken.' },

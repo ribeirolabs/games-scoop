@@ -18,19 +18,21 @@ export function Lobby({ view, onSend, onLeave }: { view: TableView; onSend(messa
   const me = view.seats.find((s) => s.seat === view.you)!, host = view.seats.find((s) => s.seat === view.host);
   const hosting = view.you === view.host;
   const others = view.seats.filter((s) => s !== me && !s.away);
-  const waitingFor = others.filter((s) => !s.ready && s !== host);
+  const waitingFor = others.filter((s) => !s.connected || (!s.ready && s !== host));
   const canStart = others.length > 0 && waitingFor.length === 0;
 
   const seats = seatsAround(view).map((seat, i) => (
     <Seat key={seat ? `s${seat.seat}` : `o${i}`} seat={seat} you={seat === me} host={seat !== null && seat === host} place={PLACES[settings.seats]![i]!} wide={wide} />
   ));
   const waiting = others.length === 0 ? t.waitingForAnyone : waitingFor.length > 1 ? t.waitingForMany(waitingFor.length) : t.waitingFor(waitingFor[0]?.name ?? '');
-  const say = others.length === 0 ? t.nobody : waitingFor.length > 1 ? `${waiting}.` : waitingFor[0] ? (waitingFor[0] === me ? t.sayReady : t.notReady(waitingFor[0].name)) : hosting || !host ? t.everyone : t.hostStarts(host.name);
-  const main = hosting
+  const say = others.length === 0 ? t.nobody : waitingFor.length > 1 ? `${waiting}.` : waitingFor[0] ? (waitingFor[0].connected ? t.notReady(waitingFor[0].name) : `${text.signal.lost(waitingFor[0].name)}.`) : hosting || !host ? t.everyone : t.hostStarts(host.name);
+  // Still away after the last match. Coming back works at once here.
+  const main = me.away ? <Button look="gold" className="lobby-go" onClick={() => onSend({ type: 'back' })}>{text.signal.imBack}</Button>
+    : hosting
     ? canStart ? <Button look="gold" className="lobby-go" onClick={() => onSend({ type: 'start' })}>{t.start}</Button> : <Button look="low" className="lobby-go" disabled>{waiting}</Button>
     : me.ready ? <Button className="lobby-go" onClick={() => onSend({ type: 'ready', ready: false })}>{t.wait}</Button>
     : <Button look="gold" className="lobby-go" onClick={() => onSend({ type: 'ready', ready: true })}>{t.imReady}</Button>;
-  const line = hosting || me.ready ? say : t.sayReady;
+  const line = me.away ? `${text.signal.youAway}.` : hosting || me.ready ? say : t.sayReady;
 
   return (
     <main className="page lobby">
@@ -53,7 +55,7 @@ export function Lobby({ view, onSend, onLeave }: { view: TableView; onSend(messa
       </div>
       <footer className="lobby-foot">
         {/* On a phone the button already says it, except to a guest who is ready. */}
-        <p className={!wide && (hosting || !me.ready) ? 'unseen' : 'quiet'} role="status">{wide && <>{t.twoOrMore}<br /></>}{line}</p>
+        <p className={!wide && (me.away || hosting || !me.ready) ? 'unseen' : 'quiet'} role="status">{wide && <>{t.twoOrMore}<br /></>}{line}</p>
         <div className="buttons">
           {hosting && <Button className="lobby-settings" onClick={() => setChanging(true)}>{text.menus.table.settings}</Button>}
           {main}

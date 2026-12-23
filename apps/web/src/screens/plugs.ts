@@ -1,14 +1,9 @@
 import { createContext, useContext } from 'react';
 import type { Net } from '../contracts.ts';
+import { net } from '../net/index.ts';
 
-/** PLUG IN: src/net/index.ts goes here. Until then the build has no server, and playing with friends is off. */
-const noServer = () => Promise.reject(new Error('This build has no server'));
-export const NetContext = createContext<Net>({
-  online: false,
-  createTable: noServer,
-  peekTable: noServer,
-  joinTable: () => { throw new Error('This build has no server'); },
-});
+/** The real one, unless a demo or a test wraps the app in another. */
+export const NetContext = createContext<Net>(net);
 export const useNet = (): Net => useContext(NetContext);
 
 /** PLUG IN: solo records, kept on the device by src/solo. null is a record nobody has set yet. */

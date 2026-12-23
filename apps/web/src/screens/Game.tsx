@@ -8,7 +8,7 @@ import { isPaused } from '../show/standings/words.ts';
 import { StandingsScreen } from '../show/StandingsScreen.tsx';
 import { ArrangeScreen } from '../table/ArrangeScreen.tsx';
 import { text } from '../text/index.ts';
-import { Button, Page } from '../ui/index.ts';
+import { Button, Dialog, Page } from '../ui/index.ts';
 import { othersAfter, screenFor } from './flow.ts';
 import { Invite } from './Join.tsx';
 import { Lobby } from './Lobby.tsx';
@@ -16,7 +16,7 @@ import { ErrorPage, MessagePage, Notice, SoloOnly } from './Notices.tsx';
 import { forgetTable, hasSeatAt, rememberTable, usePlayer, type Player } from './player.ts';
 import { useNet } from './plugs.ts';
 import { PointsDialog } from './Points.tsx';
-import { go } from './router.ts';
+import { go, setGuard } from './router.ts';
 import { AwayBar, Offline, SignalNews, Watching } from './Signal.tsx';
 import { useTable } from './useTable.ts';
 
@@ -57,28 +57,50 @@ function SeatedTable({ code, me, onLost }: { code: string; me: Player; onLost():
   const table = useTable(useNet(), code, me);
   const { view, error, link } = table;
   const [leaving, setLeaving] = useState(false);
-  const leave = () => {
+  const [wanted, setWanted] = useState<string | null>(null);
+  const leave = (to = '#/') => {
     setLeaving(true);
+    setGuard(null);
     table.send({ type: 'leave' });
     // In the middle of a match the seat stays yours, away, and the same link brings you back.
     if (!view || view.phase === 'waiting' || view.phase === 'finished') forgetTable(code);
-    go('#/');
+    go(to);
   };
   // The seat is no longer ours, so a second visit should ask again instead of failing the same way.
   const refused = error === 'no-table' || error === 'full' || error === 'started';
   useEffect(() => { if (refused) forgetTable(code); }, [refused, code]);
 
+  // Going anywhere else in the app gives up your place, so it asks. After the last round there is nothing left to give up.
+  const sitting = !!view && !leaving && link !== 'closed' && (!error || passing(error)), over = view?.phase === 'finished';
+  useEffect(() => {
+    if (!sitting) return;
+    setGuard((to) => (over ? leave(to) : setWanted(to)));
+    return () => setGuard(null);
+  });
+
   if (leaving) return null;
   if (error && !passing(error)) return <ErrorPage why={error} onAgain={refused ? onLost : table.retry} />;
   if (link === 'closed') return <ErrorPage why="elsewhere" onAgain={table.retry} />;
   if (!view && link === 'lost') return <ErrorPage why="no-signal" onAgain={table.retry} />;
-  if (!view) return <MessagePage title={text.menus.game.sittingDown} say={text.menus.join.table(code)}><Button onClick={leave}>{text.signal.leave}</Button></MessagePage>;
+  if (!view) return <MessagePage title={text.menus.game.sittingDown} say={text.menus.join.table(code)}><Button onClick={() => leave()}>{text.signal.leave}</Button></MessagePage>;
   return (
     <>
-      <div className="fill" inert={table.heldUntil !== null}><LiveTable view={view} clockOffset={table.clockOffset} send={table.send} onLeave={leave} /></div>
+      <div className="fill" inert={table.heldUntil !== null}><LiveTable view={view} clockOffset={table.clockOffset} send={table.send} onLeave={() => leave()} /></div>
       {error && link === 'open' && <Passing key={error} error={error} />}
-      {table.heldUntil !== null && <Offline heldUntil={table.heldUntil} arranging={view.phase === 'arranging' && !!view.hand} onLeave={leave} onRetry={table.retry} />}
+      {table.heldUntil !== null && <Offline heldUntil={table.heldUntil} arranging={view.phase === 'arranging' && !!view.hand} onLeave={() => leave()} onRetry={table.retry} />}
+      {wanted !== null && <LeaveDialog playing={view.phase !== 'waiting'} onStay={() => setWanted(null)} onLeave={() => leave(wanted)} />}
     </>
+  );
+}
+
+function LeaveDialog({ playing, onStay, onLeave }: { playing: boolean; onStay(): void; onLeave(): void }) {
+  const t = text.menus.leave;
+  return (
+    <Dialog label={t.title} onClose={onStay}>
+      <h2 className="title">{t.title}</h2>
+      <p className="quiet">{playing ? t.playing : t.waiting}</p>
+      <div className="buttons"><Button onClick={onLeave}>{t.go}</Button><Button look="gold" onClick={onStay}>{t.stay}</Button></div>
+    </Dialog>
   );
 }
 
@@ -130,8 +152,8 @@ export function LiveTable({ view, clockOffset, send, onLeave }: { view: TableVie
   return (
     <div className="live">
       <div className="live-screen">{screen()}</div>
-      {/* Watching has its own buttons, and after the last round there is nothing to come back to. The standings say the words themselves. */}
-      {shown !== 'watching' && shown !== 'match-end' && (
+      {/* Watching and the waiting room have their own buttons. The standings say the words themselves. */}
+      {shown !== 'watching' && shown !== 'lobby' && (
         <AwayBar seat={me} words={shown !== 'standings'} canLeave={shown === 'standings' && phase === 'standings' && isPaused(seats, view.deadline)} onBack={back} onLeave={onLeave} />
       )}
       {/* The arranging screen says who is away by itself. */}

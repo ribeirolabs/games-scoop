@@ -9,7 +9,7 @@ export type Shown = 'lobby' | 'arrange' | 'watching' | 'showdown' | 'standings' 
 export function screenFor(view: TableView, watched: boolean): Shown {
   switch (view.phase) {
     case 'waiting': return 'lobby';
-    case 'arranging': return view.hand ? 'arrange' : 'watching';
+    case 'arranging': return view.hand && !view.seats.find((s) => s.seat === view.you)?.away ? 'arrange' : 'watching';
     case 'showdown': return view.showdown && !watched ? 'showdown' : 'standings';
     case 'standings': return view.showdown && !watched ? 'showdown' : 'standings';
     case 'finished': return view.showdown && !watched ? 'showdown' : 'match-end';

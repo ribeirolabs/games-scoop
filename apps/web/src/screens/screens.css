@@ -124,6 +124,8 @@
 .seat-state { color: #e3d6ea; line-height: 22px; }
 .seat.ready .seat-state { color: var(--gold-lit); }
 .seat.lost .seat-state { color: var(--coral); }
+/* A full table still fits a phone. */
+@media (max-width: 599px) { .lobby-seats:not(:has(.open)):has(li:nth-child(4)) .seat { min-height: 76px; padding-block: 4px; } }
 .lobby-foot { position: sticky; bottom: 0; margin: auto calc(var(--side) * -1) 0; padding: 4px calc(var(--side) - 4px) var(--end); background: var(--night); display: flex; flex-direction: column; gap: 10px; z-index: 2; }
 .lobby-foot p { text-align: center; font-size: 20px; line-height: 20px; }
 .lobby-foot .buttons { gap: 8px; }

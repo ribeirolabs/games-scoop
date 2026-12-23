@@ -26,11 +26,33 @@ export const isCode = (code: string): boolean => code.length === CODE_LENGTH && 
 export const tablePath = (code: string): string => `#/t/${code}`;
 export const inviteLink = (code: string): string => location.href.split(/[?#]/)[0] + tablePath(code);
 
+/** Asked before the address moves away from here. It gets the address someone wanted. */
+type Guard = (wanted: string) => void;
+let guard: Guard | null = null;
+let current = typeof location === 'undefined' ? '' : location.hash;
+const listeners = new Set<() => void>();
+export function setGuard(next: Guard | null): void {
+  guard = next;
+}
+
+function moved(): void {
+  const wanted = location.hash;
+  if (wanted === current) return;
+  if (guard) {
+    // Put the address back and ask. The browser's Back button ends up here too.
+    location.hash = current;
+    return guard(wanted);
+  }
+  current = wanted;
+  for (const tell of listeners) tell();
+}
+if (typeof addEventListener === 'function') addEventListener('hashchange', moved);
+
 export function go(path: string): void {
   location.hash = path;
 }
 const listen = (tell: () => void) => {
-  addEventListener('hashchange', tell);
-  return () => removeEventListener('hashchange', tell);
+  listeners.add(tell);
+  return () => { listeners.delete(tell); };
 };
-export const useHash = (): string => useSyncExternalStore(listen, () => location.hash);
+export const useHash = (): string => useSyncExternalStore(listen, () => current);

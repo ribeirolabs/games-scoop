@@ -59,6 +59,7 @@ const STATES: Record<string, () => ReactNode> = {
   'lobby-guest-ready': live(lobby({ you: 1 })),
   'lobby-three': live(lobby({ settings: { ...DEFAULT_SETTINGS, seats: 3 } })),
   'lobby-two': live(lobby({ settings: { ...DEFAULT_SETTINGS, seats: 2 }, seats: [seat(0, 'Igor', 'you', { ready: true }), seat(1, 'Bia', 'bia', { connected: false, heldUntil: Date.now() + 60_000 })] })),
+  'lobby-away': live(lobby({ you: 2, seats: all([{}, {}, { away: true, ready: false }]) })),
   arranging: live(arranging),
   standings: live(between({})),
   finished: live(between({ phase: 'finished' })),

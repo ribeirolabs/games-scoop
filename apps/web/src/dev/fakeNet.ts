@@ -32,10 +32,12 @@ export function makeFakeNet(): Net & { tricks: Tricks | null } {
     async peekTable(code) {
       await wait(400);
       if (code === 'DEAD') throw new Error('No server');
-      const peek = (open: number, phase: TablePeek['phase']): TablePeek => ({ seats: [{ name: 'Igor', face: 'you' }, FRIENDS[0]!], open, phase });
+      const peek = (open: number, phase: TablePeek['phase']): TablePeek => ({ seats: [{ name: 'Igor', face: 'you' }, FRIENDS[0]!], open, phase, host: { name: 'Igor', face: 'you' }, settings: DEFAULT_SETTINGS });
       return code === 'K7Q2' ? peek(2, 'waiting') : code === 'FULL' ? peek(0, 'waiting') : code === 'PLAY' ? peek(1, 'arranging') : null;
     },
     joinTable(code, me) {
+      const no = ({ FULL: 'full', PLAY: 'started' } as Record<string, ErrorCode>)[code];
+      if (no) return refused(no);
       const made = tables.get(code);
       const table = sit(made ?? { ...blank(code, DEFAULT_SETTINGS), you: 2, host: 0, seats: [seat(0, 'Igor', 'you', { ready: true }), seat(1, 'Bia', 'bia', { ready: true })] }, me, (view) => tables.set(code, view));
       net.tricks = table.tricks;
@@ -47,6 +49,10 @@ export function makeFakeNet(): Net & { tricks: Tricks | null } {
 
 /** Outside the seat, so that losing the signal does not lose the cards. */
 let deals: Card[][] = [];
+const refused = (error: ErrorCode): TableClient => {
+  const state: TableState = { link: 'closed', view: null, clockOffset: 0, error };
+  return { state: () => state, subscribe: () => () => {}, send() {}, close() {} };
+};
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 const blank = (code: string, settings: TableSettings): TableView => ({ code, phase: 'waiting', settings, round: 0, you: 0, host: 0, seats: [], deadline: null, hand: null, showdown: null });
 
@@ -136,7 +142,8 @@ function sit(from: TableView, me: { name: string; face: Face }, keep: (view: Tab
         break;
       }
       case 'back':
-        change(view.you, { returning: true });
+        if (view.phase === 'waiting' || view.phase === 'finished') change(view.you, { away: false });
+        else change(view.you, { returning: true });
         if (view.phase === 'standings' && view.deadline === null) later(1500, deal);
         break;
     }
