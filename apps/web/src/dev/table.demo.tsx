@@ -7,11 +7,9 @@ import { ArrangeScreen } from '../table/ArrangeScreen.tsx';
 
 /**
  * `#/dev/table?others=3&two=1&state=last10&bare=1`. States: deal, play, full, wait, last10, last5, lost, away, waiting-for-you.
- * `bar=f` (double taps), `g` (the same and a reset icon), `d` (on the table), `e` (the same, Fill at the bottom), `a`, `b` or `c` tries a layout with "Fill the rest", and `fill=Some words` renames that button. Without `bar` it is the game as it is.
  * `first` is a first run, without records. `bare` hides the strip of switches, for screenshots.
  */
 const query = new URLSearchParams(location.hash.split('?')[1]);
-const TRIALS = [undefined, 'f', 'g', 'd', 'e', 'a', 'b', 'c'] as const;
 const EXAMPLE = 'As Jh 8h 6h 3h 5c 6d 7s Qs Qd 9d 8c 4c'.split(' ') as Card[];
 const SECOND = 'Kc Ks Kd 2s 2d Js Jd 5s Ah Tc 9c 5d 4s'.split(' ') as Card[];
 const STATES = ['deal', 'play', 'full', 'wait', 'last10', 'last5', 'lost', 'away', 'waiting-for-you'] as const;
@@ -40,7 +38,6 @@ function start(others: number, two: boolean, state: State) {
 export default function TableDemo() {
   const [n, setN] = useState(Number(query.get('others') ?? 3)), [two, setTwo] = useState(query.get('two') === '1');
   const [state, setState] = useState((query.get('state') ?? 'deal') as State), [take, again] = useState(0);
-  const [trial, setTrial] = useState(TRIALS.find((b) => b === query.get('bar')));
   const first = useMemo(() => start(two ? 0 : n, two, state), [n, two, state, take]);
   const [now, change] = useState(first), [was, setWas] = useState(first), { lessMotion } = useSettings();
   if (was !== first) { setWas(first); change(first); }
@@ -51,7 +48,7 @@ export default function TableDemo() {
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       <div style={{ position: 'relative', flex: 1, minHeight: 0 }}>
         <ArrangeScreen
-          {...now} trial={trial} fillName={query.get('fill') ?? undefined} me={{ name: 'Igor', face: 'you', total: 14 }}
+          {...now} me={{ name: 'Igor', face: 'you', total: 14 }}
           heading={two ? 'Round 2 of 5' : n ? 'Round 4 of 10' : 'Hand 4 of 10'} {...(two ? { run: { done: [19], of: 5, total: 19, bestOne: 27, bestRun: null } } : n ? {} : { run: query.has('first') ? { done: [], of: 10, total: 0, bestOne: null, bestRun: null } : { done: [6, 14, 0], of: 10, total: 20, bestOne: 16, bestRun: 84 } })}
           onArrange={() => {}} onSet={() => setTimeout(() => change((q) => ({ ...q, isSet: true })), 120)} onPointsGuide={() => {}}
           {...(two || !n ? {} : { onEdit: () => setTimeout(() => change((q) => ({ ...q, isSet: false })), 120) })}
@@ -60,7 +57,6 @@ export default function TableDemo() {
       {!query.has('bare') && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, padding: 8, fontSize: 16, background: '#000' }}>
           <select value={state} onChange={(e) => setState(e.target.value as State)}>{STATES.map((s) => <option key={s}>{s}</option>)}</select>
-          {TRIALS.map((b) => <button key={b ?? 'now'} type="button" aria-pressed={b === trial} onClick={() => setTrial(b)}>{b ? `Bar ${b}` : 'Bar today'}</button>)}
           <button type="button" onClick={() => again(take + 1)}>Again</button>
           {[0, 1, 2, 3].map((k) => <button key={k} type="button" onClick={() => { setTwo(false); setN(k); }}>{k} others</button>)}
           <button type="button" onClick={() => setTwo(true)}>Two boards</button>

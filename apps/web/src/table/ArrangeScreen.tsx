@@ -5,7 +5,7 @@ import { signed, text } from '../text/index.ts';
 import { Reset } from '../art/icons.tsx';
 import './arrange.css';
 import { placed } from './arrangement.ts';
-import { byTaps, type Bar, type Rect } from './layout.ts';
+import type { Rect } from './layout.ts';
 import { RunBoard } from './RunBoard.tsx';
 import { clockText } from './panel.ts';
 import { Spoken } from './Spoken.tsx';
@@ -14,17 +14,14 @@ import { TableScene, type TableView } from './TableScene.ts';
 const t = text.arrange;
 
 /** The canvas draws the table and moves the cards. This adds the buttons, the words and the spoken layer. */
-export function ArrangeScreen(props: ArrangeProps & { /** Dev only: a layout with "Fill the rest", and another name for it. */ trial?: Bar | undefined; fillName?: string | undefined }) {
-  const { trial, fillName, dealId, others, me, heading, run, onEdit, onPointsGuide } = props;
+export function ArrangeScreen(props: ArrangeProps) {
+  const { dealId, others, me, heading, run, onEdit, onPointsGuide } = props;
   const scene = useMemo(() => new TableScene(props), [dealId]); // the scene owns the arrangement until the next deal
   useLayoutEffect(() => scene.sync(props));
   const view = useSyncExternalStore(scene.subscribe, scene.snapshot);
   const { layout: at, scale, phase } = view, two = view.cards.boards.length === 2, wide = at?.kind === 'wide';
   const box = (r: Rect): CSSProperties => ({ left: r.x * scale, top: r.y * scale, width: r.w * scale, height: r.h * scale });
   const free = phase === 'play', slow = arranging(others);
-
-  const taps = byTaps(trial);
-  const oneSort = trial === 'c' || trial === 'd' || trial === 'e' || taps;
 
   // Around the top and the bottom row of the board in use, and the middle of the table.
   const x = at?.boardX[at.tabs ? view.board : 0] ?? 0, k = at?.boardScale ?? 1;
@@ -34,24 +31,16 @@ export function ArrangeScreen(props: ArrangeProps & { /** Dev only: a layout wit
   const main = phase === 'wait' ? (
     onEdit && others.length > 0 && <button type="button" className="tb-button tb-edit" disabled={!slow.length} onClick={scene.editHand}>{t.edit}</button>
   ) : (
-    <button type="button" className="tb-button tb-set" disabled={!free || !view.complete || view.filling} onClick={scene.setHand}>{!two ? t.set : (trial === 'c' || trial === 'e') && !wide ? t.setBothShort : t.setBoth}</button>
+    <button type="button" className="tb-button tb-set" disabled={!free || !view.complete || view.filling} onClick={scene.setHand}>{two ? t.setBoth : t.set}</button>
   );
-  const fill = trial && (phase !== 'wait' || wide) && (
-    <button type="button" className="tb-button tb-fill" aria-disabled={!scene.canFill()} onClick={scene.fill}>{fillName ?? ((trial === 'c' || trial === 'e') && !wide ? t.fillShort : t.fill)}</button>
+  const by = view.sort === 'rank' ? 'suit' : 'rank'; // the button says what a press will do
+  const sort = (phase !== 'wait' || wide) && (
+    <button type="button" className="tb-button" disabled={!free || !view.cards.hand.length} onClick={() => scene.sortBy(by)}>{by === 'rank' ? t.byRank : t.bySuit}</button>
   );
-  // One button for both jobs: Set hand only shows up once the last card has landed.
-  const both = trial === 'b' && phase !== 'wait' && (view.cards.hand.length > 0 || view.filling);
-  const tools = (phase !== 'wait' || wide) && (oneSort ? [view.sort === 'rank' ? 'suit' as const : 'rank' as const] : (['rank', 'suit'] as const)).map((by) => (
-    <button key={oneSort ? 'sort' : by} type="button" className="tb-button" aria-pressed={oneSort ? undefined : view.sort === by} aria-label={by === 'rank' ? t.byRank : t.bySuit} disabled={!free || !view.cards.hand.length} onClick={() => scene.sortBy(by)}>
-      {(wide && trial !== 'a') || trial === 'd' || taps ? (by === 'rank' ? t.byRank : t.bySuit) : by === 'rank' ? t.byRankShort : t.bySuitShort}
-    </button>
-  ));
-  const clear = (phase !== 'wait' || wide) && (
-    <button type="button" className="tb-button tb-plain" disabled={!free || view.cards.hand.length === props.dealt.length} onClick={scene.clear}>{t.reset}</button>
-  );
-  // The felt buttons and Fill only go quiet, never `disabled`: that would throw the keyboard's focus away.
-  const onFelt = (r: Rect, label: string, on: boolean, act: () => void) => (
-    <button type="button" className="tb-key tb-felt" style={box(r)} aria-label={label} aria-disabled={!on} onClick={act} />
+  // Two quick taps mean nothing to a keyboard or a screen reader, so they get unseen buttons, about where the gestures are.
+  // Never `disabled`: that would throw the keyboard's focus away.
+  const key = (r: Rect, label: string, on: boolean, act: () => void) => (
+    <button type="button" className="tb-key" style={box(r)} aria-label={label} aria-disabled={!on} onClick={act} />
   );
 
   return (
@@ -59,7 +48,7 @@ export function ArrangeScreen(props: ArrangeProps & { /** Dev only: a layout wit
       <div className="tb-inner">
         <div aria-hidden="true"><StageView scene={scene} label="" /></div>
         {at && (
-          <div className="tb-over" style={{ '--u': `${scale}px`, '--set': `${at.setWidth * scale}px`, '--fill': `${at.fillWidth * scale}px` } as CSSProperties} data-kind={at.kind}>
+          <div className="tb-over" style={{ '--u': `${scale}px`, '--set': `${at.setWidth * scale}px` } as CSSProperties} data-kind={at.kind}>
             {wide && run ? <RunBoard run={run} two={two} style={box(at.you)} /> : (
               <div className="tb-you" style={box(at.you)} data-two={(run && two) || undefined} data-face={(wide && others.length > 0) || undefined}>
                 {run && two && <p className="tb-title">{t.run.twoHands}</p>}
@@ -75,12 +64,9 @@ export function ArrangeScreen(props: ArrangeProps & { /** Dev only: a layout wit
               </button>
             ))}
             <Spoken scene={scene} view={view} others={others} />
-            {at.reset && onFelt(at.reset, two ? t.resetBoth : t.reset, scene.canReset(), taps ? scene.askReset : scene.clear)}
-            {/* Two quick taps mean nothing to a keyboard or a screen reader, so they get buttons, where the gestures are. */}
-            {trial === 'f' && phase === 'play' && onFelt(lines(0), two ? t.resetBoth : t.reset, scene.canReset(), scene.askReset)}
-            {taps && phase === 'play' && onFelt(lines(2), t.fill, scene.canFill(), scene.fill)}
+            {phase === 'play' && key(lines(0), two ? t.resetBoth : t.reset, scene.canReset(), scene.askReset)}
+            {phase === 'play' && key(lines(2), t.fill, scene.canFill(), scene.fill)}
             {view.asking && <AskReset two={two} at={box(middle)} answer={scene.answer} />}
-            {at.fill && onFelt(at.fill, fillName ?? t.fill, scene.canFill(), scene.fill)}
             {at.status && <div className="tb-status" style={box(at.status)}><Status view={view} others={others} /></div>}
             {wide && phase === 'wait' && others.length > 0 && at.tray && (
               <div className="tb-isset" style={box(at.tray)}>
@@ -88,13 +74,11 @@ export function ArrangeScreen(props: ArrangeProps & { /** Dev only: a layout wit
                 {onEdit && slow.length > 0 && <p>{t.canChange(t.and(slow.map((o) => o.name)), slow.length > 1)}</p>}
               </div>
             )}
-            {at.sorts && tools && <div className="tb-bar tb-sorts" data-pile={(wide && at.sorts.h * scale > 88) || undefined} style={box(at.sorts)}>{tools}{!wide && clear}</div>}
-            <div className="tb-bar" data-trial={trial} style={box(at.bar)}>
-              {trial ? !taps && trial !== 'd' && trial !== 'e' && (trial !== 'a' || wide) && clear : tools}{trial ? trial !== 'a' && tools : clear}
+            <div className="tb-bar" style={box(at.bar)}>
+              {sort}
               {wide && <div className="tb-status"><Status view={view} others={others} /></div>}
               {at.clock.box && <span style={{ flex: 'none', width: (at.clock.box.w + 4) * scale }} />}
-              {!taps && trial !== 'b' && trial !== 'd' && fill}
-              {(both ? fill : main) || (wide && <span />)}
+              {main || (wide && <span />)}
             </div>
           </div>
         )}

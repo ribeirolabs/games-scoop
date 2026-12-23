@@ -5,12 +5,11 @@ import { buzz, CH, COL, CW, drawCard, feel, hiss, newCard, px, S, stepCard, stil
 import { text } from '../text/index.ts';
 import { arrange, cardAt, clearBoards, fillRest, isComplete, nextFree, place, sortHand, spotOf, toHand, type Arrangement, type Sort, type Spot } from './arrangement.ts';
 import { drawLamp, drawShelf } from './corner.ts';
-import { BITMAPS, eachRun } from '../art/bitmaps.ts';
-import { byTaps, handXY, inside, layoutTable, spotXY, wordSize, zoneAt, type Bar, type Layout, type Rect } from './layout.ts';
+import { handXY, inside, layoutTable, spotXY, zoneAt, type Layout } from './layout.ts';
 import { drawOval, makeOval, type Oval } from './oval.ts';
 import { blend, clockText, drawPanel, frame, panelShape, type Seat } from './panel.ts';
 
-export type TableProps = Omit<ArrangeProps, 'heading' | 'run' | 'onPointsGuide'> & { /** Dev only. */ trial?: Bar | undefined; fillName?: string | undefined };
+export type TableProps = Omit<ArrangeProps, 'heading' | 'run' | 'onPointsGuide'>;
 /** `over`: the clock ran out. Nothing moves until the server says what happens. */
 export type TablePhase = 'deal' | 'play' | 'wait' | 'over';
 /** What React needs to draw the buttons and the spoken layer. A new object on every change. */
@@ -83,8 +82,6 @@ export class TableScene implements Scene {
   private tapped: { at: number; x: number; y: number; zone: 'hand' | 'table'; before: Arrangement } | null = null;
   /** After a double tap, a third tap in the same burst means nothing. */
   private deafUntil = 0;
-  /** A finger went down on this button. It works on the way up, if the finger is still there. */
-  private pressing: { button: 'reset' | 'fill'; pointer: number; on: boolean } | null = null;
   private clockHop = 0;
   private said = { text: '', n: 0 };
   private view: TableView;
@@ -137,7 +134,7 @@ export class TableScene implements Scene {
     const was = this.props;
     if (props === was) return;
     this.props = props;
-    let changed = props.trial !== was.trial;
+    let changed = false;
     if (props.deadline !== was.deadline) {
       this.left = this.timeLeft();
       if (this.over && this.left > 0) { this.over = false; changed = true; }
@@ -195,7 +192,7 @@ export class TableScene implements Scene {
     if (!stage) return;
     const { props } = this, boards = props.boards.length === 2 ? 2 : 1, first = !this.at || !this.seats.length;
     const was = this.at, scale = this.pixels();
-    const at = (this.at = layoutTable({ W: stage.W, H: stage.H, scale, boards, others: props.others.length, waiting: this.isSet, trial: props.trial }));
+    const at = (this.at = layoutTable({ W: stage.W, H: stage.H, scale, boards, others: props.others.length, waiting: this.isSet }));
     const target = at.tables[0]!, resized = first || !was || was.kind !== at.kind || was.bar.y !== at.bar.y || was.tables[0]!.w !== target.w;
     if (this.seats.length !== props.others.length) this.seats = props.others.map((view, i) => ({ view, shape: panelShape(at.panels[i]!), hop: 0, v: 0, setAt: -9 }));
     if (resized || still) {
@@ -461,15 +458,6 @@ export class TableScene implements Scene {
     }
     this.done();
   };
-  /**
-   * The buttons on the felt are drawn and touched here: cards pass over them, and a card always gets its own tap. A real
-   * button would not do, because browsers move a tap to the nearest one, and the edge of a card is very near.
-   * React lays unseen ones on top for the keyboard and for screen readers.
-   */
-  private buttonAt(x: number, y: number): 'reset' | 'fill' | null {
-    const { reset, fill } = this.at!;
-    return reset && inside(reset, x, y) ? 'reset' : fill && inside(fill, x, y) ? 'fill' : null;
-  }
   /** The table is only emptied after a yes. */
   askReset = (): void => {
     wake();
@@ -510,11 +498,9 @@ export class TableScene implements Scene {
     }
     this.picked = null;
     if (!hit) {
-      const button = this.buttonAt(x, y);
       this.start = { pointer: e.pointerId, x, y };
-      if (button) this.pressing = { button, pointer: e.pointerId, on: true };
       this.done();
-      return !!button;
+      return false;
     }
     const [card, c] = hit;
     this.drag = { card, body: c, pointer: e.pointerId, gx: c.x - x, gy: c.y - y, sx: x, sy: y, moved: false, home: this.cards.hand.indexOf(card) };
@@ -528,7 +514,6 @@ export class TableScene implements Scene {
     return true;
   }
   move(x: number, y: number, e: PointerEvent): void {
-    if (this.pressing?.pointer === e.pointerId) this.pressing.on = this.buttonAt(x, y) === this.pressing.button;
     const d = this.drag;
     if (!d || d.pointer !== e.pointerId) return;
     if (Math.hypot(x - d.sx, y - d.sy) > 7) d.moved = true;
@@ -545,21 +530,15 @@ export class TableScene implements Scene {
     if (this.gap >= 0 && this.gap !== gap) hiss(2600, 0.02, 0.07);
   }
   up(x: number, y: number, e: PointerEvent): void {
-    const press = this.pressing;
-    if (press?.pointer === e.pointerId) {
-      this.pressing = null;
-      if (e.type !== 'pointercancel' && this.buttonAt(x, y) === press.button) press.button === 'fill' ? this.fill() : byTaps(this.props.trial) ? this.askReset() : this.clear();
-      return;
-    }
     const d = this.drag, { start } = this;
     this.start = null;
     if (!d) {
-      if (start?.pointer === e.pointerId && e.type !== 'pointercancel' && Math.hypot(x - start.x, y - start.y) < 10) this.tap(x, y);
+      if (start?.pointer === e.pointerId && e.type !== 'pointercancel' && Math.hypot(x - start.x, y - start.y) < 10) this.tap(x, y, e);
       return;
     }
     if (d.pointer !== e.pointerId) return;
     if (e.type === 'pointercancel') return this.letGo();
-    if (!d.moved && this.tap(x, y)) return;
+    if (!d.moved && this.tap(x, y, e)) return;
     const { tapped } = this;
     const { hover } = this, { card } = d;
     const index = d.moved && !hover ? this.handAt(d.body, this.cards.hand.filter((c) => c !== card).length + 1) : -1;
@@ -580,13 +559,12 @@ export class TableScene implements Scene {
    * True when this was the second of two quick taps. The first one has already done its work, so single taps never wait.
    * On the table that is undone before asking. In the hand it only means that the tapped card went first.
    */
-  private tap(x: number, y: number): boolean {
-    if (!byTaps(this.props.trial)) return false;
-    const zone = zoneAt(this.at!, x, y), was = this.tapped, now = Date.now();
+  private tap(x: number, y: number, e: PointerEvent): boolean {
+    const zone = zoneAt(this.at!, x, y), was = this.tapped, now = e.timeStamp || Date.now(); // when the finger was there, however late we hear of it
     this.tapped = zone && { at: now, x, y, zone, before: this.cards };
     if (!zone || was?.zone !== zone || now - was.at > TWICE || Math.hypot(x - was.x, y - was.y) * this.pixels() > NEAR[zone]) return false;
     this.drag = this.hover = this.tapped = null;
-    this.deafUntil = now + 350;
+    this.deafUntil = Date.now() + 350;
     if (zone === 'hand') {
       this.settle();
       this.fill();
@@ -679,7 +657,7 @@ export class TableScene implements Scene {
     if (at.lamp !== null) drawLamp(stage, at.lamp);
     if (at.shelf) drawShelf(stage, at.shelf);
     if (at.tray) frame(stage, at.tray, '#22182e', '#4b3668');
-    if (byTaps(props.trial)) this.drawHints();
+    this.drawHints();
     const now = Date.now(), totals = [props.me.total, ...props.others.map((o) => o.total)], ranked = new Set(totals).size > 1, best = Math.max(...totals);
     const alone = totals.filter((t) => t === best).length === 1;
     for (const s of this.seats) drawPanel(stage, s, ranked ? placeOf(s.view.total, totals) : null, wide && ranked && alone && s.view.total === best, now);
@@ -735,16 +713,12 @@ export class TableScene implements Scene {
     const stage = this.stage!, at = this.at!, g = stage.g, k = at.boardScale, shift = at.kind === 'tall' ? this.table.y - at.tables[0]!.y : 0;
     this.cards.boards.forEach((spots, board) => {
       if (at.tabs && board !== this.board) return;
-      const x0 = at.boardX[board]!, last = board === this.cards.boards.length - 1;
-      if (at.reset && (at.tabs || !board)) this.drawFeltButton(at.reset, this.cards.boards.length > 1 ? text.arrange.resetBoth : text.arrange.reset, this.canReset(), !!this.pressing?.on && this.pressing.button === 'reset', shift, byTaps(this.props.trial));
-      if (at.fill && (at.tabs || last)) this.drawFeltButton(at.fill, this.props.fillName ?? text.arrange.fill, this.canFill(), !!this.pressing?.on && this.pressing.button === 'fill', shift);
+      const x0 = at.boardX[board]!;
       if (at.labels) for (const row of ROW_INDEXES) stage.text(text.cards.rows[row]!, x0 + at.labels.x, spotXY(at, board, [0, 3, 8][row]!)[1] + shift, at.labels.size, '#f0d3d8', { align: 'right' });
       if (at.kind === 'wide' && this.cards.boards.length > 1) {
         const t = at.tables[board]!;
         stage.text(text.arrange.hand(board + 1), t.x + 16, t.y + 27, 20, COL.cream, { align: 'left' });
-        const count = text.arrange.placed(spots.filter(Boolean).length);
-        if (this.props.trial === 'd' || this.props.trial === 'e') stage.text(count, t.x + 16, t.y + 46, 17, '#f0d3d8', { align: 'left' }); // the right corner belongs to Fill
-        else stage.text(count, t.x + t.w - 16, t.y + 27, 17, '#f0d3d8', { align: 'right' });
+        stage.text(text.arrange.placed(spots.filter(Boolean).length), t.x + t.w - 16, t.y + 27, 17, '#f0d3d8', { align: 'right' });
       }
       for (let spot = 0; spot < SPOT_COUNT; spot++) {
         const [x, y] = spotXY(at, board, spot), on = this.hover?.board === board && this.hover.spot === spot;
@@ -755,24 +729,6 @@ export class TableScene implements Scene {
       }
     });
     if (this.phase === 'play' && !this.drag && !this.picked && this.cards.hand.length === this.props.dealt.length) stage.text(text.arrange.hint, at.boardX[at.tabs ? this.board : 0]!, spotXY(at, 0, 5)[1], 24 * Math.min(1, k), '#f0d3d8');
-  }
-  /** Raised felt when it works, only quiet words when it does not. Never a frame: that would look like a spot for a card. */
-  private drawFeltButton(r: Rect, words: string, on: boolean, pressed: boolean, shift: number, icon = false): void {
-    const stage = this.stage!, size = wordSize(this.pixels()), { x, w, h } = r, y = r.y + shift + (on && pressed ? 4 : 0);
-    if (on) {
-      if (!pressed) stage.box(x, y + h - 4, w, 4, '#451126');
-      stage.box(x, y + 4, w, h - 8, '#8a3654');
-      stage.box(x + 4, y, w - 8, h - 4, '#8a3654');
-    }
-    if (icon) {
-      const { rows } = BITMAPS.reset, scale = this.pixels() * (devicePixelRatio || 1), snap = (v: number) => Math.round(v * scale) / scale, p = snap(2 * Math.max(1, size / 18));
-      const x0 = snap(x + w / 2 - (rows[0]!.length * p) / 2), y0 = snap(y + h / 2 - 2 - (rows.length * p) / 2);
-      eachRun(BITMAPS.reset, (a, b, n) => stage.box(x0 + a * p, y0 + b * p, n * p, p, on ? COL.cream : '#b98c9c'));
-      return;
-    }
-    stage.g.font = `${size}px 'Jersey 10', monospace`;
-    const fits = stage.g.measureText(words).width <= w - 10, cut = words.lastIndexOf(' ', words.length - 1), lines = fits || cut < 0 ? [words] : [words.slice(0, cut), words.slice(cut + 1)];
-    lines.forEach((line, i) => stage.text(line, x + w / 2, y + h / 2 - 1 + (i - (lines.length - 1) / 2) * size * 0.92, size, on ? COL.cream : '#b98c9c'));
   }
   /** How to do the two things that have no button. */
   private drawHints(): void {

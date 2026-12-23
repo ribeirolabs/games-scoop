@@ -117,17 +117,15 @@ function units(w: number, h: number) {
 }
 
 describe('layout', () => {
-  const cases = SIZES.flatMap(([w, h]) => [[1, 0], [1, 1], [1, 2], [1, 3], [2, 0]].flatMap(([b, o]) => [false, true].flatMap((waiting) => ([undefined, 'a', 'b', 'c', 'd', 'e', 'f', 'g'] as const).map((trial) => [w, h, b, o, waiting, trial] as const))));
-  it.each(cases)('%i by %i, %i board(s), %i others, waiting %s, bar %s: all on screen, nothing on top of anything', (w, h, boards, others, waiting, trial) => {
-    const u = units(w, h), at = layoutTable({ ...u, boards: boards as 1 | 2, others: others!, waiting, trial });
+  const cases = SIZES.flatMap(([w, h]) => [[1, 0], [1, 1], [1, 2], [1, 3], [2, 0]].flatMap(([b, o]) => [false, true].map((waiting) => [w, h, b, o, waiting] as const)));
+  it.each(cases)('%i by %i, %i board(s), %i others, waiting %s: all on screen, nothing on top of anything', (w, h, boards, others, waiting) => {
+    const u = units(w, h), at = layoutTable({ ...u, boards: boards as 1 | 2, others: others!, waiting });
     const around = (x: number, y: number, k: number): Rect => ({ x: x - 29 * k, y: y - 43 * k, w: 58 * k, h: 86 * k });
     const hits = (a: Rect, b: Rect) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
     const spots = Array.from({ length: at.tabs ? 1 : boards! }, (_, b) => Array.from({ length: 13 }, (_, s) => around(...spotXY(at, b, s), at.boardScale))).flat();
     const away = waiting && others! > 0 && at.kind === 'tall', count = boards! * 13;
     const hand = away ? [] : Array.from({ length: count }, (_, i) => { const [x, y] = handXY(at, i, count); return around(x, y, at.handScale); });
-    const felt = [at.reset, at.fill].filter((r) => r !== null);
-    if (trial === 'd') expect(felt.length).toBe(waiting ? 0 : 2);
-    const fixed = [at.guide, at.bar, ...at.panels, ...(at.tabs ?? []), ...(at.status ? [at.status] : []), ...(at.shelf ? [at.shelf] : []), ...(at.sorts ? [at.sorts] : []), ...felt];
+    const fixed = [at.guide, at.bar, ...at.panels, ...(at.tabs ?? []), ...(at.status ? [at.status] : []), ...(at.shelf ? [at.shelf] : [])];
     for (const r of [...spots, ...hand, ...fixed, at.you]) {
       expect(r.x).toBeGreaterThanOrEqual(-0.5);
       expect(r.y).toBeGreaterThanOrEqual(-0.5);
@@ -141,8 +139,7 @@ describe('layout', () => {
     if (at.shelf) for (const r of [at.you, at.tables[0]!]) expect(hits(r, at.shelf)).toBe(false);
     if (boards === 1 && !others && at.kind === 'wide' && h >= 390) expect(at.shelf).not.toBeNull();
     // Buttons stay big enough to touch.
-    for (const r of felt) { expect(r.w * u.scale).toBeGreaterThanOrEqual(43.9); expect(r.h * u.scale).toBeGreaterThanOrEqual(43.9); }
-    for (const r of [at.guide, at.bar, ...(at.tabs ?? []), ...(at.sorts ? [at.sorts] : [])]) expect(r.h * u.scale).toBeGreaterThanOrEqual(43.9);
+    for (const r of [at.guide, at.bar, ...(at.tabs ?? [])]) expect(r.h * u.scale).toBeGreaterThanOrEqual(43.9);
   });
 });
 
@@ -199,7 +196,7 @@ describe('the table', () => {
 
   it.each(['fingers', 'time'])('filling hands over every card at once, holds Set hand back until they land, and survives %s', async (what) => {
     vi.useFakeTimers();
-    const { scene, props, stage } = setUp(2, 0, { trial: 'b', deadline: Date.now() + 5000 }), waits: (() => void)[] = [];
+    const { scene, props, stage } = setUp(2, 0, { deadline: Date.now() + 5000 }), waits: (() => void)[] = [];
     stage.wait = () => new Promise((ok) => waits.push(ok));
     fill(scene, 3);
     const kept = [8, 9, 10].map((spot) => scene.snapshot().cards.boards[0]![spot]);
@@ -220,32 +217,9 @@ describe('the table', () => {
     vi.useRealTimers();
   });
 
-  it('presses a button on the felt only when the finger goes down and up on it, and never through a card', () => {
-    const { scene } = setUp(1, 0, { trial: 'd' }), hand = () => scene.snapshot().cards.hand.length;
-    const { reset, fill } = scene.snapshot().layout!, middle = (r: Rect): [number, number] => [r.x + r.w / 2, r.y + r.h / 2];
-    const tap = (from: [number, number], to = from, how = 'pointerup') => { scene.down(...from, finger('pointerdown')); scene.move(...to, finger('pointermove')); scene.up(...to, finger(how)); };
-    const card = handXY(scene.snapshot().layout!, 0, 13), settle = () => { for (let i = 0; i < 240; i++) scene.step(1 / 120); };
-    settle();
-    tap(middle(fill!), [200, 300]);
-    tap(middle(fill!), middle(reset!));
-    tap(middle(fill!), middle(fill!), 'pointercancel');
-    tap([card[0], card[1]], middle(fill!));
-    expect(hand()).toBe(13);
-    tap(middle(fill!));
-    expect(hand()).toBe(0);
-    tap([200, 5]); // time stands still here: any touch lands the cards at once
-    settle();
-    const [x, y] = spotXY(scene.snapshot().layout!, 0, 0);
-    tap([x - 29 * scene.snapshot().layout!.boardScale, y]); // the very edge of Top 1, next to Reset
-    expect(hand()).toBe(1);
-    settle();
-    tap(middle(reset!));
-    expect(hand()).toBe(13);
-  });
-
   it('two quick taps fill from the hand and ask on the table, and slower or wider ones are two single taps', () => {
     vi.useFakeTimers();
-    const { scene } = setUp(1, 0, { trial: 'f', deadline: Date.now() + 60_000 }), look = scene.snapshot, hand = () => look().cards.hand.length;
+    const { scene } = setUp(1, 0, { deadline: Date.now() + 60_000 }), look = scene.snapshot, hand = () => look().cards.hand.length;
     const settle = () => { for (let i = 0; i < 240; i++) scene.step(1 / 120); }, wait = (ms: number) => { vi.advanceTimersByTime(ms); };
     const tap = (x: number, y: number) => { scene.down(x, y, finger('pointerdown')); scene.up(x, y, finger('pointerup')); };
     const card = (i: number): [number, number] => { const [x, y] = handXY(look().layout!, i, hand()); return [x, y]; };
