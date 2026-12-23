@@ -18,8 +18,9 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
-      # No VITE_SERVER_URL here, so this build plays alone only.
+      # The copy for GitHub Pages. This address is public, not a secret. Take it out and that copy plays alone only.
       - run: npm run build
+        env: { VITE_SERVER_URL: 'https://scoop.apps-a15.workers.dev' }
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with: { path: apps/web/dist }

@@ -33,5 +33,5 @@ The design and its build plan are in `design/`. This page says who builds what, 
 - `npm run check` passes before you push.
 
 ## Two homes
-- **GitHub Pages:** the static build. No server, so playing with friends is off and solo works.
-- **With a server:** the same build with `VITE_SERVER_URL` set.
+- **Cloudflare:** the server, and the game it serves. `apps/server/README.md` has the details.
+- **GitHub Pages:** the same game as static files, playing on that server. Solo needs no server, and with `VITE_SERVER_URL` unset the build plays alone only.

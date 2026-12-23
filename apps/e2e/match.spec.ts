@@ -4,22 +4,23 @@ import { createTestHarness } from 'wrangler';
 import { en } from '../web/src/text/en.ts';
 import type { Showdown } from '@scoop/protocol';
 import { Player } from './player.ts';
-import { wire, type Wire } from './wire.ts';
+import { wire, wireTo, type Wire } from './wire.ts';
 
 const signal = en.signal, menus = en.menus;
 const phone = { ...devices['iPhone 13'], defaultBrowserType: undefined };
 
-/** The built site and the real worker, on a free port. "*" because every player comes from an address of their own. */
-const server = createTestHarness({ workers: [{ configPath: fileURLToPath(new URL('../server/wrangler.jsonc', import.meta.url)), vars: { ALLOWED_ORIGINS: '*' } }] });
+/** Set SCOOP_URL to play on a server that is already up. Otherwise: the built site and the real worker, on a free port. "*" because every player comes from an address of their own. */
+const site = process.env.SCOOP_URL;
+const server = site ? null : createTestHarness({ workers: [{ configPath: fileURLToPath(new URL('../server/wrangler.jsonc', import.meta.url)), vars: { ALLOWED_ORIGINS: '*' } }] });
 let wires: Wire[] = [], players: Player[] = [];
 
 test.beforeAll(async () => {
-  const { url } = await server.listen();
-  wires = await Promise.all(Array.from({ length: 4 }, () => wire(Number(url.port))));
+  const port = server ? Number((await server.listen()).url.port) : 0;
+  wires = await Promise.all(Array.from({ length: 4 }, () => (site ? wireTo(site) : wire(port))));
 });
 test.afterAll(async () => {
   for (const w of wires) w.close();
-  await server.close();
+  await server?.close();
 });
 test.afterEach(async ({}, info) => {
   if (info.status === info.expectedStatus) return;
