@@ -1,10 +1,10 @@
-import { arrangeForBot } from '@scoop/engine';
 import type { ServerMessage, TableView } from '@scoop/protocol';
 import { emptySpots, settle, type Entry, type Rows } from '@scoop/rules';
 import { isCard } from 'poker-hands';
 import { expect, test } from 'vitest';
 import type { TableClient } from '../../web/src/contracts.ts';
 import { connectTable } from '../../web/src/net/client.ts';
+import { legalHand } from '../../../packages/engine/test/legal.ts';
 import { localServer, makeTable, until } from './server.ts';
 
 const server = localServer();
@@ -94,6 +94,16 @@ test('four clients finish a 5-round match, one of them dropping and coming back'
       expect(teo.view.hand).toEqual({ dealt, spots });
       expect(teo.view.deadline).toBe(deadline);
     }
+    if (round === 4) {
+      // Teo leaves for a round, then presses "I'm back".
+      teo.client.send({ type: 'leave' });
+      await until(() => host.view.seats[3]!.away, 'Teo to be away');
+      teo.connect();
+      await until(() => teo.client.state().link === 'open', 'Teo to look in');
+      expect(teo.view.hand).toBeNull();
+      teo.client.send({ type: 'back' });
+      await until(() => host.view.seats[3]!.returning, 'Teo to be returning');
+    }
     if (round === 3) {
       // The page is closed and opened again: a new client that has only the token.
       teo.client.close();
@@ -103,10 +113,10 @@ test('four clients finish a 5-round match, one of them dropping and coming back'
       expect(teo.view.you).toBe(3);
     }
 
-    for (const p of players) p.client.send({ type: 'set', round, spots: arrangeForBot(p.view.hand!.dealt, true) });
+    for (const p of players) if (p.view.hand) p.client.send({ type: 'set', round, spots: legalHand(p.view.hand!.dealt) });
     await all('showdown', round);
     const { rows, result, before } = host.view.showdown!;
-    expect(result).toEqual(settle(rows.map((r): Entry => ({ status: 'played', rows: r as Rows }))));
+    expect(result).toEqual(settle(rows.map((r): Entry => (r ? { status: 'played', rows: r as Rows } : { status: 'sat-out' }))));
     expect(before).toEqual(totals);
     result.players.forEach((p, i) => { totals[i]! += p.points; });
     for (const p of players) expect(p.view.seats.map((s) => s.total)).toEqual(totals);

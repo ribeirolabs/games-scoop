@@ -2,7 +2,8 @@ import { PROTOCOL_VERSION, type ClientMessage, type SeatIndex, type ServerMessag
 import { DEFAULT_SETTINGS, type TableSettings } from '@scoop/rules';
 import { isCard, type Card, type RandomInt } from 'poker-hands';
 import { expect } from 'vitest';
-import { arrangeForBot, createTable, readMessage, restoreTable, seatAt, step, viewFor, wakeAt, type Step, type Table, type TableEvent } from '../src/index.ts';
+import { createTable, readMessage, restoreTable, seatAt, step, viewFor, wakeAt, type Step, type Table, type TableEvent } from '../src/index.ts';
+import { legalHand } from './legal.ts';
 
 /** Repeatable, for tests only. */
 export function seeded(seed: number): RandomInt {
@@ -104,7 +105,7 @@ export class Host {
     return this;
   }
   good(seat: SeatIndex): (Card | null)[] {
-    return arrangeForBot(this.seat(seat).hand!.dealt, true);
+    return legalHand(this.seat(seat).hand!.dealt);
   }
   set(seat: SeatIndex, spots = this.good(seat)): Step {
     return this.say(seat, { type: 'set', round: this.table.round, spots });

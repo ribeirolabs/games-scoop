@@ -1,4 +1,4 @@
-import { CLOSED_ELSEWHERE, type ClientMessage, type ServerMessage, type TableView } from '@scoop/protocol';
+import { CLOSED_ELSEWHERE, STILL_HERE, STILL_HERE_ANSWER, type ClientMessage, type ServerMessage, type TableView } from '@scoop/protocol';
 import { DEFAULT_SETTINGS, emptySpots, type Spots } from '@scoop/rules';
 import { DECK } from 'poker-hands';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -18,7 +18,15 @@ class FakeSocket {
   onmessage?: (e: { data: string }) => void;
   onclose?: (e: { code: number }) => void;
   constructor() { FakeSocket.all.push(this); }
-  send(text: string) { this.sent.push(JSON.parse(text)); }
+  pulses = 0;
+  /** Answer when asked the time. */
+  tellsTime = false;
+  send(text: string) {
+    if (text === STILL_HERE) return void this.pulses++;
+    const m = JSON.parse(text) as ClientMessage;
+    this.sent.push(m);
+    if (m.type === 'ping' && this.tellsTime) setTimeout(() => this.say({ type: 'pong', at: m.at, now: serverNow() }), 10);
+  }
   close() { this.readyState = 3; }
   accept() { this.readyState = 1; this.onopen!(); }
   say(m: ServerMessage) { this.onmessage!({ data: JSON.stringify(m) }); }
@@ -31,7 +39,7 @@ let client: TableClient, stored: string | null;
 const serverNow = () => Date.now() + AHEAD;
 
 function view(part: Partial<TableView> = {}, me: { set?: boolean; ready?: boolean } = {}): TableView {
-  const seat = { face: 'teo' as const, connected: true, heldUntil: null, gone: false, bot: false, ready: false, set: false, placed: 0, total: 0 };
+  const seat = { face: 'teo' as const, connected: true, heldUntil: null, away: false, returning: false, ready: false, set: false, placed: 0, total: 0 };
   return {
     code: 'K7QZ', phase: 'arranging', settings: DEFAULT_SETTINGS, round: 1, you: 0, host: 0, deadline: serverNow() + 90_000,
     hand: { dealt, spots: emptySpots() }, showdown: null, seats: [{ ...seat, seat: 0, name: 'Me', ...me }, { ...seat, seat: 1, name: 'Teo' }], ...part,
@@ -87,9 +95,16 @@ test('waits longer between tries, up to about 8 seconds, and "try now" skips the
   expect(FakeSocket.all).toHaveLength(n + 1);
 });
 
-test('a socket that goes quiet without closing counts as lost', () => {
+test('shows it is still there now and then, and no answer counts as lost', () => {
+  last().tellsTime = true;
   comeIn();
-  vi.advanceTimersByTime(20_000);
+  for (let i = 1; i <= 4; i++) {
+    vi.advanceTimersByTime(25_000);
+    expect(last().pulses).toBe(i);
+    last().onmessage!({ data: STILL_HERE_ANSWER });
+    expect(client.state().link).toBe('open');
+  }
+  vi.advanceTimersByTime(25_000 + 8_000);
   expect(client.state().link).toBe('lost');
 });
 
@@ -106,18 +121,28 @@ test('measures the clock from the quickest answer', () => {
   expect(client.state().clockOffset).toBe(-AHEAD);
 });
 
-test('sends arranging lightly, always the latest, and flushes it before set', () => {
+test('sends arranging at most once a second, always the latest, and only changes', () => {
   comeIn();
+  const sent = () => last().said('arrange').map((m) => (m as { spots: Spots }).spots);
   for (let n = 1; n <= 10; n++) { client.send({ type: 'arrange', round: 1, spots: spots(n) }); vi.advanceTimersByTime(20); }
-  expect(last().said('arrange')).toHaveLength(1);
+  expect(sent()).toEqual([spots(1)]);
   expect(client.state().view!.hand!.spots).toEqual(spots(10));
-  vi.advanceTimersByTime(400);
-  expect(last().said('arrange').map((m) => (m as { spots: Spots }).spots)).toEqual([spots(1), spots(10)]);
+  vi.advanceTimersByTime(1_000);
+  expect(sent()).toEqual([spots(1), spots(10)]);
+  client.send({ type: 'arrange', round: 1, spots: spots(9) });
+  client.send({ type: 'arrange', round: 1, spots: spots(10) });
+  vi.advanceTimersByTime(1_000);
+  expect(sent()).toHaveLength(2);
+});
+
+test('set carries the last arrangement, and nothing older follows it', () => {
+  comeIn();
+  client.send({ type: 'arrange', round: 1, spots: spots(11) });
   client.send({ type: 'arrange', round: 1, spots: spots(13) });
   client.send({ type: 'set', round: 1, spots: spots(13) });
-  expect(last().sent.slice(-2)).toEqual([{ type: 'arrange', round: 1, spots: spots(13) }, { type: 'set', round: 1, spots: spots(13) }]);
-  vi.advanceTimersByTime(1_000);
-  expect(last().said('arrange')).toHaveLength(3);
+  vi.advanceTimersByTime(3_000);
+  expect(last().said('arrange')).toHaveLength(1);
+  expect(last().sent.at(-1)).toEqual({ type: 'set', round: 1, spots: spots(13) });
 });
 
 test('holds nothing back in the last moments, counted on the server clock', () => {
@@ -151,7 +176,7 @@ test('what was done without signal is sent once it is back', () => {
   // And arranging still gets through after all that.
   client.send({ type: 'arrange', round: 1, spots: spots(3) });
   client.send({ type: 'arrange', round: 1, spots: spots(2) });
-  vi.advanceTimersByTime(500);
+  vi.advanceTimersByTime(1_000);
   expect(last().said('arrange').at(-1)).toMatchObject({ spots: spots(2) });
 });
 

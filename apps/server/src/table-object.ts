@@ -1,12 +1,12 @@
 import { createTable, peek, readMessage, restoreTable, step, viewFor, wakeAt, type Table, type TableEvent } from '@scoop/engine';
-import { CLOSED_ELSEWHERE, type ServerMessage, type TablePeek } from '@scoop/protocol';
+import { CLOSED_ELSEWHERE, STILL_HERE, STILL_HERE_ANSWER, type ServerMessage, type TablePeek } from '@scoop/protocol';
 import type { TableSettings } from '@scoop/rules';
 import { DurableObject } from 'cloudflare:workers';
 import { secureRandomInt } from 'poker-hands';
 import type { Env } from './worker.ts';
 
-/** Clients ping every 10 seconds. One this quiet has lost signal, even if the socket has not noticed. */
-const SILENT_MS = 35_000;
+/** Clients show they are still there every 25 seconds, or every minute in a hidden tab. One quieter than this has lost signal. */
+const SILENT_MS = 75_000;
 const SOCKETS_MAX = 20;
 /** More messages than this in 5 seconds is not someone playing. */
 const FLOOD = 100;
@@ -16,7 +16,8 @@ interface Tag { seat: number | null; heard: number }
 
 /**
  * One table: sockets in, engine, views out. Stores the table after every change and keeps one alarm for the next thing due,
- * so it can sleep between messages. No rule of the game belongs here.
+ * so it can sleep between messages. Nothing here may keep it awake: on the free plan, time awake and messages both count.
+ * No rule of the game belongs here.
  */
 export class TableObject extends DurableObject<Env> {
   private table: Table | null;
@@ -26,6 +27,8 @@ export class TableObject extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.table = restoreTable(ctx.storage.kv.get('table'));
+    // Answered by the runtime, without waking this object.
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(STILL_HERE, STILL_HERE_ANSWER));
   }
 
   /** false when the code is taken. */
@@ -96,15 +99,18 @@ export class TableObject extends DurableObject<Env> {
     }
   }
 
-  /** Tell the engine about every seat whose connection is gone, went silent, or was lost while the object was down. */
+  /**
+   * Tell the engine about every seat whose connection is gone, went silent, or was lost while the object was down.
+   * Runs when something happens anyway, never on a timer of its own.
+   */
   private sweep(): void {
     const quiet = Date.now() - SILENT_MS, here = new Set<number | null>();
     for (const ws of this.ctx.getWebSockets()) {
       const { seat, heard } = tagOf(ws);
-      if (heard < quiet) this.close(ws, 1001);
+      if (Math.max(heard, this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? 0) < quiet) this.close(ws, 1001);
       else here.add(seat);
     }
-    const missing = this.table?.seats.filter((s) => s.connected && !s.bot && !here.has(s.seat)) ?? [];
+    const missing = this.table?.seats.filter((s) => s.connected && !here.has(s.seat)) ?? [];
     for (const { seat } of missing) this.apply({ type: 'drop', seat });
   }
 

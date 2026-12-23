@@ -1,17 +1,19 @@
 import type { SeatIndex, SeatView, TablePeek, TableView } from '@scoop/protocol';
 import { placedCount } from '@scoop/rules';
-import { hostOf, seatAt, type Seat, type Table } from './table.ts';
+import { seatAt, type Seat, type Table } from './table.ts';
 
 /** The table as one player may see it. Built field by field, so nothing gets out by accident. */
 export function viewFor(t: Table, you: SeatIndex): TableView {
-  const hand = seatAt(t, you)?.hand;
+  const me = seatAt(t, you);
+  // Someone away is not playing this round any more, even with cards on the table.
+  const hand = me?.away ? null : me?.hand;
   return {
     code: t.code,
     phase: t.phase,
     settings: t.settings,
     round: t.round,
     you,
-    host: hostOf(t),
+    host: t.owner ?? you,
     seats: t.seats.map((s) => seatView(t, s)),
     deadline: t.deadline,
     hand: hand ? { dealt: hand.dealt, spots: hand.spots } : null,
@@ -26,11 +28,10 @@ function seatView(t: Table, s: Seat): SeatView {
     face: s.face,
     connected: s.connected,
     heldUntil: s.heldUntil,
-    gone: s.gone,
-    out: s.out,
-    bot: s.bot,
-    // The host is always ready to start: they have the button. Nobody waits for the computer.
-    ready: s.connected && (s.ready || s.bot || (t.phase === 'waiting' && s.seat === hostOf(t))),
+    away: s.away,
+    returning: s.returning,
+    // The host is always ready to start: they have the button.
+    ready: s.connected && (s.ready || (t.phase === 'waiting' && s.seat === t.owner)),
     set: s.hand?.set ?? false,
     placed: s.hand ? placedCount(s.hand.spots) : 0,
     total: s.total,

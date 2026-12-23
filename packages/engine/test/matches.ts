@@ -18,9 +18,11 @@ export const randomMatches = (from: number, to: number) => describe('full random
       expect(turn).toBeLessThan(5000);
       const t = h.table, seat = pick(t.seats), i = seat.seat, wasRound = settled;
       if (!h.online.has(i)) {
-        if (!seat.bot && chance(15)) h.back(i);
-      } else if (chance(2)) h.drop(i);
+        if (chance(15)) h.back(i);
+      } else if (seat.away && !seat.returning && chance(50)) h.say(i, { type: 'back' });
+      else if (chance(3)) h.drop(i);
       else if (chance(1) && chance(40)) h.say(i, { type: 'leave' });
+      else if (t.phase === 'arranging' && !seat.hand) continue;
       else if (t.phase === 'arranging' && !seat.hand!.set) {
         // Often a careless order, so there are fouls too.
         const spots = chance(50) ? h.good(i) : [...seat.hand!.dealt];
@@ -28,9 +30,7 @@ export const randomMatches = (from: number, to: number) => describe('full random
         else h.say(i, { type: 'arrange', round: t.round, spots: spots.map((c) => (chance(20) ? null : c)) });
       } else if (t.phase === 'arranging' && chance(10)) h.say(i, { type: 'edit', round: t.round });
       else if (t.phase !== 'arranging') h.next(i);
-      const gone = h.table.seats.find((s) => s.gone);
-      if (gone && chance(30)) h.say(h.view(0).host, { type: 'choose', seat: gone.seat, choice: pick(['play-on', 'computer', 'computer', 'end-match'] as const) });
-      h.pass(h.random(8_000));
+      h.pass(h.random(6_000));
 
       const now = h.table;
       if (now.showdown && now.phase === 'showdown' && now.round > wasRound) {
@@ -42,6 +42,10 @@ export const randomMatches = (from: number, to: number) => describe('full random
         expect(s.result).toEqual(again);
         s.seats.forEach((n, k) => expect(h.seat(n).total).toBe(s.before[k]! + again.players[k]!.points));
       }
+      if (now.phase === 'arranging') for (const p of now.seats) if (p.away && !p.hand) expect(p.total).toBe(t.seats.find((x) => x.seat === p.seat)!.total);
+      const host = now.seats.find((p) => p.seat === now.owner)!;
+      expect(host.away && now.seats.some((p) => !p.away)).toBe(false);
+      expect(now.seats).toHaveLength(players);
       expect(now.seats.reduce((sum, s) => sum + s.total, 0)).toBe(0);
     }
     expect(h.sent).toBeGreaterThan(20);

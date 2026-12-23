@@ -34,6 +34,7 @@ To let the GitHub Pages site use it too:
 A new version drops every socket for a moment. Players come back by themselves, to the same cards.
 
 ## Limits
+The free plan allows 100,000 requests a day, and messages from players count too. `test/cost.test.ts` counts a whole match and fails if it gets chatty.
 - Looking up or joining: 60 a minute per address. Making tables: 10 a minute. Both in `wrangler.jsonc`.
 - A table goes after 30 minutes with nobody there, or 6 hours with nothing happening. Both in `packages/engine/src/table.ts`.
 - If a new version changes the shape of `Table`, raise `TABLE_VERSION` there. Tables from before are then forgotten.

@@ -1,13 +1,14 @@
-import { CLOSED_ELSEWHERE, PROTOCOL_VERSION, type ClientMessage, type ErrorCode, type Face, type ServerMessage, type TableView } from '@scoop/protocol';
+import { CLOSED_ELSEWHERE, PROTOCOL_VERSION, STILL_HERE, STILL_HERE_ANSWER, type ClientMessage, type ErrorCode, type Face, type ServerMessage, type TableView } from '@scoop/protocol';
 import { isLegalPlacement, SEAT_HELD_SECONDS, type Spots } from '@scoop/rules';
 import type { TableClient, TableState } from '../contracts.ts';
 
+// Every message counts against the free plan's daily limit, so nothing here talks more than it needs to.
 /** At most one `arrange` in this long. */
-const ARRANGE_EVERY = 400;
+const ARRANGE_EVERY = 1_000;
 /** This close to the end of the clock nothing is held back. */
 const LAST_MOMENTS = 2_000;
-const PING_EVERY = 10_000;
-/** No answer to a ping for this long means the signal is gone, whatever the socket says. */
+const STILL_HERE_EVERY = 25_000;
+/** No answer for this long means the signal is gone, whatever the socket says. */
 const ANSWER_WITHIN = 8_000;
 const RETRY_AFTER = [300, 1_000, 2_000, 4_000, 8_000];
 const RETRY_WHEN_BLOCKED = 15_000;
@@ -44,6 +45,8 @@ export function connectTable({ url, me, token, socket: Socket = WebSocket }: Tab
   /** This round's cards as the player last had them. */
   let mine: { round: number; spots: Spots; set: boolean } | null = null;
   let arrangeSent = 0;
+  /** The last arrangement the server has from us. */
+  let arranged: Spots | null = null;
   let ready: boolean | null = null;
   let seen: { round: number; phase: string } | null = null;
 
@@ -66,6 +69,7 @@ export function connectTable({ url, me, token, socket: Socket = WebSocket }: Tab
     socket.onmessage = (event) => {
       if (ws !== socket) return;
       clearTimeout(answerTimer);
+      if (event.data === STILL_HERE_ANSWER) return;
       receive(JSON.parse(String(event.data)) as ServerMessage);
     };
     socket.onclose = (event) => {
@@ -101,7 +105,7 @@ export function connectTable({ url, me, token, socket: Socket = WebSocket }: Tab
 
   function stop(error: ErrorCode | null): void {
     clearTimeout(retryTimer);
-    clearInterval(pinging);
+    clearInterval(pulse);
     abandon();
     globalThis.removeEventListener?.('online', retry);
     globalThis.document?.removeEventListener('visibilitychange', onVisible);
@@ -119,13 +123,19 @@ export function connectTable({ url, me, token, socket: Socket = WebSocket }: Tab
     clearTimeout(answerTimer);
     answerTimer = setTimeout(() => lost(), ANSWER_WITHIN);
   }
+  /** Ask the time. */
   function ping(): void {
     if (transmit({ type: 'ping', at: Date.now() })) expectAnswer();
   }
-  const pinging = setInterval(ping, PING_EVERY);
+  function stillHere(): void {
+    if (!isOpen()) return;
+    ws!.send(STILL_HERE);
+    expectAnswer();
+  }
+  const pulse = setInterval(stillHere, STILL_HERE_EVERY);
 
   function retry(): void {
-    if (state.link === 'open') return ping();
+    if (state.link === 'open') return stillHere();
     // An attempt that is under way gets its chance, however often the button is pressed.
     if (state.link === 'closed' || ws) return;
     tries = 0;
@@ -186,7 +196,7 @@ export function connectTable({ url, me, token, socket: Socket = WebSocket }: Tab
   // ---- What the player did
 
   function forgetOld(view: TableView): void {
-    if (view.phase !== 'arranging' || mine?.round !== view.round || !isLegalPlacement(mine.spots, view.hand?.dealt ?? [])) mine = null;
+    if (view.phase !== 'arranging' || mine?.round !== view.round || !isLegalPlacement(mine.spots, view.hand?.dealt ?? [])) mine = arranged = null;
     if (view.phase !== 'waiting') ready = null;
     if (view.phase !== seen?.phase || view.round !== seen.round) seen = null;
   }
@@ -196,10 +206,11 @@ export function connectTable({ url, me, token, socket: Socket = WebSocket }: Tab
 
   /** Just back. Send again whatever the server missed. */
   function catchUp(view: TableView): void {
+    arranged = mine?.spots ?? view.hand?.spots ?? null;
     const seat = view.seats.find((s) => s.seat === view.you);
     if (mine && seat && view.hand) {
       if (seat.set && !mine.set) transmit({ type: 'edit', round: view.round });
-      if (mine.set ? !seat.set : mine.spots.some((c, i) => c !== view.hand!.spots[i])) transmit({ type: mine.set ? 'set' : 'arrange', round: view.round, spots: mine.spots });
+      if (mine.set ? !seat.set : !sameSpots(mine.spots, view.hand.spots)) transmit({ type: mine.set ? 'set' : 'arrange', round: view.round, spots: mine.spots });
     }
     if (ready !== null) transmit({ type: 'ready', ready });
     if (seen) transmit({ type: 'next', ...seen } as ClientMessage);
@@ -208,8 +219,9 @@ export function connectTable({ url, me, token, socket: Socket = WebSocket }: Tab
   function sendArrange(): void {
     clearTimeout(arrangeTimer);
     arrangeTimer = undefined;
-    if (!mine || mine.set || comparing) return;
+    if (!mine || mine.set || comparing || sameSpots(mine.spots, arranged)) return;
     arrangeSent = Date.now();
+    arranged = mine.spots;
     transmit({ type: 'arrange', round: mine.round, spots: mine.spots });
   }
 
@@ -236,7 +248,10 @@ export function connectTable({ url, me, token, socket: Socket = WebSocket }: Tab
 
       case 'set':
         if (view?.phase !== 'arranging' || view.round !== message.round || message.spots.includes(null)) return;
-        if (arrangeTimer !== undefined) sendArrange();
+        // Carries every card, so it stands in for an `arrange` still waiting to go.
+        clearTimeout(arrangeTimer);
+        arrangeTimer = undefined;
+        arranged = message.spots;
         mine = { round: message.round, spots: [...message.spots], set: true };
         change({ view: withMine(view) });
         break;
@@ -279,10 +294,12 @@ export function connectTable({ url, me, token, socket: Socket = WebSocket }: Tab
   };
 }
 
+const sameSpots = (a: Spots, b: Spots | null): boolean => b !== null && a.every((c, i) => c === b[i]);
+
 type Timer = ReturnType<typeof setTimeout> | undefined;
 
 /** Our own seat as the others see it while we have no signal. */
 const withoutMe = (view: TableView, serverNow: number): TableView => ({
   ...view,
-  seats: view.seats.map((s) => (s.seat === view.you ? { ...s, connected: false, heldUntil: serverNow + SEAT_HELD_SECONDS * 1000 } : s)),
+  seats: view.seats.map((s) => (s.seat === view.you ? { ...s, connected: false, returning: false, heldUntil: s.away ? null : serverNow + SEAT_HELD_SECONDS * 1000 } : s)),
 });

@@ -36,12 +36,10 @@ export function readMessage(text: unknown): ClientMessage | null {
       if (!isRound(m.round)) return null;
       if (m.phase === undefined) return { type: 'next', round: m.round };
       return m.phase === 'showdown' || m.phase === 'standings' ? { type: 'next', round: m.round, phase: m.phase } : null;
-    case 'choose':
-      if (m.choice !== 'play-on' && m.choice !== 'computer' && m.choice !== 'end-match') return null;
-      return isRound(m.seat) ? { type: 'choose', seat: m.seat, choice: m.choice } : null;
     case 'ping':
       return typeof m.at === 'number' ? { type: 'ping', at: m.at } : null;
     case 'start':
+    case 'back':
     case 'leave':
       return { type: m.type };
     default:
