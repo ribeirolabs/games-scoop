@@ -1,0 +1,97 @@
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import type { SeatView } from '@scoop/protocol';
+import { signed, text } from '../text/index.ts';
+import type { Spot } from './arrangement.ts';
+import { CH, CW } from '../kit/index.ts';
+import { handXY, spotXY } from './layout.ts';
+import { cardName, spotName, type TableScene, type TableView } from './TableScene.ts';
+
+const say = text.arrange.aloud;
+type Target = Spot | { hand: number };
+interface Key { id: string; target: Target; x: number; y: number; k: number; label: string; picked: boolean }
+
+/**
+ * The canvas says nothing to a screen reader and cannot be reached with Tab. This lays an unseen button over every
+ * spot and card. Fingers and mice pass through to the canvas.
+ */
+export function Spoken({ scene, view, others }: { scene: TableScene; view: TableView; others: SeatView[] }) {
+  const { layout: at, cards, scale, phase } = view, root = useRef<HTMLDivElement>(null), how = useId();
+  const [last, setLast] = useState({ hand: 'h0', board: '' });
+  const inHand = useRef(false);
+  const card = (id: string) => root.current?.querySelector<HTMLElement>(`[data-id="${id}"]`);
+
+  const boards: Key[][] = at ? cards.boards.map((spots, board) => (at.tabs && board !== view.board ? [] : spots.map((c, spot) => {
+    const [x, y] = spotXY(at, board, spot);
+    return { id: `b${board}-${spot}`, target: { board, spot }, x, y, k: at.boardScale, label: say.spot(spotName(spot).split(' ')[0]!, Number(spotName(spot).split(' ')[1]), c && cardName(c)), picked: !!c && c === view.picked };
+  }))) : [];
+  const hand: Key[] = at ? cards.hand.map((c, i) => {
+    const [x, y] = handXY(at, i, cards.hand.length);
+    return { id: `h${i}`, target: { hand: i }, x, y, k: at.handScale, label: cardName(c), picked: c === view.picked };
+  }) : [];
+  const all = [...boards.flat(), ...hand];
+  // One Tab stop for each board and one for the hand. Arrows do the rest.
+  const stops = [...boards, hand].map((group) => group.find((q) => q.id === last.hand || q.id === last.board)?.id ?? group[0]?.id);
+
+  // The last card of the hand is gone: move to the one before it, or to the button that comes next.
+  useEffect(() => {
+    if (!inHand.current || document.activeElement !== document.body) return;
+    const to = hand.length ? card(hand.at(-1)!.id) : document.querySelector<HTMLElement>('.tb-set:enabled') ?? card(all[0]?.id ?? '');
+    to?.focus();
+  });
+
+  if (!at) return null;
+  const go = (id: string) => card(id)?.focus();
+  const onKey = (e: KeyboardEvent, from: Key) => {
+    if (e.key === 'Escape') return scene.putDown();
+    const [dx, dy] = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, [number, number]>)[e.key] ?? [0, 0];
+    if (!dx && !dy) return;
+    e.preventDefault();
+    let best: Key | null = null, near = Infinity;
+    for (const q of all) {
+      const ahead = (q.x - from.x) * dx + (q.y - from.y) * dy, aside = Math.abs((q.x - from.x) * dy) + Math.abs((q.y - from.y) * dx);
+      if (ahead < 8 || (dx && aside > 24)) continue;
+      const cost = ahead + aside * (dx ? 3 : 0.8);
+      if (cost < near) { near = cost; best = q; }
+    }
+    if (best) go(best.id);
+  };
+  const group = (keys: Key[], label: string, stop: string | undefined, name: string) => (
+    <div key={name} role="group" aria-label={label} aria-describedby={how}>
+      {keys.map((q) => (
+        <button
+          key={q.id} data-id={q.id} type="button" className="tb-key" tabIndex={q.id === stop ? 0 : -1} aria-label={q.label} aria-pressed={q.picked} aria-disabled={phase !== 'play'}
+          style={{ left: (q.x - (CW / 2) * q.k) * scale, top: (q.y - (CH / 2) * q.k) * scale, width: CW * q.k * scale, height: CH * q.k * scale }}
+          onClick={() => scene.press(q.target)} onKeyDown={(e) => onKey(e, q)}
+          onFocus={() => { inHand.current = 'hand' in q.target; setLast((l) => ('hand' in q.target ? { ...l, hand: q.id } : { ...l, board: q.id })); }}
+          onBlur={(e) => { if (e.relatedTarget) inHand.current = false; }}
+        />
+      ))}
+    </div>
+  );
+  return (
+    <section ref={root} aria-label={say.table} className="tb-spoken">
+      <p id={how} className="tb-unseen">{say.how}</p>
+      {boards.map((keys, i) => keys.length > 0 && group(keys, say.board(i + 1, boards.length), stops[i], `b${i}`))}
+      {phase !== 'deal' && group(hand, say.yourHand(hand.length), stops.at(-1), 'hand')}
+      <div className="tb-unseen">
+        <TimeLeft scene={scene} />
+        {others.length > 0 && (
+          <ul aria-label={say.others}>
+            {others.map((o) => <li key={o.seat}>{say.player(o.name, signed(o.total), o.gone || !o.connected ? text.arrange.away : o.set ? text.arrange.setTag : text.arrange.placed(o.placed))}</li>)}
+          </ul>
+        )}
+        <p aria-live="polite" key="said"><span key={view.said.n}>{view.said.text}</span></p>
+      </div>
+    </section>
+  );
+}
+
+/** Never read by itself: a clock that speaks every second would drown the rest. */
+function TimeLeft({ scene }: { scene: TableScene }) {
+  const [left, set] = useState(() => Math.ceil(scene.seconds()));
+  useEffect(() => {
+    const id = setInterval(() => set(Math.ceil(scene.seconds())), 500);
+    return () => clearInterval(id);
+  }, [scene]);
+  return <p role="timer" aria-live="off">{say.timeLeft(Math.floor(left / 60), left % 60)}</p>;
+}
