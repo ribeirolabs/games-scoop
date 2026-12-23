@@ -4,6 +4,7 @@ import {
   STANDINGS_SECONDS, type Entry, type Spots, type TableSettings,
 } from '@scoop/rules';
 import { DECK, shuffle, type Card, type RandomInt } from 'poker-hands';
+import { count, newTally, type Tally } from './facts.ts';
 import { isFace } from './messages.ts';
 
 const SECOND = 1000, MINUTE = 60 * SECOND;
@@ -33,6 +34,8 @@ export interface Seat {
   returning: boolean;
   ready: boolean;
   total: number;
+  /** For the facts at the end. Set when a match starts, so a table stored before this existed has none until its next match. */
+  tally?: Tally;
   /** Cards this round. null when not dealt in. */
   hand: Hand | null;
 }
@@ -254,7 +257,7 @@ function canStart(t: Table): boolean {
 }
 
 function startMatch(t: Table, env: Env): void {
-  for (const s of t.seats) s.total = 0;
+  for (const s of t.seats) Object.assign(s, { total: 0, tally: newTally() });
   t.round = 0;
   deal(t, env);
 }
@@ -318,6 +321,7 @@ function reveal(t: Table, now: number): void {
   };
   dealt.forEach((s, i) => {
     s.total += result.players[i]!.points;
+    if (s.tally) count(s.tally, result.players[i]!);
     s.hand = null;
   });
   for (const s of t.seats) s.ready = false;

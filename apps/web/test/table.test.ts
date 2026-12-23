@@ -108,7 +108,7 @@ describe('layout', () => {
     const spots = Array.from({ length: at.tabs ? 1 : boards! }, (_, b) => Array.from({ length: 13 }, (_, s) => around(...spotXY(at, b, s), at.boardScale))).flat();
     const away = waiting && others! > 0 && at.kind === 'tall', count = boards! * 13;
     const hand = away ? [] : Array.from({ length: count }, (_, i) => { const [x, y] = handXY(at, i, count); return around(x, y, at.handScale); });
-    const fixed = [at.guide, at.bar, ...at.panels, ...(at.tabs ?? []), ...(at.status ? [at.status] : [])];
+    const fixed = [at.guide, at.bar, ...at.panels, ...(at.tabs ?? []), ...(at.status ? [at.status] : []), ...(at.shelf ? [at.shelf] : [])];
     for (const r of [...spots, ...hand, ...fixed, at.you]) {
       expect(r.x).toBeGreaterThanOrEqual(-0.5);
       expect(r.y).toBeGreaterThanOrEqual(-0.5);
@@ -119,6 +119,8 @@ describe('layout', () => {
     for (const r of fixed) for (const q of [...spots, ...hand]) expect(hits(r, q)).toBe(false);
     for (const r of hand) for (const q of spots) expect(hits(r, q)).toBe(false);
     fixed.forEach((r, i) => fixed.slice(i + 1).forEach((q) => expect(hits(r, q)).toBe(false)));
+    if (at.shelf) for (const r of [at.you, at.tables[0]!]) expect(hits(r, at.shelf)).toBe(false);
+    if (boards === 1 && !others && at.kind === 'wide' && h >= 390) expect(at.shelf).not.toBeNull();
     // Buttons stay big enough to touch.
     for (const r of [at.guide, at.bar, ...(at.tabs ?? [])]) expect(r.h * u.scale).toBeGreaterThanOrEqual(43.9);
   });

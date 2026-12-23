@@ -2,9 +2,21 @@
  * The seams between parts built separately. Agree with the main session before changing one.
  * Each part exports a React component that fills its parent and takes exactly these props.
  */
-import type { ClientMessage, ErrorCode, Face, SeatIndex, SeatView, Showdown, TableView } from '@scoop/protocol';
+import type { ClientMessage, ErrorCode, Face, MatchFacts, SeatIndex, SeatView, Showdown, TableView } from '@scoop/protocol';
 import type { Spots, TableSettings } from '@scoop/rules';
 import type { Card } from 'poker-hands';
+
+/** A solo run so far. Finished hands only. A round of two hands counts as one. */
+export interface SoloRun {
+  /** Points of each finished hand, in order. The next one is on the table. */
+  done: number[];
+  /** Hands in a whole run. */
+  of: number;
+  total: number;
+  /** Records, null while there is none. `bestOne` is a single hand, or a round of two. */
+  bestOne: number | null;
+  bestRun: number | null;
+}
 
 /** src/table/ArrangeScreen.tsx: the deal, dragging, the clock, setting, waiting for others. Buttons included. */
 export interface ArrangeProps {
@@ -24,8 +36,8 @@ export interface ArrangeProps {
   others: SeatView[];
   /** Shown above the table, such as "Round 4 of 10". */
   heading: string;
-  /** Second line, such as a solo run and record. */
-  note?: string;
+  /** Alone: how the run is going. */
+  run?: SoloRun;
   /** Every change, unthrottled. */
   onArrange(boards: Spots[]): void;
   onSet(boards: Spots[]): void;
@@ -58,6 +70,8 @@ export interface StandingsProps {
 export interface MatchEndProps {
   seats: SeatView[];
   you: SeatIndex;
+  /** null when there is nothing to tell. */
+  facts: MatchFacts | null;
   /** Host only. */
   onPlayAgain?(): void;
   onHome(): void;

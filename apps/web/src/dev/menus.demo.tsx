@@ -16,7 +16,7 @@ const net = makeFakeNet();
 const noServer = { ...net, online: false };
 
 const lobby = (more: Partial<TableView> = {}): TableView => ({
-  code: 'K7Q2', phase: 'waiting', settings: DEFAULT_SETTINGS, round: 0, you: 0, host: 0, deadline: null, hand: null, showdown: null,
+  code: 'K7Q2', phase: 'waiting', settings: DEFAULT_SETTINGS, round: 0, you: 0, host: 0, deadline: null, hand: null, showdown: null, facts: null,
   seats: [seat(0, 'Igor', 'you', { ready: true }), seat(1, 'Bia', 'bia', { ready: true }), seat(2, 'Marina', 'marina')], ...more,
 });
 const all = (more: Partial<SeatView>[] = []) => [seat(0, 'Igor', 'you', { ready: true, total: 14, ...more[0] }), seat(1, 'Bia', 'bia', { ready: true, total: -5, ...more[1] }), seat(2, 'Marina', 'marina', { ready: true, total: 22, ...more[2] }), seat(3, 'Teo', 'teo', { ready: true, total: -31, ...more[3] })];

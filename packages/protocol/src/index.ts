@@ -59,6 +59,18 @@ export interface Showdown {
   before: number[];
 }
 
+/** Who did something most. More than one seat when they are level. */
+export interface Fact { seats: SeatIndex[]; value: number }
+/** What stood out in a finished match. A fact is null when nobody has it. */
+export interface MatchFacts {
+  /** The most points in one round. */
+  bestRound: Fact | null;
+  /** Bonus points added up over the match. */
+  mostBonus: Fact | null;
+  /** Running out of time while connected is a foul. Being away is not. */
+  mostFouls: Fact | null;
+}
+
 /** The whole table as one player sees it. Sent in full on every change. */
 export interface TableView {
   code: string;
@@ -76,6 +88,8 @@ export interface TableView {
   hand: MyHand | null;
   /** From `showdown` until the next deal. */
   showdown: Showdown | null;
+  /** In `finished` only. */
+  facts: MatchFacts | null;
 }
 
 export type ClientMessage =

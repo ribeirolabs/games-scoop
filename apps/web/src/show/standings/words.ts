@@ -1,5 +1,5 @@
 /** Turns results into the lines on screen. */
-import type { SeatIndex, SeatView } from '@scoop/protocol';
+import type { Fact, SeatIndex, SeatView } from '@scoop/protocol';
 import { MIN_PLAYERS } from '@scoop/rules';
 import { signed, text } from '../../text/index.ts';
 import type { Against, Podium } from './order.ts';
@@ -34,6 +34,15 @@ export function againstLine({ pair, status, yourStatus }: Against): string {
   if (pair.scoop) parts.push(`${t.scoop} ${signed(pair.scoop)}`);
   if (pair.bonus) parts.push(`${t.bonus} ${signed(pair.bonus)}`);
   return parts.join(', ');
+}
+
+/** Everyone a fact is about, you first. `short` is for when that is too long. */
+export function factNames({ seats }: Fact, rows: readonly Podium[], you: SeatIndex): { names: string; short: string } {
+  const t = text.standings, who = rows.filter((r) => seats.includes(r.seat)).sort((a, b) => Number(b.seat === you) - Number(a.seat === you) || a.seat - b.seat);
+  const names = who.map((r) => nameOf(r, you));
+  if (who.length > 2 && who.length === rows.length) return { names: t.everyone, short: t.everyone };
+  if (who.length < 2) return { names: names.join(''), short: names.join('') };
+  return { names: t.and(names.slice(0, -1).join(', '), names.at(-1)!), short: t.several(who.length) };
 }
 
 /** Two lines at most: who, and what they did. */
