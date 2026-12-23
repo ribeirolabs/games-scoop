@@ -11,9 +11,10 @@ export interface TableSettings {
 }
 export const DEFAULT_SETTINGS: TableSettings = { rounds: 10, clock: 90, seats: 4, bonuses: true };
 
-/** Working answers from the handoff. The first two are not confirmed yet. */
+/** After losing signal. Then the player is away until they press "I'm back". */
 export const SEAT_HELD_SECONDS = 60;
-export const MISSED_ROUNDS_BEFORE_GONE = 2;
+/** With fewer players than this, the match pauses until someone is back. */
+export const MIN_PLAYERS = 2;
 export const SOLO_CLOCK = { one: 90, two: 150 } as const;
 export const SOLO_RUN = { one: 10, two: 5 } as const;
 
