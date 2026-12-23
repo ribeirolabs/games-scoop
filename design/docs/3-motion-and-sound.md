@@ -1,0 +1,44 @@
+# Motion and sound
+
+Open `feel/index.html` and play a few hands first. The numbers live in `feel/page.html`: `FEELS` for the springs, `S` for the sounds. Rebuild with `python3 build.py`.
+
+It draws the table on one canvas, with buttons in normal HTML. That works well on a phone, and the same split is a good start for the game.
+
+## Springs
+| | Punchy (default) | Less motion |
+|---|---|---|
+| Stiffness, damping | 380, 23 | 210, 25 |
+| Card tilt | 1 | 0.5 |
+| Jump when scoring | 18 | 10 |
+| Screen shake | on | off |
+| Sparks | 1 | 0.35 |
+| Freeze on big hits | 90 ms | none |
+
+Physics runs in fixed steps of 1/120 s, so it feels the same at any frame rate. With `prefers-reduced-motion`, shake and flash are off as well.
+
+## The moments
+| Moment | What happens |
+|---|---|
+| Deal | 13 cards fly in 48 ms apart, then turn over 44 ms apart, each with a snap that climbs in pitch |
+| Drag | The card lifts, leans with speed and casts a longer shadow. A spot lights up under it |
+| Someone sets | A double knock and a "Set" tag on their portrait |
+| Clock | The table's edge burns down like a fuse |
+| Last 10 seconds | A tick each second, louder and higher. The room darkens at the edges |
+| Last 5 | Ticks double, a heartbeat joins, the edges turn red, loose cards shake |
+| Showdown | Row by row. Their cards turn, then the winning cards jump one at a time, one note each, climbing across all three rows |
+| Chance of a scoop | If the first two rows are won: dark room, two heartbeats, slower cards |
+| Bonus | The label turns gold and shows the points. Jump, notes and sparks grow with the bonus. From +12, the table shakes and time stops for a beat |
+| Scoop | Their cards are laid out, swept to you, then "Scoop!" slams down. Then 3 points are counted out |
+| Whole table | Gold band, the 十三 stamp, the cat |
+| Scooped | Your cards are swept away. "Scooped!" lands, then sags |
+| Standings | Points count up, players pass one place at a time, the crown moves last |
+| Match end | Podium from 4th to 1st, a drumroll in the dark before the winner, crown, confetti, cat |
+| Hold | Holding anywhere on the table runs showdowns 2.6 times faster |
+
+Online, everyone watches the same showdown but may hold to speed it up. Run it locally from the server's result and wait for each player's "ready" before the next round.
+
+## Sound
+All sounds are generated with Web Audio, with no files. Notes come from a C minor pentatonic scale. Igor makes beats, so expect him to replace some of these with his own samples: keep each sound behind a named function, as in `S`.
+
+- Browsers block sound until the first touch. Start audio on a tap, before the first deal.
+- Phones may vibrate on key moments. iPhones ignore it, so never rely on it.

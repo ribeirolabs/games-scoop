@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scoop, feel test</title>
+<meta name="claude:search" content="A playable animation test for Scoop, a pixel-art 13-card Chinese poker game. Drag 13 cards into three rows, set the hand, and watch the showdown score row by row until the Scoop lands, with sound. A 1:30 clock burns down and the last ten seconds get tense. Dark wine table, gold blackletter title.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jacquard+24&family=Jersey+10&display=block">
+<style>
+:root{color-scheme:dark;--night:#17101f;--felt:#64203a;--cream:#f6ead0;--gold:#f2b63c;--ink:#1c1226;--lilac:#cdb9d8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--night);color:var(--cream);font:20px/1.1 'Jersey 10','Courier New',monospace;overflow:hidden;display:flex;flex-direction:column;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#stage{flex:1;min-height:0;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+footer{flex:none;padding:10px 14px calc(12px + env(safe-area-inset-bottom));display:grid;gap:12px;width:100%;max-width:560px;margin:auto}
+footer>div{display:flex;gap:12px}
+button{flex:1;height:48px;border:0;border-radius:0;font:inherit;font-size:22px;color:var(--cream);background:#3a2c4a;box-shadow:0 -4px 0 #3a2c4a,0 4px 0 #241a30;margin:4px 0;touch-action:manipulation;cursor:pointer}
+button:active{transform:translateY(4px);box-shadow:0 -4px 0 #3a2c4a}
+button:focus-visible{outline:4px solid var(--cream);outline-offset:4px}
+button:disabled{opacity:.45;pointer-events:none}
+#go{flex:2;background:var(--gold);color:var(--ink);box-shadow:0 -4px 0 var(--gold),0 4px 0 #a8661f;font-size:26px}
+#go:active{box-shadow:0 -4px 0 var(--gold)}
+.feel{gap:8px}.feel button{height:44px;margin:0;box-shadow:none;background:#2a1f38;color:var(--lilac);font-size:20px}
+.feel button[aria-pressed=true]{background:#5b4478;color:var(--cream)}
+.feel #more{flex:1.4}.feel[hidden]{display:none}#extra button{padding:0}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c" aria-label="The card table. Drag cards into the three rows, or tap a card to send it to the next free spot."></canvas></div>
+<footer>
+  <div><button id="alt">Fill it in</button><button id="go">Set hand</button></div>
+  <div class="feel"><button id="more">More moments</button><button id="less" aria-pressed="false">Less motion</button><button id="snd" aria-pressed="true">Sound on</button></div>
+  <div class="feel" id="extra" hidden><button id="late">Last 10 s</button><button id="stand">Standings</button><button id="podium">Match end</button><button id="back" aria-label="Back">Back</button></div>
+</footer>
+<script>
+{
+/*RULES*/
+const DEALS = /*DEALS*/;
+const SPR = /*SPRITES*/;
+
+// ---------- the numbers that make the feel. Change these first.
+const FEELS = {
+  //        spring  damping  tilt  hop  shake  sparks  freeze  speed (1 = normal, lower = faster)
+  calm:   { k: 210, d: 25, tilt: .5, hop: 10, shake: 0,   spark: .35, stop: 0,   speed: 1.1, fire: 0 },
+  punchy: { k: 380, d: 23, tilt: 1,  hop: 18, shake: 1,   spark: 1,   stop: 90,  speed: 1,   fire: .5 },
+};
+const COL = { night: '#17101f', felt: '#64203a', felt2: '#74294a', wood: '#a35a2a', wood2: '#5a2c1c', cream: '#f6ead0', gold: '#f2b63c', lit: '#ffd070', dk: '#a8661f', ink: '#1c1226', red: '#c42f3a', coral: '#ff9a7a', lilac: '#cdb9d8' };
+const calmOS = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const store = { get: k => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch {} } };
+let feel = (store.get('less') ?? (calmOS ? 'on' : 'off')) === 'on' ? 'calm' : 'punchy';
+let sound = store.get('sound') !== 'off';
+const F = () => FEELS[feel];
+
+// ---------- sound, all made here (no files)
+let ac, out, noise;
+function wake() {
+  if (ac) { if (ac.state !== 'running') ac.resume(); return; }
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = sound ? .55 : 0;
+    const cp = ac.createDynamicsCompressor(); out.connect(cp); cp.connect(ac.destination);
+    noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const a = noise.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
+  } catch { ac = null }
+}
+function tone(f, len = .12, vol = .2, type = 'triangle', to = f, at = 0) {
+  if (!ac || !sound) return; const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+  o.connect(g); g.connect(out); o.start(t); o.stop(t + len + .02);
+}
+function hiss(f, len = .05, vol = .25, to = f, q = 1.2, at = 0) {
+  if (!ac || !sound) return; const t = ac.currentTime + at, s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = noise; s.loop = true; b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); s.connect(b); b.connect(g); g.connect(out); s.start(t, Math.random() * .5); s.stop(t + len);
+}
+const SCALE = [0, 3, 5, 7, 10], note = i => 261.6 * 2 ** ((SCALE[i % 5] + 12 * Math.floor(i / 5)) / 12); // C minor pentatonic, climbing
+const S = {
+  pick: () => { hiss(3200, .04, .22); tone(520, .05, .06) },
+  drop: () => { hiss(1500, .06, .4, 700); tone(170, .07, .22, 'sine', 90) },
+  over: () => tone(900, .025, .05, 'square'),
+  deal: i => hiss(2200 + i * 90, .05, .28, 1200),
+  flip: () => { hiss(4200, .03, .2); hiss(1800, .04, .2, 1800, 1.2, .03) },
+  // your cards turning over: a crisp snap each, rising, then the hand settles
+  reveal: i => { hiss(2400 + i * 210, .045, .5, 5200, .9); hiss(900, .03, .3, 500, 1, .022); tone(note(i * .5 | 0) * 2, .07, .1, 'triangle', note(i * .5 | 0) * 2, .015) },
+  settle: () => { hiss(1300, .09, .5, 500, .8); tone(150, .1, .3, 'sine', 80); tone(note(7), .25, .1); tone(note(9), .3, .09, 'triangle', note(9), .05) },
+  tick: i => { const f = note(i); tone(f, .16, .22); tone(f * 2, .09, .09, 'sine'); hiss(5200, .015, .08) },
+  win: i => { const f = note(i); [1, 1.5, 2].forEach((m, k) => tone(f * m, .3, .12, 'triangle', f * m, k * .045)); hiss(7000, .12, .07) },
+  lose: () => { tone(196, .28, .2, 'triangle', 130); tone(98, .3, .2, 'sine', 70) },
+  tie: () => tone(330, .12, .12),
+  beat: () => { tone(72, .16, .55, 'sine', 42); tone(72, .13, .35, 'sine', 42, .17) },
+  sweep: () => { hiss(500, .42, .5, 4200, .8); for (let i = 0; i < 7; i++) hiss(2600, .03, .18, 2600, 1.2, i * .05) },
+  slam: big => { tone(150, .5, .8, 'sine', 34); hiss(900, .22, .7, 160, .6); [130.8, 196, 233.1, 311.1, big ? 466.2 : 392].forEach((f, i) => { tone(f, big ? 1.5 : 1, .1, 'sawtooth', f, .02); tone(f * 1.006, big ? 1.5 : 1, .06, 'sawtooth', f * 1.006, .02 + i * .004) }) },
+  stamp: () => { tone(210, .16, .7, 'sine', 60); hiss(1200, .07, .7, 400) },
+  coin: i => { tone(1200 + i * 55, .05, .07, 'square'); tone(1800 + i * 80, .09, .06, 'triangle', 1800 + i * 80, .02) },
+  cat: () => { tone(620, .16, .12, 'triangle', 980); tone(980, .22, .11, 'triangle', 520, .15) },
+  clock: k => { const u = 10 - k; tone(700 + u * 28, .05, .16 + u * .02, 'square', 420); hiss(3000, .02, .2); if (k <= 5) { tone(66, .15, .5, 'sine', 40); tone(196 * 2 ** (u / 12), .22, .1, 'sawtooth') } },
+  half: () => { tone(620, .035, .12, 'square', 420); hiss(3000, .015, .12) },
+  knock: () => { tone(190, .07, .5, 'sine', 90); hiss(800, .03, .4); tone(190, .07, .5, 'sine', 90, .12); hiss(800, .03, .4, 800, 1.2, .12) },
+  bonus: v => { const big = v >= 12, up = v >= 6; [0, 2, 4, ...(up ? [5, 7] : []), ...(big ? [9, 10, 12] : [])].forEach((i, k) => { tone(note(i + 3), .28, .15, 'triangle', note(i + 3), k * .055); tone(note(i + 3) * 2, .12, .05, 'square', note(i + 3) * 2, k * .055) }); hiss(6500, big ? .5 : .2, .1, 9000); if (big) tone(90, .4, .6, 'sine', 40) },
+  sink: () => { [311.1, 293.7, 246.9, 196].forEach((f, i) => tone(f, i === 3 ? .9 : .24, .16, 'sawtooth', i === 3 ? f * .8 : f, i * .17)); tone(98, .9, .5, 'sine', 38, .5) },
+  rise: (len, i) => { tone(110 * 2 ** (i / 6), len, .16, 'sawtooth', 220 * 2 ** (i / 6)); hiss(300, len, .2, 1600 + i * 300, .8) },
+  land: i => { tone(150, .22, .7, 'sine', 44); hiss(700, .09, .5, 260, .7); tone(note(i * 2), .3, .13); tone(note(i * 2 + 2), .3, .09, 'triangle', note(i * 2 + 2), .04) },
+  roll: () => { for (let i = 0; i < 26; i++) hiss(1100 + i * 40, .035, .1 + i * .013, 700, .9, i * .042) },
+  pass: i => { hiss(1200, .16, .3, 4200, .8); tone(note(i + 3), .12, .14, 'triangle', note(i + 5)) },
+  up: () => { [233, 220, 156].forEach(f => tone(f, .8, .16, 'sawtooth', f * .97)); tone(110, .5, .6, 'sine', 40) },
+  foul: () => { tone(180, .5, .5, 'sawtooth', 55); hiss(700, .3, .5, 120) },
+};
+const buzz = p => { try { if (feel !== 'calm') navigator.vibrate?.(p) } catch {} };
+
+// ---------- pictures: tiny sprites made big without blur
+const IMG = {};
+const loadAll = Promise.all(Object.entries(SPR).map(([k, u]) => new Promise(ok => { const i = new Image(); i.onload = () => {
+  const m = k === 'cards' ? 5 : 8, c = document.createElement('canvas'); c.width = i.width * m; c.height = i.height * m; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(i, 0, 0, c.width, c.height); IMG[k] = c; ok() }; i.src = u })));
+
+// ---------- stage
+const cv = document.getElementById('c'), g = cv.getContext('2d'), $ = i => document.getElementById(i);
+let W = 390, H = 600, SC = 1;
+function size() {
+  const r = cv.getBoundingClientRect(), dpr = Math.min(3, devicePixelRatio || 1);
+  if (!r.width || !r.height) return;
+  const s = Math.min(r.width / 390, r.height / 560, 1.7); W = r.width / s; H = r.height / s; SC = s * dpr;
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); if (cards.length) place();
+}
+const CW = 58, CH = 86, OX = () => W / 2;
+
+let T = 0, cards = [], bits = [], pops = [], waits = [], run = 0, phase = 'idle', n = 1, foes = [], shake = 0, freeze = 0, dark = 0, darkTo = 0, flash = 0, banner = null, score_ = 0, shown = 0, scoreHop = 0, active = -1, tick = 0, drag = null, hoverSlot = -1, fire = 0, lamp = 0, lampV = 0, trayLift = 0;
+const count = { one: 0, bonus: 0, bad: 0, table: 0, solo: 0, full: 0 };
+const wait = (ms, me = run) => new Promise(ok => waits.push({ t: T + ms * F().speed / 1000, ok, me }));
+
+const mk = (id, x, y) => ({ id, x, y, vx: 0, vy: 0, tx: x, ty: y, laid: 0, s: .9, vs: 0, ts: 1, r: 0, vr: 0, tr: 0, f: 0, tf: 0, slot: -1, tray: -1, z: 0, lift: 0, grey: 0, tgrey: 0, who: 0, row: 0, i: 0, seed: Math.random() * 9 });
+const rowOf = s => s < 3 ? 0 : s < 8 ? 1 : 2, colOf = s => s < 3 ? s : (s - 3) % 5, lenOf = r => r ? 5 : 3;
+const slotXY = s => { const r = rowOf(s); return [OX() + (colOf(s) - (lenOf(r) - 1) / 2) * 64, 98 + 50 + r * 93]; };
+const trayXY = (i, c) => { const top = Math.ceil(c / 2), two = c > 7, row = two && i >= top ? 1 : 0, k = two ? (row ? c - top : top) : c, j = row ? i - top : i, u = j - (k - 1) / 2, y0 = Math.max(432, 98 + 93 * 3 + 48 + (H - 560) * .5);
+  return [OX() + u * Math.min(53, 320 / Math.max(1, k - 1)), y0 + row * 72 + u * u * 1.6, u * .022]; };
+const mine = () => cards.filter(c => !c.who), tray = () => mine().filter(c => c.slot < 0).sort((a, b) => a.tray - b.tray);
+
+const LIMIT = 90; let clock = LIMIT, beat = 0, clockHop = 0, timeUp = false, goAt = 0;
+let gap = -1;
+const handAt = (c, k) => { let b = 0, bd = 1e9; for (let i = 0; i < k; i++) { const [x, y] = trayXY(i, k), d = Math.hypot(x - c.tx, y - c.ty); if (d < bd) bd = d, b = i } return b };
+function place() { // where everything wants to be
+  if (timeUp) return;
+  if (phase === 'play' || phase === 'deal' || phase === 'wait') {
+    // the hand opens a gap where the dragged card would land
+    const t = tray().filter(c => c !== drag); gap = !drag ? -1 : !drag.moved ? drag.home : hoverSlot < 0 ? handAt(drag, t.length + 1) : -1;
+    t.forEach((c, i) => { const j = gap >= 0 && i >= gap ? i + 1 : i, [x, y, r] = trayXY(j, t.length + (gap >= 0)); c.tray = j; c.tx = x; c.ty = y; c.tr = r; c.ts = 1; c.z = 10 + j });
+    for (const c of mine()) if (c.slot >= 0 && c !== drag) { const [x, y] = slotXY(c.slot); c.tx = x; c.ty = y; c.tr = 0; c.ts = phase === 'wait' ? .93 : 1; c.z = 5 }
+  } else for (const c of cards) spotShow(c);
+}
+const top = () => n === 1 ? 150 : 124;
+const meY = () => n === 1 ? 262 : 322;
+function spotShow(c) {
+  const len = lenOf(c.row), u = c.i - (len - 1) / 2;
+  if (!c.who) {
+    if (c.row === active) { c.tx = OX() + u * 66; c.ty = meY(); c.ts = 1.06; c.z = 30 + c.i }
+    else { const q = n === 1 ? .66 : .5; c.tx = OX() + u * 65 * q; c.ty = n === 1 ? H - 184 + c.row * 62 : H - 134 + c.row * 48; c.ts = q; c.z = 5 + c.i }
+  } else {
+    const k = c.who - 1;
+    if (c.row === active) { c.z = 20 + c.i; if (n === 1) { c.tx = OX() + u * 60; c.ty = top(); c.ts = .92 } else { c.tx = OX() + 34 + u * 38; c.ty = top() + k * 60; c.ts = .58 } }
+    else if (c.done) { c.tx = OX() + 160 + (c.i % 3) * 2; c.ty = (n === 1 ? 60 : top() + k * 60) + c.row * 3; c.ts = .42; c.tr = c.i * .12 - .2; c.z = 2 }
+    else { c.tx = n === 1 ? OX() + 48 + c.row * 26 + c.i * 3 : OX() - 116 + c.i * 2; c.ty = (n === 1 ? 54 : top() + k * 60) + c.row * 2; c.ts = .42; c.z = 3 - c.row }
+  }
+}
+
+// ---------- one round
+function bar() {
+  const full = phase === 'play' && !drag && new Set(mine().map(c => c.slot).filter(s => s >= 0)).size === 13, slow = foes.filter(o => !o.set);
+  if (phase === 'stand' || phase === 'pod') { $('go').textContent = 'Deal again'; $('go').disabled = false; $('alt').textContent = 'Replay'; $('alt').disabled = !show.done; $('late').disabled = true; return }
+  $('go').textContent = phase === 'idle' ? 'Deal' : phase === 'end' ? 'Deal again' : phase === 'wait' ? (slow.length === 1 ? 'Waiting for ' + slow[0].nm : slow.length ? 'Waiting for ' + slow.length : 'Everyone is set') : phase === 'show' ? 'Hold to speed up' : 'Set hand'; $('go').disabled = !(full || phase === 'end' || phase === 'idle');
+  $('alt').textContent = phase === 'end' ? (n === 1 ? 'Whole table' : 'One player') : phase === 'wait' ? 'Edit hand' : 'Fill it in'; $('alt').disabled = !(phase === 'play' && tray().length || phase === 'end' || phase === 'wait' && !goAt);
+  $('late').disabled = !(phase === 'play' && clock > 10.4);
+}
+function setHand() { // you are done; the others may not be
+  phase = 'wait'; goAt = 0; S.drop(); buzz(12); place(); for (const c of mine()) c.vs -= 2.5;
+  foes.filter(o => !o.set).forEach((o, k) => { o.at = Math.min(o.at, T + 1.2 + k * 1.1 + Math.random() * 1.6) }); bar();
+}
+function edit() { phase = 'play'; goAt = 0; S.pick(); place(); for (const c of mine()) c.vs += 2; bar() }
+function ticking(dt) { // the clock, and the others setting their hands
+  const was = clock; clock = Math.max(0, clock - dt);
+  for (const o of foes) if (!o.set && (T > o.at || clock < 6 + foes.indexOf(o))) { o.set = T; o.v -= 190; S.knock(); if (n === 1) for (const c of cards) if (c.who) { c.vs -= 2; c.vy += 120 } bar() }
+  if (phase === 'wait') { if (!goAt && foes.every(o => o.set)) { goAt = T + .55; bar() } if (goAt && T > goAt || !clock) { goAt = 0; return void showdown() } }
+  if (phase !== 'play') return;
+  const k = Math.ceil(clock);
+  if (k <= 10 && k > 0 && k !== Math.ceil(was)) { beat = clockHop = 1; S.clock(k); if (k <= 5) { buzz(k <= 3 ? 30 : 14); jolt(5 - k + 1.5); for (const c of tray()) c.vr += (Math.random() - .5) * 5 * F().tilt } else buzz(6) }
+  if (clock < 5 && Math.ceil(clock * 2) !== Math.ceil(was * 2) && Math.ceil(clock * 2) % 2) { clockHop = Math.max(clockHop, .45); S.half() }
+  if (was > 10.4 && clock <= 10.4) bar();
+  if (!clock) { if (drag) { if (drag.slot < 0) drag.tray = drag.home - .5; drag = null; hoverSlot = -1; place() } if (tray().length) late(); else { setHand(); showdown() } }
+}
+async function late() { const me = run; phase = 'show'; timeUp = true; bar(); S.up(); return fouled(me, 'Time’s up') }
+let testDeal = null;
+const first = Math.random() * 60 | 0;
+function shuffled(k) {
+  const d = [...DECK]; for (let i = 51; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [d[i], d[j]] = [d[j], d[i]] }
+  return [d.slice(0, 13).join(' '), ...Array.from({ length: k }, (_, i) => arrange(d.slice(13 + i * 13, 26 + i * 13)).map(x => x.join(' ')).join('|'))];
+}
+async function deal(players = n) {
+  const me = ++run; waits = []; n = players; phase = 'deal'; active = -1; banner = null; darkTo = 0; drag = null; fire = 0; pops = []; score_ = shown = 0; tick = 0; clock = LIMIT; beat = 0; timeUp = false; goAt = 0;
+  // picked deals first, so every moment shows up early; after that the deck is really shuffled
+  const kind = testDeal ? '' : n === 3 ? (count.full++ % 4 === 0 ? 'table' : '') : ['one', 'bonus', 'bad'][count.solo++], d = kind ? DEALS[kind][(first + count[kind]++) % DEALS[kind].length] : testDeal || shuffled(n);
+  foes = ['Marina', 'Teo', 'Bia'].slice(0, n).map(nm => ({ nm, hop: 0, v: 0, shock: 0, set: 0, at: 1e9 }));
+  cards = d[0].split(' ').map((id, i) => Object.assign(mk(id, OX(), -80), { tray: i, z: 10 + i }));
+  d.slice(1).forEach((h, k) => h.split('|').forEach((r, row) => r.split(' ').forEach((id, i) => { const c = Object.assign(mk(id, OX(), -80), { who: k + 1, row, i }); spotShow(c); c.x = c.tx; c.y = -60; cards.push(c) })));
+  bar(); const m = mine(), pos = m.map((_, i) => trayXY(i, 13)); m.forEach(c => { c.tx = OX(); c.ty = -80 });
+  await wait(150, me);
+  for (let i = 0; i < 13; i++) { [m[i].tx, m[i].ty, m[i].tr] = pos[i]; m[i].vr = (Math.random() - .5) * 9 * F().tilt; S.deal(i); await wait(48, me) }
+  await wait(260, me);
+  for (let i = 0; i < 13; i++) { m[i].tf = 1; m[i].vs += 3; m[i].vy -= 70; S.reveal(i); if (i % 3 === 0) buzz(5); await wait(44, me) }
+  await wait(90, me); S.settle(); for (const c of m) c.vs -= 1.2; await wait(80, me); phase = 'play'; for (const o of foes) o.at = T + 18 + Math.random() * 40; place(); bar();
+}
+async function fill() {
+  const me = run, a = arrange(mine().map(c => c.id)).flat(); phase = 'deal'; $('alt').disabled = true;
+  for (let s = 0; s < 13; s++) { const c = mine().find(c => c.id === a[12 - s]); c.slot = 12 - s; c.tray = -1; c.vs += 2; place(); S.deal(s); await wait(52, me) }
+  await wait(150, me); phase = 'play'; place(); bar();
+}
+const nameTag = (t, x, y, c = COL.cream, life = 9) => pops.push({ t, x, y, c, s: 22, life, max: life, tag: 1, k: 0 });
+async function showdown() {
+  const me = run; phase = 'show'; bar(); const rows = [0, 1, 2].map(r => mine().filter(c => rowOf(c.slot) === r).sort((a, b) => a.slot - b.slot));
+  rows.forEach((R, r) => tidy(R.map(c => c.id)).forEach((id, i) => { const c = R.find(x => x.id === id); c.row = r; c.i = i }));
+  const ids = r => cards.filter(c => !c.who && c.row === r).sort((a, b) => a.i - b.i), val_ = r => score(ids(r).map(c => c.id));
+  S.deal(3); if (n > 1) for (const c of cards) if (c.who) { c.x = OX() - 8 + (c.who - 1) * 68; c.y = 42 } await wait(60, me); place(); await wait(420, me);
+  const foul = val_(0) > val_(1) || val_(1) > val_(2);
+  if (foul) return fouled(me);
+  const won = foes.map(() => 0), lost = foes.map(() => 0); let total = 0;
+  for (let r = 0; r < 3; r++) {
+    const chance = r === 2 && won.some(w => w === 2);
+    active = r; pops = []; place(); hiss(900, .12, .2, 2200); await wait(330, me);
+    if (chance) { darkTo = .55; for (let b = 0; b < 2; b++) { S.beat(); buzz(18); for (const c of ids(r)) c.vs += .9; await wait(430, me) } }
+    // their cards turn
+    const theirs = foes.map((_, k) => cards.filter(c => c.who === k + 1 && c.row === r));
+    for (let i = 0; i < lenOf(r); i++) { theirs.forEach(R => { R[i].tf = 1; R[i].vs += 3; R[i].vy -= 60 }); S.flip(); await wait(chance ? 115 : 70, me) }
+    await wait(140, me); darkTo = 0;
+    const my = ids(r), ms = val_(r), res = theirs.map(R => Math.sign(ms - score(R.map(c => c.id)))), gain = res.reduce((a, b) => a + b, 0);
+    if (n === 1) nameTag(handName(theirs[0].map(c => c.id)), OX(), top() + 55, COL.lilac), pops.at(-1).own = 1;
+    nameTag(handName(my.map(c => c.id)), OX(), meY() + 60); pops.at(-1).own = 0;
+    await wait(260, me);
+    // the winning cards jump, one note each, always climbing
+    const jump = async (R, hi) => { for (const i of makers(R.map(c => c.id))) { const c = R[i]; c.vy -= F().hop * 17; c.vs += F().hop * .28; c.vr += (i % 2 ? 1 : -1) * F().tilt * 3; if (hi) { S.tick(tick++); spark(c.tx, c.ty - 30, 3, [COL.lit, COL.cream]); buzz(8) } else S.tie(); await wait(hi ? 105 : 80, me) } };
+    if (gain >= 0) await jump(my, true); else await jump(theirs[res.indexOf(-1)], false);
+    await wait(120, me);
+    res.forEach((v, k) => { won[k] += v > 0; lost[k] += v < 0;
+      const x = n === 1 ? OX() + 150 : OX() + 158, y = n === 1 ? 205 : top() + k * 60;
+      pops.push({ t: v > 0 ? '+1' : v < 0 ? '−1' : 'Tie', x, y, c: v > 0 ? COL.lit : v < 0 ? COL.coral : COL.lilac, s: v ? (n === 1 ? 58 : 42) : 30, life: 1.5, max: 1.5, k: 1, pop: 1 });
+      if (v > 0) { for (const c of theirs[k]) { c.tgrey = 1; c.tr = (Math.random() - .5) * .3 * F().tilt; c.vy += 90 } foes[k].v -= 160 } });
+    if (gain > 0) { S.win(tick); jolt(3 + r * 1.5); spark(n === 1 ? OX() + 150 : OX() + 158, n === 1 ? 205 : top() + 60, 10 * n, [COL.lit, COL.gold, COL.cream]); buzz(20) }
+    else if (gain < 0) { S.lose(); for (const c of my) { c.tgrey = .8; c.vy += 80 } } else S.tie();
+    total += gain; score_ = total; scoreHop = 1; fire = Math.max(0, won.reduce((a, b) => a + b, 0) / (3 * n)) * F().fire;
+    // bonuses: a strong hand pays from every player, even if the row was lost
+    const mb = bonus(my.map(c => c.id), r), fb = theirs.map(R => bonus(R.map(c => c.id), r));
+    if (mb) {
+      await wait(420, me); const v = Math.min(1, mb / 20); pops = pops.filter(p => p.own !== 0);
+      pops.push({ t: handName(my.map(c => c.id)) + '  +' + mb + (n > 1 ? ' each' : ''), x: OX(), y: meY() + 60, c: COL.ink, bg: COL.lit, s: 26, life: 9, max: 9, tag: 1, pop: 1 });
+      S.bonus(mb); buzz(mb >= 12 ? [20, 30, 50] : 25); jolt(3 + v * 11); if (mb >= 12) freeze = F().stop / 1000 * .8;
+      my.forEach((c, i) => { c.tgrey = 0; c.vy -= (90 + v * 260) * (F().hop / 18); c.vs += 3 + v * 3; c.vr += (i - (my.length - 1) / 2) * F().tilt * (1.5 + v * 3) }); spark(OX(), meY(), 14 + v * 50, [COL.lit, COL.gold, COL.cream], 1 + v * .6);
+      total += mb * n; score_ = total; scoreHop = 1 + v; await wait(320 + v * 420, me);
+    }
+    if (fb.some(Boolean)) {
+      await wait(380, me);
+      theirs.forEach((R, k) => { if (!fb[k]) return; foes[k].v -= 200; for (const c of R) { c.tgrey = 0; c.vy -= 80; c.vs += 2 }
+        if (n === 1) pops = pops.filter(p => p.own !== 1); pops.push({ t: (n === 1 ? handName(R.map(c => c.id)) + '  ' : '') + '+' + fb[k], x: n === 1 ? OX() : OX() - 82, y: n === 1 ? top() + 55 : top() + k * 60, c: COL.ink, bg: COL.coral, s: 24, life: 9, max: 9, tag: 1, pop: 1 }) });
+      total -= fb.reduce((a, b) => a + b, 0); score_ = total; scoreHop = 1; S.lose(); await wait(260, me);
+    }
+    await wait(780, me); for (const c of my) c.tgrey = 0; for (const R of theirs) for (const c of R) c.done = 1;
+  }
+  active = -1; pops = []; place(); await wait(240, me);
+  const sc = won.map((w, k) => w === 3 ? k : -1).filter(k => k >= 0);
+  const ls = lost.map((w, k) => w === 3 ? k : -1).filter(k => k >= 0);
+  if (ls.length) { await scooped(me, ls, total, !sc.length); total -= 3 * ls.length; if (sc.length) { banner = null; darkTo = 0; await wait(300, me) } }
+  if (sc.length) await scoop(me, sc, total);
+  await wait(300, me); phase = 'end'; bar();
+}
+async function scooped(me, who, total, take) { // the other side of it
+  darkTo = .5; await wait(260, me); S.sweep();
+  if (take) mine().sort((a, b) => b.x - a.x).forEach((c, i) => { const k = who[i % who.length]; c.sweep = .001 + i * .014; c.z = 60 + i; c.vr += (Math.random() - .5) * 10 * F().tilt; c.vy = 160; c.tx = n === 1 ? OX() : OX() - 157; c.ty = n === 1 ? -90 : top() + k * 60; c.ts = n === 1 ? .7 : .05; c.tr = (Math.random() - .5) * 2 });
+  await wait(520, me); banner = { t: 0, bad: 1, cat: -1 }; darkTo = .4; await wait(170, me); S.sink(); buzz([30, 60, 80]); jolt(6);
+  who.forEach(k => { foes[k].v -= 320 }); await wait(520, me); who.forEach(k => { foes[k].v -= 240 });
+  for (let i = 0; i < 3 * who.length; i++) { score_ = --total; scoreHop = 1; S.tie(); await wait(150, me) }
+  darkTo = .25; await wait(500, me);
+}
+async function scoop(me, who, total) {
+  const all = who.length === 3; darkTo = .5; const theirs = cards.filter(c => who.includes(c.who - 1));
+  // everything they had is laid out once more...
+  theirs.forEach((c, i) => { const k = who.indexOf(c.who - 1), q = n === 1 ? .8 : .42, u = c.i - (lenOf(c.row) - 1) / 2; c.done = 0; c.tgrey = 0; c.z = 60 + i; c.tr = 0; c.ts = q; c.tx = OX() + (n === 1 ? 0 : (k - (who.length - 1) / 2) * 126) + u * 62 * q; c.ty = (n === 1 ? 132 : 150) + c.row * 90 * q; c.laid = 1; c.vs += 2 });
+  hiss(1500, .15, .3, 3000); await wait(420, me); S.beat(); await wait(240, me); S.sweep();
+  // ...and comes to you
+  theirs.sort((a, b) => a.x - b.x);
+  theirs.forEach((c, i) => { c.sweep = .001 + i * (n === 1 ? .012 : .004); c.laid = 0; c.vx = 0; c.vy = -240 - Math.random() * 120; c.vr += (Math.random() - .5) * 12 * F().tilt; c.tx = OX() + (Math.random() - .5) * 120; c.ty = H + 90; c.ts = .9; c.tr = (Math.random() - .5) * 2 });
+  await wait(430, me);
+  banner = { t: 0, all, size: 0, seal: 0, cat: all ? 0 : -1 }; darkTo = .35; await wait(170, me); // the word is falling
+  S.slam(all); buzz(all ? [40, 40, 90] : 45); jolt(all ? 17 : 12); freeze = F().stop / 1000 * (all ? 1.4 : 1); flash = calmOS ? 0 : feel === 'calm' ? .12 : .32; lampV += 3 * F().shake; fire = F().fire * (all ? 1.4 : 1);
+  spark(OX(), bannerY(), all ? 60 : 34, all ? [COL.red, COL.cream, COL.wood] : [COL.lit, COL.gold, COL.cream, COL.red], 1.6);
+  who.forEach(k => { foes[k].shock = 1; foes[k].v -= 260 }); for (const c of mine()) { c.vy -= 130 + Math.random() * 90; c.vr += (Math.random() - .5) * 5 * F().tilt }
+  await wait(420, me);
+  if (all) { banner.seal = 1; S.stamp(); jolt(8); buzz(30); await wait(260, me); banner.cat = T; S.cat(); await wait(300, me) }
+  // the 3 extra points per player, counted out
+  for (let i = 0; i < 3 * who.length; i++) { score_ = ++total; scoreHop = 1; S.coin(i); spark(OX() - 150, 40, 3, [COL.lit, COL.gold]); await wait(all ? 75 : 130, me) }
+  darkTo = .2; await wait(500, me);
+}
+async function fouled(me, why = 'Foul') {
+  darkTo = .5; await wait(200, me); if (why === 'Foul') S.foul(); jolt(12); buzz([60, 40, 60]); freeze = F().stop / 1000; banner = { t: 0, foul: why, cat: -1 };
+  for (const c of mine()) { c.tgrey = 1; c.tr = (Math.random() - .5) * .5; c.vy += 160 } await wait(500, me); score_ = -6 * n; scoreHop = 1; await wait(600, me); phase = 'end'; bar();
+}
+const jolt = v => { if (!calmOS) shake = Math.max(shake, v * F().shake) };
+function spark(x, y, k, cols, pw = 1) { k = Math.round(k * F().spark * (calmOS ? .3 : 1)); for (let i = 0; i < k; i++) { const a = Math.random() * 6.28, v = (60 + Math.random() * 260) * pw; bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 90 * pw, c: cols[i % cols.length], s: 4 * (1 + (Math.random() < .3)), l: .5 + Math.random() * .7 }) } }
+
+// ---------- between rounds, and the end of the match (short previews with made-up scores)
+let show = { done: false, rows: [], crown: null };
+const takes = { stand: 0, pod: 0 };
+const ROUNDS = [ // [round, before, gained]: first you take the lead, then you lose it
+  [4, { You: 14, Marina: 22, Bia: -5, Teo: -31 }, { You: 40, Marina: -1, Bia: 8, Teo: -47 }],
+  [5, { You: 54, Marina: 21, Bia: 3, Teo: -78 }, { You: -22, Marina: 38, Bia: -20, Teo: 4 }],
+];
+const ENDS = [{ You: 118, Marina: 36, Bia: -41, Teo: -113 }, { Marina: 74, You: 52, Teo: -29, Bia: -97 }];
+const signed = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+const rowY = i => 118 + Math.max(0, H - 560) * .3 + i * Math.min(112, (H - 140) / 4);
+function clear(ph) { run++; waits = []; cards = []; pops = []; bits = []; banner = null; drag = null; dark = darkTo = fire = shake = freeze = 0; timeUp = false; tick = 0; phase = ph; show = { done: false, rows: [], crown: null, t: 0 }; bar(); return run }
+async function standings() {
+  const me = clear('stand'), [no, was, add] = ROUNDS[takes.stand++ % 2], ord = Object.keys(was).sort((a, b) => was[b] - was[a]).map(nm => ({ nm, was: was[nm], add: add[nm], now: was[nm], x: 460, y: 0, vx: 0, vy: 0, s: 1, vs: 0, ts: 1, tx: 460, chip: 0, hop: 0 }));
+  show.no = no; show.rows = ord; ord.forEach((o, i) => { o.y = rowY(i) }); show.crown = { on: ord[0], x: 0, y: -60, vx: 0, vy: 0, z: 0 };
+  await wait(180, me);
+  for (let i = 3; i >= 0; i--) { ord[i].tx = 0; S.deal(6 - i); await wait(85, me) }
+  await wait(230, me); show.crown.z = 1; await wait(260, me);
+  for (let i = 3; i >= 0; i--) { const o = ord[i]; o.chip = T; o.vs += 2.2; o.add > 0 ? S.tick(4 - i) : S.tie(); buzz(8); await wait(230, me) } // what the round gave, last place first
+  await wait(260, me);
+  for (let k = 1; k <= 22; k++) { ord.forEach(o => { o.now = Math.round(o.was + o.add * k / 22); o.hop = .5 }); if (k % 2) S.tick(k / 2 | 0); await wait(26 + k * 1.6, me) }
+  ord.forEach(o => { o.hop = 1 }); S.win(3); buzz(16); await wait(330, me);
+  const lead = ord[0]; let step_ = 0;
+  for (let go = true; go;) { go = false; for (let i = 3; i > 0; i--) if (ord[i].now > ord[i - 1].now) { // one place at a time
+    const up = ord[i], down = ord[i - 1]; ord[i] = down; ord[i - 1] = up; up.ts = 1.07; up.top = 1; down.vx += (Math.random() < .5 ? -1 : 1) * 260 * F().tilt; S.pass(step_++ * 2); await wait(250, me); S.drop(); up.vs += 1.5; jolt(3); buzz(14); spark(OX(), up.y + 40, 6, [COL.lit, COL.cream]); await wait(130, me); go = true } ord.forEach(o => { o.ts = 1; o.top = 0 }) }
+  if (ord[0] !== lead) { await wait(150, me); show.crown.on = ord[0]; show.crown.vy = -420; hiss(1500, .2, .2, 4000); await wait(330, me); S.bonus(ord[0].nm === 'You' ? 8 : 1); jolt(ord[0].nm === 'You' ? 7 : 3); ord[0].vs += 2.5; spark(OX() - 110, rowY(0), ord[0].nm === 'You' ? 34 : 10, [COL.lit, COL.gold, COL.cream]) }
+  await wait(500, me); show.done = true; bar();
+}
+const PX = [-46, -138, 46, 138]; // first stands next to second, third to its right, fourth at the end
+async function podium() {
+  const me = clear('pod'), end = ENDS[takes.pod++ % 2], rows = Object.keys(end).map((nm, i) => ({ nm, now: end[nm], i, h: -90, vh: 0, th: -90, sq: 0, shown: 0 })), mine_ = rows[0].nm === 'You'; show.rows = rows;
+  await wait(350, me); const full = Math.min(270, H - 330), tall = [1, .72, .52, .34];
+  for (const i of [3, 2, 1]) { rows[i].th = full * tall[i]; S.rise(.26, 3 - i); await wait(260, me); S.land(3 - i); jolt(3 + (3 - i)); buzz(14); rows[i].sq = 1; rows[i].shown = T; spark(OX() + PX[i], H - 20 - rows[i].th, 6, [COL.cream, COL.wood]); await wait(i === 1 ? 420 : 300, me) }
+  darkTo = .4; S.roll(); await wait(1080, me); // everyone knows, but still
+  rows[0].th = full; S.rise(.3, 5); await wait(290, me); darkTo = 0; rows[0].sq = 1; rows[0].shown = T;
+  S.slam(mine_); jolt(mine_ ? 16 : 9); buzz(mine_ ? [40, 40, 90] : 30); freeze = F().stop / 1000; flash = calmOS ? 0 : .22; show.title = T; show.win = mine_;
+  spark(OX() + PX[0], H - 60 - full, mine_ ? 70 : 24, [COL.lit, COL.gold, COL.cream, COL.red], 1.6); rows[3].shock = 1;
+  await wait(420, me); show.crown = { drop: T }; await wait(210, me); S.coin(6); S.stamp(); rows[0].sq = .7; jolt(4); show.rain = mine_ ? 1 : .25;
+  await wait(500, me); show.cat = T; S.cat(); await wait(1500, me); show.done = true; bar();
+}
+function shows(dt) {
+  show.t += dt; const k = F().k * .75, d = F().d;
+  if (phase === 'stand') { show.rows.forEach((o, i) => { o.vx += ((o.tx - o.x) * k - o.vx * d) * dt; o.x += o.vx * dt; o.vy += ((rowY(i) - o.y) * k - o.vy * d * .9) * dt; o.y += o.vy * dt; o.vs += ((o.ts - o.s) * 420 - o.vs * 18) * dt; o.s += o.vs * dt; o.hop *= Math.exp(-8 * dt) });
+    const c = show.crown; if (c) { const y = c.z ? c.on.y - 42 : -60; c.vy += ((y - c.y) * 190 - c.vy * 17) * dt; c.y += c.vy * dt } }
+  if (phase === 'pod') { for (const o of show.rows) { o.vh += ((o.th - o.h) * 330 - o.vh * 27) * dt; o.h += o.vh * dt; o.sq *= Math.exp(-9 * dt) }
+    if (show.rain && !calmOS && Math.random() < show.rain * dt * 34) bits.push({ x: Math.random() * W, y: -6, vx: (Math.random() - .5) * 60, vy: 20, c: [COL.lit, COL.gold, COL.cream, COL.red, '#6ea6e0'][Math.random() * 5 | 0], s: Math.random() < .3 ? 8 : 4, l: 2.2, soft: 1 }) }
+}
+function lampCone(a, b) { for (let y = 0; y < H; y += 8) { const w = px((40 + y * .36) / 4) * 4; box(OX() - w, y, w * 2, 8, b) } }
+function drawShow() {
+  box(-40, -40, W + 80, H + 80, phase === 'pod' ? COL.felt : COL.night);
+  if (phase === 'stand') {
+    txt(`After round ${show.no} of 10`, OX(), 34 + Math.max(0, H - 560) * .15, 28, COL.lilac);
+    const w = Math.min(W - 28, 380), l = -w / 2, list = show.rows.map((o, i) => [o, i]).sort((a, b) => (a[0].top || 0) - (b[0].top || 0));
+    for (const [o, i] of list) { const me = o.nm === 'You', up = (o.s - 1) * 90; g.save(); g.translate(OX() + o.x, o.y); g.rotate(o.vx * .00006 * F().tilt); g.globalAlpha = .5; box(l + 4, -36 + Math.max(4, up * 2), w, 80, '#07040c'); g.globalAlpha = 1; g.scale(o.s, o.s);
+      box(l - 4, -38, w + 8, 76, me ? COL.gold : '#5b4478'); box(l, -42, w, 84, me ? COL.gold : '#5b4478'); box(l, -38, w, 76, me ? '#3a1f38' : '#2a1f38');
+      txt('' + (i + 1), l + 24, 1, 34, me ? COL.lit : COL.lilac); const f = 2.4; face(o.nm, l + 48, -34, f, me ? COL.gold : '#8a6aa6'); txt(o.nm, l + 122, o.chip ? -15 : 0, 28, COL.cream, { al: 'left' });
+      if (o.chip) { const z = 1 + Math.exp(-(T - o.chip) * 11) * 1.1; g.save(); g.translate(l + 122, 16); g.scale(z, z); g.font = "22px 'Jersey 10'"; const t = signed(o.add), q = g.measureText(t).width + 16; box(0, -12, q, 24, o.add > 0 ? COL.lit : o.add < 0 ? COL.coral : COL.lilac); txt(t, 8, 0, 22, COL.ink, { al: 'left' }); g.restore() }
+      const z = 1 + o.hop * .22 * (F().shake ? 1 : .4); g.save(); g.translate(-l - 16, 2); g.scale(z, z); txt(signed(o.now), 0, 0, 48, o.now < 0 ? COL.coral : COL.lit, { al: 'right', sh: '#0c0812', d: 3 }); g.restore(); g.restore() }
+    const c = show.crown; if (c && c.z) { const o = c.on, x = OX() + o.x + l + 77; g.drawImage(IMG.crown, x - 20, c.y - 10, 40, 22) }
+  } else {
+    lampCone(0, '#6d2540'); box(-40, H - 22, W + 80, 8, COL.wood); box(-40, H - 14, W + 80, 60, COL.wood2);
+    for (const o of [...show.rows].reverse()) { const x = OX() + PX[o.i], y = H - 22 - o.h, first = o.i === 0, w = 84, sq = o.sq * (F().shake ? 1 : .3), fw = 58 * (1 + sq * .14), fh = 68 * (1 - sq * .2); if (o.h < -85) continue;
+      const c = first ? [COL.gold, '#ffe1a0', COL.dk] : ['#3a2c4a', '#5b4478', '#241a30']; g.save(); g.beginPath(); g.rect(-40, -40, W + 80, H + 18); g.clip();
+      box(x - w / 2, y, w, Math.max(0, o.h), c[0]); box(x - w / 2, y, w, 8, c[1]); box(x + w / 2 - 8, y + 8, 8, Math.max(0, o.h), c[2]); txt('' + (o.i + 1), x - 4, y + (first ? 34 : 28), first ? 48 : 34, first ? COL.ink : COL.lilac);
+      box(x - fw / 2 - 4, y - fh - 4, fw + 8, fh + 4, first ? COL.lit : '#8a6aa6'); g.drawImage(IMG[o.nm + (o.shock && o.nm !== 'You' ? '!' : '')], x - fw / 2, y - fh, fw, fh); g.restore();
+      if (o.shown) { const z = 1 + Math.exp(-(T - o.shown) * 10) * .8, t = signed(o.now); g.save(); g.translate(x, y - fh - 20 - (first ? 22 : 0) * (show.crown ? 1 : 0)); g.scale(z, z); txt(t, 0, 0, first ? 46 : 34, o.now < 0 ? COL.coral : COL.lit, { sh: '#1f0812', d: 3 }); g.restore(); txt(o.nm, x - 4, H - 38, 22, first ? COL.ink : COL.cream) }
+      if (first && show.crown) { const u = Math.min(1, (T - show.crown.drop) / .2), yy = y - fh - 14 - (1 - u * u) * 170; g.drawImage(IMG.crown, x - 27, yy - 14, 54, 30) } }
+    if (show.title) { const u = T - show.title, z = 1 + Math.exp(-u * 11) * 1.7, t = show.win ? 'You take the table' : show.rows[0].nm + ' takes the table'; g.save(); g.globalAlpha = Math.min(1, u * 12); g.translate(OX(), 52 + Math.max(0, H - 560) * .3); g.scale(z, z); txt(t, 0, 0, show.win ? 46 : 38, show.win ? COL.lit : COL.cream, { big: 1, sh: '#1f0812', d: 4 }); g.restore() }
+    if (dark > .02) { g.globalAlpha = dark; box(-40, -40, W + 80, H + 80, COL.night); g.globalAlpha = 1 }
+    if (show.cat) { const u = (T - show.cat) / 1.5, x = W + 80 - u * (W + 200), hop = Math.abs(Math.sin(u * Math.PI * 3)); if (u < 1.05) g.drawImage(IMG.leap, px(x) - 60, px(H - 82 - hop * 54), 115, 75) }
+  }
+  for (const q of bits) { g.globalAlpha = Math.min(1, q.l * 4); box(px(q.x) - q.s / 2, px(q.y) - q.s / 2, q.s, q.s, q.c) } g.globalAlpha = 1;
+  if (flash > .01) { g.globalAlpha = flash; box(-40, -40, W + 80, H + 80, COL.cream); g.globalAlpha = 1 }
+}
+
+// ---------- fingers
+const at = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H] };
+const nearSlot = (x, y) => { for (let s = 0; s < 13; s++) { const [a, c] = slotXY(s); if (Math.abs(a - x) <= 34 && Math.abs(c - y) <= 50) return s } return -1 }; // off the table means back to the hand
+cv.addEventListener('pointerdown', e => {
+  wake(); if (phase !== 'play' || drag) return; const [x, y] = at(e);
+  const c = mine().sort((a, b) => b.z - a.z).find(c => Math.abs(c.x - x) < CW / 2 + 3 && Math.abs(c.y - y) < CH / 2 + 3); if (!c) return;
+  e.preventDefault(); try { cv.setPointerCapture(e.pointerId) } catch {}
+  drag = c; Object.assign(c, { gx: c.x - x, gy: c.y - y, sx: x, sy: y, moved: 0, home: c.tray, z: 99, ts: 1.16, pid: e.pointerId }); c.vs += 3; S.pick(); buzz(6);
+});
+cv.addEventListener('pointermove', e => { const c = drag; if (!c || c.pid !== e.pointerId) return; const [x, y] = at(e); if (Math.hypot(x - c.sx, y - c.sy) > 7) c.moved = 1; if (c.moved) { c.tx = x + c.gx; c.ty = y + c.gy - 14 } const s = c.moved ? nearSlot(c.tx, c.ty) : -1; if (s !== hoverSlot) { hoverSlot = s; if (s >= 0) S.over() } if (c.moved) { const o = gap; place(); if (gap >= 0 && gap !== o) hiss(2600, .02, .07) } });
+const drop = e => {
+  const c = drag; if (!c || c.pid !== e.pointerId) return; drag = null; if (phase !== 'play') { hoverSlot = -1; return } const s = c.moved && e.type !== 'pointercancel' ? hoverSlot : -1, m = mine(); hoverSlot = -1;
+  if (s >= 0 && s !== c.slot) { const o = m.find(q => q.slot === s); if (o) { o.slot = c.slot; o.tray = c.slot >= 0 ? -1 : c.home - .5; o.vs += 2; o.vr += 4 * F().tilt } c.slot = s; c.tray = -1 }
+  else if (c.moved && s < 0 && e.type !== 'pointercancel') { c.slot = -1; c.tray = handAt(c, tray().filter(q => q !== c).length + 1) }
+  else if (c.moved && c.slot < 0) c.tray = c.home - .5;
+  else if (!c.moved && e.type !== 'pointercancel') { if (c.slot >= 0) { c.slot = -1; c.tray = 99 } else { const f = [8, 9, 10, 11, 12, 3, 4, 5, 6, 7, 0, 1, 2].find(i => !m.some(q => q.slot === i)); if (f != null) { c.slot = f; c.tray = -1 } } }
+  c.vs -= 2.5; S.drop(); buzz(10); if (c.slot >= 0) { const [x, y] = slotXY(c.slot); setTimeout(() => spark(x, y + 36, 5, ['#8a3654', COL.felt2]), 90) } place(); bar();
+};
+cv.addEventListener('click', () => { wake(); if (phase === 'idle') deal(1) }); addEventListener('pointerup', wake);
+cv.addEventListener('pointerup', drop); cv.addEventListener('pointercancel', drop);
+$('go').onclick = () => { wake(); phase === 'idle' ? deal(1) : phase === 'end' || phase === 'stand' || phase === 'pod' ? deal() : setHand() };
+$('alt').onclick = () => { wake(); phase === 'stand' ? standings() : phase === 'pod' ? podium() : phase === 'end' ? deal(n === 1 ? 3 : 1) : phase === 'wait' ? edit() : fill() };
+const pressed = () => $('less').setAttribute('aria-pressed', feel === 'calm');
+$('less').onclick = () => { wake(); feel = feel === 'calm' ? 'punchy' : 'calm'; store.set('less', feel === 'calm' ? 'on' : 'off'); pressed(); for (const c of mine()) { c.vs += F().hop * .2; c.vr += (Math.random() - .5) * 6 * F().tilt } S.tick(2) };
+const more = on => { document.querySelector('.feel').hidden = on; $('extra').hidden = !on };
+$('more').onclick = () => { wake(); more(true) }; $('back').onclick = () => more(false);
+$('stand').onclick = () => { wake(); standings() }; $('podium').onclick = () => { wake(); podium() };
+$('late').onclick = () => { wake(); if (phase === 'play' && clock > 10.4) { clock = 10.4; bar() } };
+const sndLabel = () => { $('snd').textContent = sound ? 'Sound on' : 'Sound off'; $('snd').setAttribute('aria-pressed', sound); if (out) out.gain.value = sound ? .55 : 0 };
+$('snd').onclick = () => { sound = !sound; store.set('sound', sound ? 'on' : 'off'); wake(); sndLabel(); S.tick(2) };
+
+// ---------- moving
+function step(dt) {
+  if (freeze > 0) { freeze -= dt; shake *= Math.exp(-3 * dt); return }
+  T += dt; const f = F(); if (phase === 'play' || phase === 'wait') ticking(dt); beat *= Math.exp(-4 * dt); clockHop *= Math.exp(-9 * dt);
+  for (const c of cards) {
+    if (c.sweep > 0) { c.sweep -= dt; continue }
+    const k = c === drag ? 620 : c.z >= 60 && c.ty > H ? 46 : f.k, d = c === drag ? 34 : c.z >= 60 && c.ty > H ? 5 : f.d;
+    c.vx += ((c.tx - c.x) * k - c.vx * d) * dt; c.vy += ((c.ty - c.y) * k - c.vy * d) * dt; c.x += c.vx * dt; c.y += c.vy * dt;
+    const lean = Math.max(-.32, Math.min(.32, c.vx * .00045 * f.tilt)); c.vr += ((c.tr + lean - c.r) * 260 - c.vr * (f.d * .72)) * dt; c.r += c.vr * dt;
+    c.vs += ((c.ts - c.s) * 420 - c.vs * (f.d * .8)) * dt; c.s += c.vs * dt; c.s = Math.max(.2, c.s);
+    c.f += Math.max(-dt * 6.5, Math.min(dt * 6.5, c.tf - c.f)); c.lift += ((c === drag ? 1 : 0) - c.lift) * Math.min(1, dt * 16); c.grey += (c.tgrey - c.grey) * Math.min(1, dt * 12);
+  }
+  if (phase === 'stand' || phase === 'pod') shows(dt);
+  for (const b of bits) { b.vy += (b.soft ? 90 : 620) * dt; b.vx *= Math.exp(-1.6 * dt); b.x += b.vx * dt; b.y += b.vy * dt; b.l -= dt } bits = bits.filter(b => b.l > 0);
+  for (const p of pops) { p.life -= dt; p.age = (p.age || 0) + dt } pops = pops.filter(p => p.life > 0);
+  for (const o of foes) { o.v += (-o.hop * 420 - o.v * 15) * dt; o.hop += o.v * dt }
+  lampV += (-lamp * 26 - lampV * 1.1) * dt; lamp += lampV * dt;
+  shake *= Math.exp(-8 * dt); if (shake < .3) shake = 0; dark += (darkTo - dark) * Math.min(1, dt * 7); flash *= Math.exp(-12 * dt); scoreHop *= Math.exp(-9 * dt);
+  if (shown !== score_) shown = score_; if (banner) banner.t += dt;
+  if (fire > .05 && !calmOS && Math.random() < fire * dt * 60) bits.push({ x: OX() - 176 + Math.random() * 60, y: 62, vx: (Math.random() - .5) * 20, vy: -70 - Math.random() * 60, c: [COL.lit, COL.gold, '#e06b35', COL.red][Math.random() * 4 | 0], s: 4, l: .35 + Math.random() * .3, up: 1 });
+  for (const b of bits) if (b.up) b.vy -= 640 * dt;
+  const due = waits.filter(w => w.t <= T); if (due.length) { waits = waits.filter(w => w.t > T); for (const w of due) if (w.me === run) w.ok() }
+}
+
+// ---------- drawing
+const px = v => Math.round(v / 2) * 2, box = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h) };
+const txt = (t, x, y, s, c, o = {}) => { g.font = `${s}px ${o.big ? "'Jacquard 24'" : "'Jersey 10'"}, monospace`; g.textAlign = o.al || 'center'; g.textBaseline = 'middle'; if (o.sh) { g.fillStyle = o.sh; g.fillText(t, x, y + (o.d || 3)) } g.fillStyle = c; g.fillText(t, x, y) };
+const bannerY = () => n === 1 ? 250 : 335;
+function face(nm, x, y, s, rim) { box(x - 3, y, 24 * s + 6, 28 * s, rim); box(x, y - 3, 24 * s, 28 * s + 6, rim); g.drawImage(IMG[nm], x, y, 24 * s, 28 * s) }
+function card(c) {
+  const s = c.s * (1 + c.lift * .02), wob = calmOS ? 0 : Math.sin(T * 1.7 + c.seed) * .012 * F().tilt, turn = Math.cos((1 - c.f) * Math.PI), up = turn > 0, sq = Math.max(.04, Math.abs(turn));
+  const id = c.id, w = CW, h = CH, y = c.y + (calmOS ? 0 : Math.sin(T * 1.3 + c.seed * 2) * .9);
+  g.save(); g.translate(c.x + (c.x - OX()) * .02 + c.lift * 6, y + 5 + c.lift * 16); g.rotate(c.r + wob); g.scale(s * sq, s); g.fillStyle = 'rgba(18,8,20,.42)'; g.fillRect(-w / 2, -h / 2, w, h); g.restore();
+  g.save(); g.translate(c.x, y); g.rotate(c.r + wob); g.scale(s * sq, s);
+  if (up) { const i = RANKS.indexOf(id[0]), j = SUITS.indexOf(id[1]); g.drawImage(IMG.cards, i * 210, j * 310, 210, 310, -w / 2, -h / 2, w, h * 1.0) }
+  else { box(-w / 2, -h / 2, w, h, COL.cream); g.drawImage(IMG.back, -w / 2 + 3, -h / 2 + 3, w - 6, h - 6) }
+  if (c.grey > .02) { g.globalAlpha = c.grey * .55; box(-w / 2, -h / 2, w, h, COL.night); g.globalAlpha = 1 }
+  g.restore();
+}
+function table() {
+  box(-40, -40, W + 80, H + 80, COL.felt); g.save(); g.translate(OX(), -30); g.rotate(lamp * .12);
+  for (let y = 0; y < H + 60; y += 8) { const r = px((50 + y * .34) / 4) * 4; box(-r, y, r * 2, 8, '#6d2540') } g.restore();
+  box(-40, -40, W + 80, 128, COL.night); box(-40, 88, W + 80, 8, COL.wood); box(-40, 96, W + 80, 4, COL.wood2);
+  if (n > 1) { box(-40, 80, W + 80, 24, COL.night); box(-40, 80, W + 80, 6, COL.wood) }
+}
+function head(only) {
+  const sc = 1 + scoreHop * .35 * (F().shake ? 1 : .4), t = (shown > 0 ? '+' : shown < 0 ? '−' : '') + Math.abs(shown);
+  for (const q of bits) if (q.up) { g.globalAlpha = Math.min(1, q.l * 4); box(px(q.x) - 2, px(q.y) - 2, 4, 4, q.c) } g.globalAlpha = 1;
+  txt('You', OX() - 178, 18, 20, COL.lilac, { al: 'left' }); g.save(); g.translate(OX() - 178, 52); g.scale(sc, sc); g.rotate(-scoreHop * .05 * F().tilt); txt(t, 0, 0, 58, shown < 0 ? COL.coral : COL.lit, { al: 'left', sh: '#0c0812', d: 4 }); g.restore();
+  if (!only) foes.forEach((o, k) => { if (n === 1) { face(o.nm + (o.shock ? '!' : ''), OX() - 28, 10 + o.hop * .16, 2.5, '#8a6aa6') } else if (banner && !banner.foul && !banner.bad) ; else if (phase === 'show' || phase === 'end') face(o.nm + (o.shock ? '!' : ''), OX() - 178, top() - 24 + k * 60 + o.hop * .14, 1.75, '#8a6aa6'); else face(o.nm, OX() - 20 + k * 68, 12, 2.2, '#8a6aa6') });
+}
+function time() { // the rim of the table burns down like a fuse
+  if (phase !== 'play' && phase !== 'wait' && !timeUp) return;
+  const hot = clock <= 10.01, p = clock / LIMIT, c = hot ? COL.coral : COL.gold, w = px(W * p), k = Math.ceil(clock);
+  box(0, 88, w, 8, c); box(0, 92, w, 4, hot ? COL.red : COL.dk); if (p < 1) { box(w - 4, 84, 8, 16, COL.cream); if (hot && !calmOS && Math.random() < .5 && phase === 'play') bits.push({ x: w, y: 90, vx: 20 + Math.random() * 60, vy: -60 - Math.random() * 90, c: [COL.lit, COL.coral, COL.cream][Math.random() * 3 | 0], s: 4, l: .3 + Math.random() * .2 }) }
+  const s = 1 + clockHop * (F().shake ? .55 : .2); g.save(); g.translate(OX() - 78, 46); g.scale(s, s); g.rotate(clockHop * (k % 2 ? .1 : -.1) * F().tilt); txt(hot ? '' + k : Math.floor(k / 60) + ':' + String(k % 60).padStart(2, '0'), 0, 0, hot ? 58 : 36, hot ? COL.coral : COL.cream, { sh: '#0c0812', d: 3 }); g.restore();
+  foes.forEach((o, i) => { if (!o.set || timeUp) return; const x = n === 1 ? OX() + 2 : OX() + 6 + i * 68, z = 1 + Math.exp(-(T - o.set) * 10) * .8; g.save(); g.translate(x, 78); g.scale(z, z); box(-19, -10, 38, 20, COL.lit); txt('Set', 0, 0, 20, COL.ink); g.restore() });
+}
+function dread() { // the room closes in
+  if (phase !== 'play' || clock > 10) return; const a = (1 - clock / 10) * .5 + beat * .2;
+  for (let i = 0; i < 5; i++) { const t = 12 + i * 12, o = (5 - i) / 5; g.globalAlpha = a * o * .5; g.fillStyle = clock < 5 ? '#8c1226' : '#1a0612'; g.fillRect(0, 100, t, H); g.fillRect(W - t, 100, t, H); g.fillRect(t, H - t * .6, W - 2 * t, t * .6); g.fillRect(t, 100, W - 2 * t, t * .5) } g.globalAlpha = 1;
+}
+function slots() {
+  if (phase !== 'play' && phase !== 'deal' && phase !== 'wait' && !timeUp) return;
+  for (let s = 0; s < 13; s++) { const [x, y] = slotXY(s), h = s === hoverSlot; box(x - 29, y - 43, 58, 86, h ? '#8a3654' : '#561a31'); g.strokeStyle = h ? COL.lit : '#7d2c4a'; g.lineWidth = h ? 4 : 2; g.strokeRect(x - 28, y - 42, 56, 84) }
+}
+function word() {
+  const b = banner, y = bannerY(), wide = Math.min(W + 80, 1200); if (b.foul) { const k = Math.min(1, b.t / .14), s = 2.4 - 1.4 * k; g.save(); g.globalAlpha = Math.min(1, k * 2); g.translate(OX(), 270); g.rotate(-.08); g.scale(s, s); box(-112, -44, 224, 88, COL.coral); box(-105, -37, 210, 74, '#3a1220'); txt(b.foul, 0, 2, b.foul === 'Foul' ? 84 : 58, COL.coral); g.restore(); return }
+  const open = Math.min(1, b.t / .12), hh = px((b.all ? 118 : 78) * open), bg = b.all ? COL.gold : b.bad ? '#1a1024' : '#4d1429';
+  box(-40, y - hh - 8, wide + 80, hh * 2 + 16, b.all ? '#ffe1a0' : b.bad ? '#5b4478' : COL.wood); box(-40, y + hh + 8, wide + 80, 5, b.all ? COL.dk : b.bad ? '#3a2c4a' : COL.wood2); box(-40, y - hh, wide + 80, hh * 2, bg);
+  if (b.bad) { // it lands, then sags
+    const u = Math.min(1, b.t / .2), sag = Math.min(1, Math.max(0, b.t - .75) / .5), e = sag * sag * (3 - 2 * sag); g.save(); g.globalAlpha = u; g.translate(OX(), y - 6 - (1 - u) * 60 + e * 7); g.rotate(e * .045); txt('Scooped!', 0, 0, 108, COL.coral, { big: 1, sh: '#0c0812', d: 5 }); g.restore(); return }
+  if (b.t < .04) return; const q = b.t - .17, fall = Math.min(1, Math.max(0, (b.t - .04) / .13)), sp = q > 0 ? Math.exp(-q * (F().d * .42)) * Math.cos(q * 26) * .16 * (F().shake ? F().tilt : .3) : 0, s = q < 0 ? 3.2 - 2.2 * fall * fall : 1 - sp;
+  g.save(); g.globalAlpha = Math.min(1, fall * 1.6); g.translate(OX(), y - (b.all ? 42 : 4)); g.rotate(q < 0 ? (1 - fall) * -.12 : -sp * .25); g.scale(s, s * (q > 0 ? 1 + sp * .8 : 1)); txt('Scoop!', 0, 0, 148, b.all ? COL.ink : COL.lit, { big: 1, sh: b.all ? '#c98a1e' : '#1f0812', d: 6 }); g.restore();
+  if (b.seal) { b.st = (b.st || 0) + 1; const u = Math.min(1, (b.t - (b.s0 ??= b.t)) / .09), z = 2.6 - 1.6 * u; g.save(); g.globalAlpha = Math.min(1, u * 2); g.translate(OX() - 138, y + 68); g.rotate(-.06); g.scale(z, z); g.drawImage(IMG.seal, -24, -45, 48, 90); g.restore() }
+  if (b.cat > 0) { const u = Math.min(1, (T - b.cat) / .55), e = 1 - (1 - u) ** 2, x = OX() + 330 - 256 * e, yy = y + 74 - Math.sin(Math.min(1, u) * Math.PI) * 74; g.drawImage(IMG.leap, px(x) - 60, px(yy) - 40, 138, 90) }
+}
+function draw() {
+  g.setTransform(SC, 0, 0, SC, 0, 0); g.imageSmoothingEnabled = true; const a = shake ? Math.sin(T * 71) * shake : 0, b = shake ? Math.cos(T * 89) * shake : 0; g.translate(a * .7, b); if (shake) { g.translate(W / 2, H / 2); g.rotate(a * .0011); g.translate(-W / 2, -H / 2) }
+  if (phase === 'stand' || phase === 'pod') return drawShow();
+  table(); slots(); head(); time(); const o = cards.filter(c => !c.who || n === 1 || phase === 'show' || phase === 'end').sort((x, y) => x.z - y.z), front = dark > .02;
+  if (phase === 'show' && !banner && active >= 0) { o.filter(c => c.row !== active || c.done).forEach(card); if (front) { g.globalAlpha = dark; box(-40, -40, W + 80, H + 80, COL.night); g.globalAlpha = 1 } o.filter(c => c.row === active && !c.done).forEach(card) }
+  else { o.filter(c => c.z < 60).forEach(card); if (front) { g.globalAlpha = dark; box(-40, -40, W + 80, H + 80, COL.night); g.globalAlpha = 1 } }
+  if (banner) { head(1); word(); if (n === 1) foes.forEach(q => face(q.nm + (q.shock ? '!' : ''), OX() - 34, 10 + q.hop * .16, 3, COL.coral)); else if (!banner.foul && !banner.bad) foes.forEach((q, k) => face(q.nm + (q.shock ? '!' : ''), OX() - 118 + k * 88, 114 + q.hop * .16, 2.6, COL.wood)) }
+  o.filter(c => c.z >= 60).forEach(card);
+  dread(); for (const p of pops) { const k = p.pop ? 1 + Math.exp(-(p.age || 0) * 9) * Math.cos((p.age || 0) * 24) * .7 * (F().shake ? 1 : .4) : Math.min(1, (p.age || 0) / .09); g.save(); g.globalAlpha = Math.min(1, p.life * 4); g.translate(p.x, p.y - (p.pop && !p.tag ? (1 - Math.exp(-(p.age || 0) * 4)) * 14 : 0)); g.scale(k, k); if (p.tag) { g.font = `${p.s}px 'Jersey 10'`; const w = g.measureText(p.t).width + 18; box(-w / 2, -14, w, 28, p.bg || COL.night) } txt(p.t, 0, 0, p.s, p.c, p.pop && !p.tag ? { sh: '#1f0812', d: 4 } : {}); g.restore() }
+  for (const q of bits) if (!q.up) { g.globalAlpha = Math.min(1, q.l * 4); box(px(q.x) - q.s / 2, px(q.y) - q.s / 2, q.s, q.s, q.c) } g.globalAlpha = 1;
+  if (flash > .01) { g.globalAlpha = flash; box(-40, -40, W + 80, H + 80, COL.cream); g.globalAlpha = 1 }
+  if (phase === 'idle') { g.drawImage(IMG.seal, OX() - 24, H * .5 - 100, 48, 90); txt('Tap to deal', OX(), H * .5 + 34, 40, COL.cream) }
+  if (phase === 'play' && tray().length === 13 && !drag) txt('Drag the cards up, or tap them', OX(), slotXY(5)[1], 24, '#f0d3d8');
+}
+let last = 0, manual = false, fast = false;
+const busy = () => phase === 'show' || (phase === 'stand' || phase === 'pod') && !show.done;
+addEventListener('pointerdown', e => { if (busy() && !e.target.closest('button')) fast = true }); for (const x of ['pointerup', 'pointercancel', 'blur']) addEventListener(x, () => { fast = false });
+function frame(t) { if (manual) return; let dt = Math.min(.05, (t - last) / 1000 || 0); last = t; if (fast && busy()) dt *= 2.6; for (; dt > 0; dt -= 1 / 120) step(Math.min(dt, 1 / 120)); draw(); if (fast && busy()) { g.setTransform(SC, 0, 0, SC, 0, 0); for (const x of [W - 46, W - 28]) for (let i = 0; i < 4; i++) box(x + i * 4, H - 40 + i * 4, 4, 32 - i * 8, COL.cream) } requestAnimationFrame(frame) }
+window.__test = { show: () => show.rows.map((o, i) => [o.nm, o.now, i]), deal: (d, k) => { DEALS.x = [d]; count.x = 0; testDeal = d; deal(k) }, cards: () => cards.map(c => [c.id, c.who, c.row]), manual: () => { manual = true }, step: async ms => { for (let i = 0; i < Math.max(1, Math.round(ms * .12)); i++) { step(1 / 120); await 0; await 0; await 0 } draw() }, clock: v => { clock = v }, get: () => ({ fast, T, clock, phase, W, H, score_, n, ids: mine().map(c => [c.id, c.slot, c.tray, Math.round(c.x), Math.round(c.y)]) }) };
+Promise.all([loadAll, Promise.race([Promise.all(["148px 'Jacquard 24'", "20px 'Jersey 10'"].map(f => document.fonts.load(f, 'Scoop!'))), new Promise(r => setTimeout(r, 2500))])]).then(() => { size(); new ResizeObserver(size).observe($('stage')); pressed(); sndLabel(); bar(); requestAnimationFrame(frame) });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New table, phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jacquard+24&family=Jersey+10&display=swap">
+<style>
+body{margin:0;background:#17101f}
+a{color:#ffd070}a:hover{color:#ffe9a8}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:4px solid #fff;outline-offset:4px}
+@keyframes glint{0%,86%{opacity:0}87%,93%{opacity:1}94%,100%{opacity:0}}
+.glint{animation:glint 5s steps(1) infinite}
+@media (prefers-reduced-motion:reduce){.glint{animation:none}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; background: #17101f; color: #f6ead0; font-family: 'Jersey 10', 'Courier New', monospace; font-weight: 400; font-size: 22px; line-height: 1.2; user-select: none">
+<svg style="position: absolute; left: 0; top: 0" width="390" height="844" viewBox="0 0 390 844" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h390v844h-390z" fill="#17101f"></path></svg><div style="position: absolute; left: 14px; top: 44px"><a href="PixelHomePhone.dc.html" style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px 0 4px; color: #f6ead0; text-decoration: none; font-size: 16px"><svg width="20" height="28" viewBox="0 0 5 7" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 0h1v1h-1zM2 1h2v1h-2zM1 2h2v1h-2zM0 3h2v1h-2zM1 4h2v1h-2zM2 5h2v1h-2zM3 6h1v1h-1z" fill="#ffd070"></path></svg><span style="font-size: 22px">Back</span></a></div>
+<div style="position: absolute; left: 22px; right: 22px; top: 104px; display: flex; flex-direction: column; gap: 28px"><h1 style="margin: 0; font-size: 40px; font-weight: 400; font-family: 'Jacquard 24', serif; font-weight: 400">New table</h1><div><div style="margin-bottom: 10px; font-size: 22px; color: #cdb9d8">Rounds</div><div style="display: flex; gap: 8px"><button onClick="{{ r0.pick }}" aria-pressed="{{ r0.on }}" style="flex: 1; height: 48px; padding: 0; border: 0; border-radius: 0; background: {{ r0.bg }}; box-shadow: 0 4px 0 {{ r0.dk }}; color: {{ r0.ink }}; font-size: 22px; font-weight: 400">5</button><button onClick="{{ r1.pick }}" aria-pressed="{{ r1.on }}" style="flex: 1; height: 48px; padding: 0; border: 0; border-radius: 0; background: {{ r1.bg }}; box-shadow: 0 4px 0 {{ r1.dk }}; color: {{ r1.ink }}; font-size: 22px; font-weight: 400">10</button><button onClick="{{ r2.pick }}" aria-pressed="{{ r2.on }}" style="flex: 1; height: 48px; padding: 0; border: 0; border-radius: 0; background: {{ r2.bg }}; box-shadow: 0 4px 0 {{ r2.dk }}; color: {{ r2.ink }}; font-size: 22px; font-weight: 400">20</button></div></div><div><div style="margin-bottom: 10px; font-size: 22px; color: #cdb9d8">Clock for each hand</div><div style="display: flex; gap: 8px"><button onClick="{{ c0.pick }}" aria-pressed="{{ c0.on }}" style="flex: 1; height: 48px; padding: 0; border: 0; border-radius: 0; background: {{ c0.bg }}; box-shadow: 0 4px 0 {{ c0.dk }}; color: {{ c0.ink }}; font-size: 22px; font-weight: 400">1:00</button><button onClick="{{ c1.pick }}" aria-pressed="{{ c1.on }}" style="flex: 1; height: 48px; padding: 0; border: 0; border-radius: 0; background: {{ c1.bg }}; box-shadow: 0 4px 0 {{ c1.dk }}; color: {{ c1.ink }}; font-size: 22px; font-weight: 400">1:30</button><button onClick="{{ c2.pick }}" aria-pressed="{{ c2.on }}" style="flex: 1; height: 48px; padding: 0; border: 0; border-radius: 0; background: {{ c2.bg }}; box-shadow: 0 4px 0 {{ c2.dk }}; color: {{ c2.ink }}; font-size: 22px; font-weight: 400">2:00</button></div></div><div><div style="margin-bottom: 10px; font-size: 22px; color: #cdb9d8">Seats</div><div style="display: flex; gap: 8px"><button onClick="{{ s0.pick }}" aria-pressed="{{ s0.on }}" style="flex: 1; height: 48px; padding: 0; border: 0; border-radius: 0; background: {{ s0.bg }}; box-shadow: 0 4px 0 {{ s0.dk }}; color: {{ s0.ink }}; font-size: 22px; font-weight: 400">2</button><button onClick="{{ s1.pick }}" aria-pressed="{{ s1.on }}" style="flex: 1; height: 48px; padding: 0; border: 0; border-radius: 0; background: {{ s1.bg }}; box-shadow: 0 4px 0 {{ s1.dk }}; color: {{ s1.ink }}; font-size: 22px; font-weight: 400">3</button><button onClick="{{ s2.pick }}" aria-pressed="{{ s2.on }}" style="flex: 1; height: 48px; padding: 0; border: 0; border-radius: 0; background: {{ s2.bg }}; box-shadow: 0 4px 0 {{ s2.dk }}; color: {{ s2.ink }}; font-size: 22px; font-weight: 400">4</button></div></div><div><div style="margin-bottom: 10px; font-size: 22px; color: #cdb9d8">Bonus points</div><div style="display: flex; gap: 8px"><button onClick="{{ b0.pick }}" aria-pressed="{{ b0.on }}" style="flex: 1; height: 48px; padding: 0; border: 0; border-radius: 0; background: {{ b0.bg }}; box-shadow: 0 4px 0 {{ b0.dk }}; color: {{ b0.ink }}; font-size: 22px; font-weight: 400">On</button><button onClick="{{ b1.pick }}" aria-pressed="{{ b1.on }}" style="flex: 1; height: 48px; padding: 0; border: 0; border-radius: 0; background: {{ b1.bg }}; box-shadow: 0 4px 0 {{ b1.dk }}; color: {{ b1.ink }}; font-size: 22px; font-weight: 400">Off</button></div></div></div>
+<div style="position: absolute; left: 22px; right: 22px; bottom: 34px"><div style="margin-bottom: 18px; text-align: center; font-size: 22px; color: #cdb9d8">{{ about }}</div><a href="PixelLobbyPhone.dc.html" style="display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; height: 56px; padding: 0 20px; background: #f2b63c; box-shadow: 4px 0 0 #f2b63c, -4px 0 0 #f2b63c, 0 4px 0 #a8661f, 0 -4px 0 #f2b63c; color: #1c1226; text-decoration: none; font-size: 26px">Open the table</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { r: 1, c: 1, s: 2, b: 0 }; }
+  seg(o, key, n) {
+    for (let i = 0; i < n; i++) { const on = this.state[key] === i; o[key + i] = { on, pick: () => this.setState({ [key]: i }), bg: on ? '#f2b63c' : '#3a2c4a', dk: on ? '#a8661f' : '#241a30', ink: on ? '#1c1226' : '#f6ead0' }; }
+  }
+  renderVals() {
+    const o = {}, s = this.state; this.seg(o, 'r', 3); this.seg(o, 'c', 3); this.seg(o, 's', 3); this.seg(o, 'b', 2);
+    const mins = Math.round([5, 10, 20][s.r] * ([60, 90, 120][s.c] + 30) / 60);
+    o.about = 'About ' + mins + ' minutes at most'; o.t2 = s.s >= 1; o.t3 = s.s >= 2; o.n2 = !o.t2; o.n3 = !o.t3;
+    return o;
+  }
+}
+</script>
+</body>
+</html>

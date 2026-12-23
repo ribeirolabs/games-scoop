@@ -1,0 +1,68 @@
+# Screens and flow
+
+Pictures are in `screens/images/<name>.png`. Computer screens are 1280 × 800, phones 390 × 844, the tablet 820 × 1180.
+
+```
+Home ─┬─ Play with friends → New table → Waiting room ─┐
+      ├─ Join a table → code or link → name and face ──┤
+      │                                                ▼
+      │      ┌── Arrange ⇄ Hand set, waiting → Showdown → Scoop? → Standings ──┐
+      │      └──────────────────── next round ◄────────────────────────────────┤
+      │                                                          last round → Match end
+      ├─ Play alone → One hand / Two hands → Hand result → … → run ends
+      ├─ How to play → Points guide
+      └─ Settings
+```
+
+| Step | Computer | Phone |
+|---|---|---|
+| Home | PixelHome | PixelHomePhone |
+| New table | PixelCreate | PixelCreatePhone |
+| Join with a code | PixelJoin | PixelCodePhone, then PixelJoinPhone |
+| Join from a link | PixelJoin without the code | PixelJoinPhone |
+| Waiting room | PixelLobby | PixelLobbyPhone |
+| Arrange | PixelTable | PixelPhone (tablet: PixelTablet) |
+| Hand set, waiting | PixelWaiting | PixelPhoneWait |
+| Last 10 seconds | PixelLastSeconds | feel test |
+| Time ran out, foul | PixelFoul | feel test |
+| Showdown | PixelShowdown | PixelPhoneShowdown, and the feel test |
+| Scoop, one player | PixelScoop (B: PixelScoopB) | PixelScoopPhone (B: PixelScoopBPhone) |
+| Scoop, whole table | PixelScoopTable (B: PixelScoopTableB) | PixelScoopTablePhone |
+| Round score, standings | PixelScore | PixelPhoneScore, and the feel test |
+| Match end | PixelMatchEnd | PixelMatchEndPhone, and the feel test |
+| A friend loses signal | PixelDrop | PixelDropPhone |
+| You lose signal | PixelOffline | PixelOfflinePhone |
+| Someone is gone, host chooses | PixelLeft | PixelLeftPhone |
+| Play alone | PixelAlone | PixelAlonePhone |
+| Solo, one hand | PixelSolo, PixelSoloResult | use the phone table |
+| Solo, two hands | PixelTwoHands | PixelTwoHandsPhone |
+| How to play, points | PixelHowTo, PixelPoints | PixelHowToPhone |
+| Settings | PixelSettings | PixelSettingsPhone |
+| Players and cards | PixelPlayers, PixelCards | |
+
+Where a still picture and the feel test disagree, the feel test wins: it is newer.
+
+## Behaviour worth knowing
+- **Moving cards:** drag to a spot, or tap to send it to the next free one. Dropping on a taken spot swaps the two. Dropping anywhere off the rows returns the card to the hand. The hand opens a gap where the card would land, so it can be reordered.
+- **Set hand** works only when all 13 spots hold a card. Check the 13 distinct spots, not whether the hand looks empty. That was a real bug.
+- **Sort by rank** and **Sort by suit** only reorder the hand. They are not help.
+- **Other players while arranging:** show how many cards they have placed, never which.
+- **Waiting room:** the start button stays off until everyone seated is ready. 2 players are enough.
+- **Two hands:** hand names and points on the boards stay hidden until both hands are set.
+- **Four colours:** spades dark, hearts red, diamonds blue, clubs green. A setting returns to two colours.
+
+## Look
+| | |
+|---|---|
+| Night (background) | `#17101f` |
+| Table | `#64203a`, lit `#6d2540` |
+| Wood | `#a35a2a`, shade `#5a2c1c` |
+| Text | `#f6ead0`, quiet `#cdb9d8` |
+| Gold | `#f2b63c`, light `#ffd070`, shade `#a8661f` |
+| Losing points, warnings | `#ff9a7a` |
+| Stamp red | `#c42f3a` |
+| Panels | `#2a1f38`, edge `#5b4478`, shade `#3a2c4a` |
+
+- Fonts: **Jersey 10** for everything, **Jacquard 24** for the title and big moments only. Both are on Google Fonts.
+- Everything sits on a 4px grid. Panels and buttons have stepped corners made with four box shadows, no rounding or blur.
+- Tap targets are at least 44px.

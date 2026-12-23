@@ -1,0 +1,60 @@
+# Scoop: design handoff
+
+Approved 23 December 2026. Working from a phone-first set of screens and a playable animation test.
+
+## What is in here
+
+| Folder | What it is | How to use it |
+|---|---|---|
+| `docs/` | Rules, screens, motion and sound, online play, build plan | Read the one you need |
+| `rules/` | Working rules and scoring, with 200 test rounds | Port to TypeScript, keep the tests |
+| `feel/` | The playable animation test. Open `index.html` | The reference for motion and sound. `page.html` is the readable source |
+| `screens/images/` | A picture of every screen | What it should look like |
+| `screens/source/` | The markup behind each picture | For exact sizes, colours and SVG paths. It uses a design-tool format, so copy values from it, not code |
+| `art/sprites/` | PNG sprites at 1 pixel per pixel | Scale by whole numbers with smoothing off |
+| `art/source/` | The Python that drew the art | For the record, and for the exact pixel data. Not a build you need to run |
+
+## Decisions already made
+
+- **Name:** Scoop, with a red 十三 ("thirteen") stamp beside the title.
+- **Look:** pixel art, dark wine table, one suit symbol per card, simple faces on court cards.
+- **Home screen:** the back room with friends around a lamp.
+- **Playing:** cards go from a hand into spots on the table (3, 5, 5).
+- **On a phone:** arrange, tap **Set hand**, see the others while you wait, tap **Edit hand** to go back.
+- **Motion:** the "Punchy" setting. "Calm" became the Less motion option.
+- **No help** while arranging.
+
+## Where the test and the real game differ
+
+The feel test is a prototype of motion, so it cuts corners. The real game must not:
+
+1. Opponents never foul in the test.
+2. If you foul in the test, opponents' bonuses do not count against you. In the real rules they do.
+3. The test has a "Fill it in" button and "More moments" previews. Neither belongs in the game.
+4. The test deals some picked hands, so big moments show up early.
+5. Everything runs in the browser, with no server.
+6. The test shows your score against others only. A real round also scores every other pair.
+
+## Still open
+
+| Question | Working answer |
+|---|---|
+| How long is a lost player's seat held? | 1 minute |
+| Not back when the clock ends? | They sit that round out, no points either way |
+| When are they gone for good? | After missing 2 rounds in a row |
+| Is A-2-3-4-5 the lowest straight? | Yes. Some tables rank it second highest |
+| Two pairs in the middle or bottom, any bonus? | No |
+| Clock for two hands at once (solo) | 2:30. The picture shows 2:14 left, but no limit was ever chosen |
+| Language | Screens are in English. Keep all text in one file so Portuguese is easy to add |
+| Which Scoop moment, A (slam) or B (rake)? | A, with the sweep from B, as in the feel test |
+| Music | Settings has a switch for "low and jazzy" music. Nothing is composed yet |
+
+The first three are Igor's to confirm. Bonus values may still be tuned, so keep them in one table.
+
+## Not drawn yet
+
+- Tablet versions of the menus (use the computer layout, and stack it below about 900px wide)
+- Phone versions of the last 10 seconds and the foul (the feel test shows both)
+- "Table settings" from the waiting room, and "Change" for name and face in Settings
+- Friends arriving in the waiting room, and beating your own record, as animations
+- App icon (the 十三 stamp is the obvious start)

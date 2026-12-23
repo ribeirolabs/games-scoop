@@ -1,0 +1,6718 @@
+{
+ "about": "Expected results. rows are top, middle, bottom. points are in player order.",
+ "bonuses": [
+  {
+   "row": "top",
+   "cards": "5s 5d 2c",
+   "bonus": 0
+  },
+  {
+   "row": "top",
+   "cards": "6s 6d 2c",
+   "bonus": 1
+  },
+  {
+   "row": "top",
+   "cards": "As Ad 2c",
+   "bonus": 9
+  },
+  {
+   "row": "top",
+   "cards": "2s 2d 2c",
+   "bonus": 10
+  },
+  {
+   "row": "top",
+   "cards": "As Ad Ac",
+   "bonus": 22
+  },
+  {
+   "row": "top",
+   "cards": "As Kd Qc",
+   "bonus": 0
+  },
+  {
+   "row": "middle",
+   "cards": "9s 9d 9c 2h 3h",
+   "bonus": 2
+  },
+  {
+   "row": "bottom",
+   "cards": "9s 9d 9c 2h 3h",
+   "bonus": 0
+  },
+  {
+   "row": "middle",
+   "cards": "As 2d 3c 4h 5s",
+   "bonus": 4
+  },
+  {
+   "row": "bottom",
+   "cards": "As 2d 3c 4h 5s",
+   "bonus": 2
+  },
+  {
+   "row": "middle",
+   "cards": "Ts Jd Qc Kh As",
+   "bonus": 4
+  },
+  {
+   "row": "bottom",
+   "cards": "Ts Jd Qc Kh As",
+   "bonus": 2
+  },
+  {
+   "row": "middle",
+   "cards": "2s 7s 9s Js Ks",
+   "bonus": 8
+  },
+  {
+   "row": "bottom",
+   "cards": "2s 7s 9s Js Ks",
+   "bonus": 4
+  },
+  {
+   "row": "middle",
+   "cards": "9s 9d 9c 2h 2d",
+   "bonus": 12
+  },
+  {
+   "row": "bottom",
+   "cards": "9s 9d 9c 2h 2d",
+   "bonus": 6
+  },
+  {
+   "row": "middle",
+   "cards": "9s 9d 9c 9h 2d",
+   "bonus": 20
+  },
+  {
+   "row": "bottom",
+   "cards": "9s 9d 9c 9h 2d",
+   "bonus": 10
+  },
+  {
+   "row": "middle",
+   "cards": "9s Ts Js Qs Ks",
+   "bonus": 30
+  },
+  {
+   "row": "bottom",
+   "cards": "9s Ts Js Qs Ks",
+   "bonus": 15
+  },
+  {
+   "row": "middle",
+   "cards": "As Ks Qs Js Ts",
+   "bonus": 50
+  },
+  {
+   "row": "bottom",
+   "cards": "As Ks Qs Js Ts",
+   "bonus": 25
+  },
+  {
+   "row": "middle",
+   "cards": "As 2s 3s 4s 5s",
+   "bonus": 30
+  },
+  {
+   "row": "bottom",
+   "cards": "As 2s 3s 4s 5s",
+   "bonus": 15
+  }
+ ],
+ "rounds": [
+  {
+   "players": [
+    {
+     "rows": [
+      "7d 4c 3d",
+      "Jh Js 6d 6s As",
+      "2s 2h 2c Kh Kd"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Th 9h 5c",
+      "Ah Ad 7c 7h Jd",
+      "Qd Jc Tc 9d 8s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    3,
+    -3
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Ks 8s 3d",
+      "7c 7d 5d 5s Ah",
+      "2d 2h 2c Qc Qh"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Tc 5c 2s",
+      "3c 3h As Qs Js",
+      "Kd Jd Td 6d 4d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Jh 8c 3s",
+      "Kc Kh 4s 4h Qd",
+      "9c 9s 9d 9h Ad"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    3,
+    -20,
+    17
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Ah Th 3d",
+      "Kc 9c 8c 7c 3c",
+      "Qs Qd Qc 5s 5d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "4d Ac 7s",
+      "Qh 3s 7h Ts 2h",
+      "6h 3h 8d Jh 6c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Kh 5c 2c",
+      "Jc Tc 9h 8h 7d",
+      "As Ks Js 9s 4s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "2d 5h 8s",
+      "6d Kd 2s Ad 9d",
+      "4c Td 6s Jd 4h"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    52,
+    -40,
+    16,
+    -28
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "6c 4c 3s",
+      "As Ks Qd 9c 7d",
+      "5s 5d 5h Js Jh"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Td Ah 7c",
+      "Tc Jc 4h 3c 2c",
+      "4d 2d Qc Kh 9d"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    12,
+    -12
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7s 6c 4c",
+      "Qd Jd 8d 7d 3d",
+      "Kc Ks Kh Kd As"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9h 8s 6d",
+      "4d 4s 2d 2s Td",
+      "Qh Qs Qc Jc Jh"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5h 5c 2c",
+      "9s 9d 6h 6s Th",
+      "3h 3s 3c Ah Ac"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    26,
+    -14,
+    -12
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "5c 5s Th",
+      "6s 4s Qc Tc Js",
+      "Jc 3h 7d 8c 2d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9h 6h 3c",
+      "4d 4h Kh Qs Ts",
+      "Td 9d 8d 7s 6c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7h 5h 3d",
+      "8h 8s 2c 2s 9s",
+      "Ad Ac Kc Kd 9c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Jd Jh 2h",
+      "Ah As Qh Qd Ks",
+      "7c 6d 5d 4c 3s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -28,
+    4,
+    -11,
+    35
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "4d 4s 3d",
+      "Td Ts 5s 5h 8d",
+      "Jd Jc Js Ks Kh"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "3s 3h 9s",
+      "7s 7c 4c 4h Ac",
+      "6d 6s 6c Qh Qd"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    6,
+    -6
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7h 6c 2s",
+      "5h 5s Ah Kd 9d",
+      "Tc Td Ts Qh Qs"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "3c 3s 2c",
+      "Js Jc 6s 6h 7d",
+      "As Ac Ad Ks Kh"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Kc 9h 3h",
+      "Qd Jd 6d 5d 2d",
+      "4c 4s 4d 8s 8d"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -15,
+    -1,
+    16
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "6s 4h 3h",
+      "2s 2h Jc Ts 8s",
+      "Kd Qd 6d 5d 3d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Kc Jh 9s",
+      "Qh Qs 8c 8h Ac",
+      "Ad 5h 4c 3s 2d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Ks Js 7h",
+      "8d 7d 6h 5s 4d",
+      "Ah Kh Qc Jd Tc"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "As 7s 4s",
+      "7c 6c 5c 3c 2c",
+      "9d 9c 9h Th Td"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -18,
+    -24,
+    -6,
+    48
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "6s Ad 7d",
+      "3d 2s 9c Ks 2c",
+      "3h 4s Ah 5h Kc"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6d 6h 5c",
+      "Td Ts 9s 9h Kd",
+      "8s 8c 8d Jd Js"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -13,
+    13
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "8s 5d 2d",
+      "Ac Kc Qd Jd 9c",
+      "Kh Th 6h 3h 2h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Ah As Jh",
+      "7c 6d 5c 4s 3d",
+      "Qc Jc Td 9s 8d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8c 6c 3c",
+      "7h 7d 4c 4h Qh",
+      "Ks Ts 5s 3s 2s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -13,
+    24,
+    -11
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "9s 3d 2s",
+      "5c 5h 4d 4h Jc",
+      "Kc Kd 8s 8h Qd"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "As Qc Jd",
+      "6c 5s 4s 3s 2c",
+      "8d 7h 6h 5d 4c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7c 6d 2h",
+      "3c 3h Jh Tc 9d",
+      "Ad Kh Qs Js Ts"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9c 7s 2d",
+      "Ah Ac Ks Qh Td",
+      "Th 9h 8c 7d 6s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -16,
+    22,
+    -5,
+    -1
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Tc 3h 2h",
+      "6d 6c As Kc Jc",
+      "Ah Kh Jh Th 9h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9s 8d 5s",
+      "Qc Qh Qs Ks Jd",
+      "7s 7h 7c 7d Kd"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -9,
+    9
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7d 5d 3s",
+      "8d 8h 4s 4h Jc",
+      "9c 9s 9d As Ac"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7c 6c 4c",
+      "7s 6h 5h 4d 3h",
+      "Ks Kd Kh Ts Tc"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "2d Ad Jd",
+      "Qc 7h 5c Qh 6d",
+      "2s 5s 3d 9h 2h"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    2,
+    26,
+    -28
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "6d 4h 3h",
+      "7c 7d 2s 2h 8s",
+      "Jd Jc 9h 9d Qc"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6c 4s 2c",
+      "As Kd Js 8h 7h",
+      "5s 5d 5h Th Ts"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8c 6s 5c",
+      "9c 9s Ks Qh Tc",
+      "3c 3s 3d Ah Ad"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7s 6h 4c",
+      "Kh Kc Ac Qs Jh",
+      "Qd Td 8d 4d 2d"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -17,
+    5,
+    11,
+    1
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "8h 4d 3d",
+      "7d 7c Ad Qc Tc",
+      "Ks Js Ts 9s 5s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "3h 9c 6d",
+      "7h Th 6s 8d Qd",
+      "9d 5h 8s 3s Qh"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    10,
+    -10
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7d 4s 3s",
+      "Kc Kd Jd 9d 8s",
+      "2h 2c 2d Ah As"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9s Ac Tc",
+      "2s 6c 3c Qd 5h",
+      "Ad 6d 7s 9h 3h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8d Ks 8h",
+      "Th 8c Td 5d 4d",
+      "Qs 3d Ts 6s Jc"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    24,
+    -12,
+    -12
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Ks 9c Tc",
+      "6h Ad 4s 8d As",
+      "Kd 8c 4c 2s 5h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5c Td 9d",
+      "6c 4h 3h 4d 9s",
+      "7h 8s Qs Th Jh"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6d 6s Ah",
+      "Qd Js Ts 9h 8h",
+      "3d 3c 3s 7s 7d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5d 5s 7c",
+      "Qc Qh Jc Jd Ac",
+      "2c 2d 2h Kc Kh"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -29,
+    -29,
+    45,
+    13
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "8h 3s 2c",
+      "7c 7h Ad Kd Jc",
+      "Th Td Tc Qd Qs"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "4s 3c 2h",
+      "Ac Kh Jh Ts 7d",
+      "9h 9s 9d 4d 4h"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    6,
+    -6
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "8c 6d 3d",
+      "2h 2s Ah Kh Qc",
+      "Qs 8s 6s 5s 3s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7c 3h 2d",
+      "4d 4c Qh Js 8h",
+      "Ad Kd Jd 9d 5d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8d 4h Qd",
+      "Td 9s 6c Ac 9h",
+      "4s 7s 7d 3c Th"
+     ],
+     "ranOutOfTime": true
+    }
+   ],
+   "points": [
+    9,
+    11,
+    -20
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "6d Ad 8h",
+      "2d 3c 4d Ts Jh",
+      "Qh 2c Kd 2s 4s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8d 9d 8c",
+      "3d Jd Td Tc 7c",
+      "9c 7s 5d Ac 5h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "4h 3h 2h",
+      "6s 6h As Qd 8s",
+      "Ah Kh Th 9h 7h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5c 7d 9s",
+      "6c Qc Jc 3s 5s",
+      "4c Qs Ks Kc Js"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -16,
+    -16,
+    25,
+    7
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "9s 6d 5c",
+      "Js Jh 4d 4s Td",
+      "7c 7d 7s Qc Qs"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7h 5d 2s",
+      "3d 3h Jd Ts 8h",
+      "Ac 9c 6c 4c 3c"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    8,
+    -8
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7s Jd 5s",
+      "Qh Tc Ks 2d 9h",
+      "7c Td 6d Qd 5d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6c 5h 3h",
+      "2s 2c As Qc 7d",
+      "8h 8d 8c Jh Js"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6s 3d 2h",
+      "Th Ts 9c 9d Kc",
+      "7h 6h 5c 4s 3c"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -20,
+    17,
+    3
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Ah 9h 6s",
+      "Qd 9d 6d 4d 3d",
+      "2c 2s 2d Ks Kh"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Qs Th 8s",
+      "6c 5c 4c 3h 2h",
+      "As Kd Qh Js Td"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Ad 8d 5h",
+      "Ts 9s 7s 5s 3s",
+      "Jc Tc 9c 8c 3c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8h 6h 5d",
+      "4h 4s Ac Kc Qc",
+      "7h 7d 7c Jd Jh"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    31,
+    -25,
+    11,
+    -17
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "3s 3c Qh",
+      "8s 8c 4h 4c Kh",
+      "Ac Ah As 9d 9h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6d 4s 2d",
+      "Ts Th Ks Jh 8h",
+      "Kc Qc 7c 6c 5c"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    8,
+    -8
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7s 3d Kc",
+      "Jd 7d 2d Td 5d",
+      "9d 6d Ts Jh Qh"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6c 5s 3h",
+      "2h 2c Qs 9c 8h",
+      "Ad As Jc Js Kh"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9h 8s 3s",
+      "Th Tc Ac Kd Qd",
+      "Ah 5c 4s 3c 2s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -14,
+    -2,
+    16
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Td 9h 2c",
+      "7s 6s 5d 4s 3d",
+      "Ac Jc 9c 8c 7c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "As 3c 2s",
+      "Th 8h 7h 6h 3h",
+      "Ad Qd Jd 7d 6d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8d 6c 2h",
+      "Jh Js 5c 5h Tc",
+      "Kc Kh Kd Qc Qs"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Ah Qh 2d",
+      "Ks Ts 8s 5s 3s",
+      "4c 4d 4h 9d 9s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -19,
+    9,
+    -19,
+    29
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "5s 4h 3d",
+      "2d 2c Jc Td 7s",
+      "Qs Qh 8c 8s Kc"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7c 6c 3h",
+      "Ts Th Kh Qc 9h",
+      "Ad Qd Jd 7d 4d"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -10,
+    10
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Qc 5s 3c",
+      "8h 7c 6c 5h 4h",
+      "Ad Kd 9d 5d 2d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "3h As Tc",
+      "2c 8d Jd Td 4c",
+      "Ks 7h 6s Ts 8c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Qs 6d 4d",
+      "6h 5c 4s 3s 2s",
+      "Kh Qh Jc Th 9c"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    17,
+    -26,
+    9
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "5h 3c 2h",
+      "8h 8s Ks Qd Jd",
+      "4s 4d 4h 4c Ad"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9s 3h 2d",
+      "6d 6h Kc Qh Jh",
+      "5s 5d 5c Ts Th"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "As 7d 3d",
+      "6c Qc 2s 7c Js",
+      "9h Ac Kd 9c 3s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Jc 8c 7h",
+      "6s 9d Tc 2c 7s",
+      "8d Td Qs Kh Ah"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    37,
+    19,
+    -28,
+    -28
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "3d 3h 7s",
+      "Ah As 8h 8s Th",
+      "Kc Tc 6c 5c 2c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Kd 8d 7h",
+      "9s 9h 3s 3c Ac",
+      "6h 6s 6d Jc Jh"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -1,
+    1
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "5h 3d 2s",
+      "6c 6d 6h Qh 8h",
+      "Ad As Ah 9d 9s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Kc Js 5c",
+      "7c 7d 2h 2d Ac",
+      "4h 4d 4c Td Th"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Kd Qc 9h",
+      "7h 6s 5d 4s 3s",
+      "Ks Qs Ts 8s 7s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    2,
+    -6,
+    4
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7d 5h 3s",
+      "Ah Ks Js Td 9d",
+      "Ac 9c 7c 6c 3c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "4d 8s Tc",
+      "3h 2d Jc 2c Jd",
+      "7s As 8d Kc 2h"
+     ],
+     "ranOutOfTime": true
+    },
+    {
+     "rows": [
+      "4h Jh 6s",
+      "Qs 5c 3d Qh Ad",
+      "9h Kd Qd Qc 2s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9s 8c 6d",
+      "5d 5s 4c 4s Ts",
+      "Kh Th 8h 7h 6h"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    19,
+    -20,
+    -20,
+    21
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "9d Js Ad",
+      "Ks Ts As 4h 4c",
+      "2d 5s Qs Jd 7d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9s 5c 3c",
+      "Kd Kh 8h 8s Td",
+      "Ac Jc Tc 9c 6c"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -10,
+    10
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "6d 4s 2h",
+      "Kc Ks 3s 3c 7s",
+      "8d 7c 6h 5d 4d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Qd 7h 4h",
+      "5c 5h 2d 2s Ah",
+      "9h 9c 9d Jc Jd"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5s 3d 2c",
+      "Td Th 8s 7d 6s",
+      "Ac Kd Qc Js Tc"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -4,
+    15,
+    -11
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Ts 4h 2h",
+      "Th 9s 8s 7h 6s",
+      "Kc Qc 7c 6c 3c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5s 4d 2c",
+      "Ac Qh Tc 8c 6d",
+      "9d 9c 9h 5h 5d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6h 5c 4c",
+      "2d 2s Qs Jc 7d",
+      "Kd Ks Kh Js Jh"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Td 7s 4s",
+      "3h 3d 3s Qd Jd",
+      "Ah Ad As 8h 8d"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    5,
+    -17,
+    -5,
+    17
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "8h 7c 5d",
+      "3d 3h 2s 2c Jc",
+      "Kd Ks Kc 9d 9s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8c 7d 3c",
+      "4c 4s As Kh 9c",
+      "Td Th Tc Jd Jh"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    6,
+    -6
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7c 7d 9h",
+      "Js 8s 7s 5s 3s",
+      "Ah Ac As 9d 9s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Td 8h 5c",
+      "3c 3h 2s 2c Jc",
+      "Kh Ks Kc 4c 4s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Qh Tc 2h",
+      "Qd Jh Th 9c 8d",
+      "6s 6c 6d 6h Ad"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    19,
+    -30,
+    11
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "5s 4c 3c",
+      "Jd Jc Ts 9d 7c",
+      "8d 8c 8s Qd Qs"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Th 9s 5d",
+      "4s 4h 3d 3s Ks",
+      "6c 6h 6s Qh Qc"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "2h 9c Kh",
+      "9h Jh 2s Td Kc",
+      "As Tc Kd Ad 8h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Js 5h 2d",
+      "6d 5c 4d 3h 2c",
+      "7h 7s 7d Ac Ah"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    1,
+    -2,
+    -25,
+    26
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "8s 6d 2d",
+      "4s 4h Ks Td 9d",
+      "Qh 9h 8h 6h 5h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6s 5d 3s",
+      "Jh Jd 7h 7d Qs",
+      "Kc Qc 9c 6c 2c"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -1,
+    1
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "4d 3d 2h",
+      "Ks Qd Jd Tc 6c",
+      "5c 5s 5d 9c 9d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6s 4c 2s",
+      "7h 7s Kd Qs Th",
+      "8h 8d 8c 9h 9s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "4h 3c 2d",
+      "Kc Qc Ts 7d 5h",
+      "Ac As Ah Ad Kh"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -10,
+    3,
+    7
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "6h Ks 6s",
+      "7d Jd 7s Qc 9s",
+      "4c Th Kc 8h 2h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5h 4h 2d",
+      "Ah Js Tc 7c 6c",
+      "Qd Td 9d 8d 3d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8c 5c 2c",
+      "3h 3s Kd Ts 9h",
+      "As Ad Ac Jc Jh"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Kh Qh 9c",
+      "7h 6d 5d 4d 3c",
+      "Qs 8s 5s 4s 2s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -36,
+    -3,
+    17,
+    22
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Kd Js 5s",
+      "3d 3c 2d 2s As",
+      "Kc 9c 8c 7c 5c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "4c 3s 2c",
+      "7d 7h 9h 8s 6c",
+      "Ad Ah Qs Qc Jh"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    10,
+    -10
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Td 3s 2h",
+      "7c 7h 5d 5c Kh",
+      "Qc Qs 9c 9h As"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8c 5h 3h",
+      "4h 4c 2d 2s 9d",
+      "Jd Jh Jc 6d 6s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8h 4d 3c",
+      "Qh Qd Ad Ks Ts",
+      "Tc 9s 8d 7s 6h"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -6,
+    15,
+    -9
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "8c 6c 4h",
+      "Th Tc 5s 5c Kh",
+      "Kd 7d 4d 3d 2d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9h 6h 3c",
+      "Kc Ks Ah Qs Ts",
+      "Ad Qd Td 8d 6d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "2s 2c 8h",
+      "Qc Qh Jd Jh 9d",
+      "As 8s 6s 4s 3s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9s 9c 5h",
+      "Ac 5d 4c 3h 2h",
+      "7s 7c 7h Jc Js"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -23,
+    -16,
+    -9,
+    48
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7s 9d As",
+      "7h 6h 2s 6c 9h",
+      "Ah Ac 2c 3d Qs"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "4s 3s 2h",
+      "Qh Jc 8d 7c 5d",
+      "Kd Qd Jh Tc 9c"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -1,
+    1
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Js 7h 2d",
+      "Ks Kh 5s 5d Ah",
+      "Tc 9c 8c 3c 2c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8d 7s 6s",
+      "4h 4d Kc Jh 9d",
+      "Qh Qc Qd As Ad"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "3h 3d 2s",
+      "6h 6c 4s 4c 8h",
+      "Jd Jc 7c 7d Ts"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    4,
+    6,
+    -10
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "6c 4d 3d",
+      "Jd Js Ks 8s 7s",
+      "Qh Th 8h 6h 4h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8c 3s 2d",
+      "Tc Td 5c 5d Qd",
+      "Ah Jh 9h 7h 3h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6s 3c 2h",
+      "4c 4s Qc Jc Ts",
+      "Ad 9d 8d 7d 6d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "2c 2s 7c",
+      "9s 9c 5s 5h Qs",
+      "Kc Kh Kd Ac As"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -13,
+    9,
+    -15,
+    19
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "6h 3d 2c",
+      "4c 4d 4s 9c 8s",
+      "Ad Kh Qs Jc Ts"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Ah Js 5d",
+      "2d Qc Tc 4h Qd",
+      "Jh Td 3h 5c 7s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    10,
+    -10
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7c 4c 2s",
+      "3h 3d Kh Tc 8c",
+      "Ad Td 7d 6d 4d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Qc Ts 2h",
+      "8d 8s 3s 3c As",
+      "Kc Ks Kd 9s 9h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6h 7s Th",
+      "Jd 5s 5c 9d Jh",
+      "5h 9c Ac 2c 5d"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    2,
+    20,
+    -22
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7c 5h 4c",
+      "2h 2c Qd 9d 8s",
+      "Jc Jd 3h 3s Kd"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "3c 4h 9c",
+      "5c 6d Qs Ac Qc",
+      "8d 4s 3d 8h 6h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "2d 2s 8c",
+      "7h 7d 5s 5d Kc",
+      "Td Tc Th Js Jh"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Ts 7s 4d",
+      "9s 9h 6c 6s Qh",
+      "Ad Ah As Kh Ks"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -18,
+    -30,
+    23,
+    25
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "4d 3c 2c",
+      "5d 5s Qd 9s 7h",
+      "Js Jc Jd Kd Kc"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7c 6c 4c",
+      "3h 3s Ac 9d 8d",
+      "Ah Kh Qh Jh Th"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -20,
+    20
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Js Th 6s",
+      "7h 6c 5h 4s 3h",
+      "Kd Kh Ks Qd Qh"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6d 4h 2s",
+      "3c 3s Qc Jd 7s",
+      "Ac Ah Ad 5d 5c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8d 8c Kc",
+      "2h 7c Jh Tc 9c",
+      "9h Jc 9d Ts 7d"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    21,
+    7,
+    -28
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "9s 3c 2c",
+      "8s 8c Ad Jd Ts",
+      "Kh Qh 6h 5h 4h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Ah 8h 2h",
+      "9d 8d 7d 3d 2d",
+      "As Js 7s 6s 5s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Ks Qd 7c",
+      "4d Ac Kc Jh 9h",
+      "Jc Qc Td 5c Qs"
+     ],
+     "ranOutOfTime": true
+    },
+    {
+     "rows": [
+      "4c 3h 2s",
+      "Tc Th Kd 9c 6c",
+      "7h 6d 5d 4s 3s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -1,
+    48,
+    -36,
+    -11
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7c 6s 5c",
+      "8s 8c Ac Kh Js",
+      "Kd 9d 6d 3d 2d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Td 9s 3h",
+      "Jd Jc 4s 4d Kc",
+      "Ah Th 8h 7h 5h"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -6,
+    6
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Kh Th 7c",
+      "9c 9d 4c 4d Ac",
+      "As Ks Ts 3s 2s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5c 4h 3d",
+      "Kd Qc 9h 8c 6c",
+      "7d 7h 7s Jd Js"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "2c 2d 9s",
+      "6d 6s 5h 5d Jc",
+      "Qs Qh 8d 8h Ah"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    4,
+    6,
+    -10
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "6h 5d 4c",
+      "Qh Qc Ks Jd Td",
+      "3c 3d 3h 3s Ad"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Tc 2h 9d",
+      "4h 8s Jh 2s 5s",
+      "9c Jc As 7h 7s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6c 2c 4d",
+      "Kc 7d Ac Qd 9s",
+      "6s 6d 4s 8c Kh"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7c 5c 2d",
+      "Kd Qs Js Ts 8d",
+      "Ah Th 9h 8h 5h"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    34,
+    -15,
+    -22,
+    3
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Ad Js Th",
+      "Kd 9c 8c 8h 7d",
+      "Qs Kc 4c 6h Td"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6s 3h 2c",
+      "9h 9s 4h 4s 7s",
+      "5c 5s 5d Jd Jc"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -12,
+    12
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "6d 4s 2c",
+      "3d 3h Ad Tc 7d",
+      "Ks Ts 7s 6s 5s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Js Td 9s",
+      "Ac 5d 4d 3s 2d",
+      "9h 7h 6h 4h 2h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5h 4c 2s",
+      "8s 5c Th 9d Qc",
+      "Qs Ah Jh 8d Jc"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    5,
+    19,
+    -24
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "4h Ad 5d",
+      "4c Td 2s Qc 8s",
+      "Ks 5c 6d 4s 8d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Ts 9c 7h",
+      "Jd Tc 9s 8h 7s",
+      "3s 3d 3h Kd Kc"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6c 3c 2h",
+      "As Qs Jc 9d 7d",
+      "Ah Qh 9h 6h 5h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "2d 2c Js",
+      "8c 7c 6s 5s 4d",
+      "Ac Kh Qd Jh Th"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -38,
+    33,
+    -5,
+    10
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "8s 4s 3c",
+      "7h 7s Ah Th 9s",
+      "Ad Kd Qd Jc Td"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Qh 8h 7d",
+      "Ac Tc 9c 8c 2c",
+      "As Qs Ts 6s 3s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -16,
+    16
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "2h Qs As",
+      "4s 8s 3d Ks 8d",
+      "5s Js 2s 9c 5c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Tc 5h 4c",
+      "Kh Qh Jc Th 9s",
+      "Ad Kd Jd 9d 6d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8h 4h Ah",
+      "Kc 7s 2d 6c 4d",
+      "6s 2c Td 7h 3s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -14,
+    28,
+    -14
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7c 4s 3s",
+      "9c 9d Qd Tc 8d",
+      "Ah Ks Qc Js Th"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Jd 7h 3h",
+      "4c 4d 2d 2c Ad",
+      "6s 6c 6d 5h 5s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Ts 7s 5d",
+      "9s 9h 2s 2h Kh",
+      "Ac Kc Jc 5c 3c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6h 4h 3d",
+      "As Kd Jh Td 7d",
+      "8c 8s 8h Qs Qh"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -21,
+    14,
+    4,
+    3
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "8c 6h 5c",
+      "Qd 8d 7d 3d 2d",
+      "As Ad Ah Jc Jd"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6s 5h 3h",
+      "4s 4d Qh Js 9h",
+      "Th Td Ts Ks Kd"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    14,
+    -14
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Jh 8h 7d",
+      "9s 9c 4s 4d Kh",
+      "5h 5c 5s Ah Ac"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Qh 8c 5d",
+      "4h 4c 3d 3c Ks",
+      "Ts 9h 8s 7c 6h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7h 3h 2h",
+      "Ad Kc Qc Jc Tc",
+      "As Qs 7s 6s 3s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    4,
+    -12,
+    8
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7d 5s 4h",
+      "Ac Qh Jh 9d 8c",
+      "3s 3h 3c 6s 6c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Qc Td 3d",
+      "Qs Js 9s 8s 4s",
+      "As Ad Ah Kh Kd"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Jd 6d 4c",
+      "Ts Tc 2h 2d Ks",
+      "Th 9h 8h 7h 6h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9c 8d 4d",
+      "2c 2s Kc Qd Jc",
+      "5d 5h 5c 7c 7s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -35,
+    28,
+    30,
+    -23
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "8s 5s 2h",
+      "9c 9d 4d 4s Jc",
+      "Td Th Tc Qh Qs"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6c 4h 2s",
+      "9h 8c 7s 6h 5h",
+      "Ad Kc Qc Js Ts"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    1,
+    -1
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7s 7c 2c",
+      "Qs Qh 9h 9c Ks",
+      "Kd Jd 6d 5d 4d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "3s 4h 3d",
+      "As 6s Ah 6h 7d",
+      "5s Js Ts Jh Tc"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9d 7h 3c",
+      "4s 4c Ac Kh Th",
+      "8c 8d 8s 5h 5c"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    13,
+    -24,
+    11
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Qs 4h 7c",
+      "2c Jh 3h 7h 7s",
+      "8c Ah 7d 4s 6d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Td 4c 3s",
+      "5d 5s As Kd Qc",
+      "Jd Jc Js 8d 8h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9c 4d 3d",
+      "Ac Ad Ks Qd Ts",
+      "Kh Qh Th 9h 2h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Tc 8s 3c",
+      "5c 5h 2d 2s Kc",
+      "6h 6c 6s 9d 9s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -34,
+    14,
+    -1,
+    21
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "9d 5s 2c",
+      "8h 8d Kh Jc Ts",
+      "6h 6d 6s Qs Qc"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "4s 3h 2d",
+      "9s 9h Qh Jh 7s",
+      "Ac Ad Kc Ks Qd"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    7,
+    -7
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "3d 3s 2s",
+      "7h 7s 6h 6d 8c",
+      "Ah Ad Jc Jh Qs"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9c 5s 9h",
+      "Js 8s 6c 8h As",
+      "4s Kc 7d Ks Tc"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9s 4h 2d",
+      "Kh Qd Jd Ts 9d",
+      "Ac Qc 7c 5c 4c"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -3,
+    -20,
+    23
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Qh Ts 9d",
+      "6s 5c 4h 3d 2s",
+      "Th 9s 8d 7h 6d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Jh 8s 5d",
+      "Qc Tc 7c 6c 3c",
+      "Ad As Ah 9h 9c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8c 4c 8h",
+      "7s 4s Jd 5h Ks",
+      "2c 7d 2h 6h Js"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Jc Td 3h",
+      "Ac 5s 4d 3s 2d",
+      "Kd Kc Kh Qs Qd"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    0,
+    34,
+    -48,
+    14
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "5h 3h 3s",
+      "Ts Qc 7h 2c Kd",
+      "Ad 4h Js Ah 7d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "4d 3c 2s",
+      "Jd Jh Th Td As",
+      "8h 8c 8d Qd Qh"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -12,
+    12
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Th 9d 6c",
+      "3h 3s Ah Kd Jd",
+      "4c 4d 4h 5d 5s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9s 6h 5c",
+      "2h 2d Ad Kc Jc",
+      "7c 7d 7s Qc Qs"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "4s 3c 2c",
+      "8d 8c Ks 7h 6s",
+      "Kh Qh Js Tc 9h"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    6,
+    4,
+    -10
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7d 5d 4h",
+      "Th Ts Ah Jd 9s",
+      "Ac Qc 9c 6c 5c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Kh 8h 2d",
+      "7h 7s 3c 3h As",
+      "Kd Qd 9d 8d 4d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Ad 2c 2h",
+      "6d 8s Jc Kc Qh",
+      "5h 8c Jh 7c 2s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "3s 3d 6h",
+      "Tc Td 4c 4s 9h",
+      "Ks Qs Js 6s 5s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    8,
+    5,
+    -30,
+    17
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "5c 3c 2d",
+      "9d 9c Qs 8d 7h",
+      "4s 4h 4c Ts Td"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8s 5d 3d",
+      "6h 6s Jd Th 9h",
+      "Ac Qc Jc Tc 7c"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    3,
+    -3
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Ts 7d 3d",
+      "4s 4c Ah Kh Jh",
+      "2h 2s 2d Qs Qc"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6c 5h 2c",
+      "3s 3c As Ks 7s",
+      "Kd Jd Td 8d 4d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Th 8s 4h",
+      "6h 6s 5c 5s Ac",
+      "9h 9s 9c Js Jc"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    2,
+    -16,
+    14
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Kh Qs 2c",
+      "Jd Jh 4s 4c Ad",
+      "Ac Tc 9c 7c 6c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "3c 3h 5d",
+      "Jc Ts 9d 8s 7d",
+      "Qh Th 6h 5h 4h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8c 7h 6s",
+      "2s 2d Qc Js 9h",
+      "Kd Qd Td 6d 4d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Kc 5c 2h",
+      "8d 8h 3s 3d Ah",
+      "As Ks 9s 7s 5s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    2,
+    15,
+    -17,
+    0
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "6c 5s 4d",
+      "Ac Kd Qs Js 9s",
+      "Kh Jh 7h 6h 5h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "As Th 9h",
+      "6s 5c 4c 3d 2s",
+      "Qd Td 7d 6d 5d"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -5,
+    5
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Qs 9s 4h",
+      "Ac Tc 5c 4c 3c",
+      "8d 8s 8c Kh Kc"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9h 7s 6c",
+      "Td Th 4d 4s Qh",
+      "2s 2c 2h As Ad"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9d 5s 3h",
+      "6d 6s Ks Qd Ts",
+      "Jc Jh Jd 7h 7d"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    23,
+    -13,
+    -10
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "6h 3s 2c",
+      "Ah Kc Jh 8h 7c",
+      "Ad Qd 9d 6d 4d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Qh 5d 4h",
+      "6s 5s 4s 3c 2d",
+      "Kd Qs Jd Tc 9h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7h 7s 5h",
+      "Ks Kh Th Td 8d",
+      "Ac Jc 9c 8c 6c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7d 5c 4c",
+      "3d 3h 2s 2h Qc",
+      "As Js Ts 9s 8s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -7,
+    5,
+    7,
+    -5
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7c 5h 4h",
+      "As Ah Kh Qs Jd",
+      "8c 7s 6s 5d 4d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6c 2s 4s",
+      "8h Jc Qc Ks 7h",
+      "Jh 5s 5c Td Ad"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    8,
+    -8
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7h 5h 3c",
+      "Qs Jc Td 9c 8c",
+      "Ks Kc Kh 4s 4h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "2d 2h Ah",
+      "9h 8s 7c 6c 5s",
+      "Ad 9d 7d 6d 3d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "4d 4c 3s",
+      "Qd Qh Ts Tc 6h",
+      "Js Jd Jh As Ac"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    8,
+    -2,
+    -6
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "5d 4h 3d",
+      "Qh Tc 9c 8s 7h",
+      "Kc Kd Kh 2s 2h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "3h Jc 6h",
+      "Ks 6s 4d Ah 2c",
+      "6c 6d Qc 5s 9s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Jd 7c 3s",
+      "Th Ts 8d 8h As",
+      "Ad 5c 4c 3c 2d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5h 7d 7s",
+      "Js Td Qs 8c Jh",
+      "Ac Qd 4s 9d 9h"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    20,
+    -7,
+    13,
+    -26
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Ah 8d Qh",
+      "6d 3d 7c 4s Ad",
+      "Td 8c Qc 7h 5d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5s 3c 2d",
+      "Kc Jh Tc 9d 7d",
+      "Ks Js Ts 9s 8s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -10,
+    10
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Ts 7c 3d",
+      "As 5d 4s 3c 2c",
+      "Ah Qh 8h 5h 2h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "3s Th Kh",
+      "4c 9s Jh 9c 7h",
+      "Qc 8s Js Ks 9h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9d 4h 2s",
+      "6s 6c 6d 5s 5c",
+      "Ad Kd Qd Jd Td"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -16,
+    -57,
+    73
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "6h 5h 2s",
+      "3c 3d Kc Qh 9c",
+      "Ks Qs Js 7s 6s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8d 6d 5c",
+      "3s 3h Kd Qc Tc",
+      "Ah Ad As 4c 4h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Td 9h 6c",
+      "4s 4d 2c 2d Ac",
+      "7c 7d 7h 8c 8h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Qd 8s 2h",
+      "9s 9d 5d 5s Kh",
+      "Jh Jd Jc Ts Th"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -24,
+    6,
+    3,
+    15
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "2h 2s 7d",
+      "6s 6h 5s 5d As",
+      "Jh Jc Jd 8s 8h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6c 5c 4c",
+      "7s 7c Kh Qs Js",
+      "Kd 9d 6d 4d 3d"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    8,
+    -8
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Js 4d 2s",
+      "Th Tc 7c 7h Qc",
+      "8c 8h 8s Ad As"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Td 6s 4c",
+      "5d 5s 3d 3c Jh",
+      "9d 9c 9h 9s Qs"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "3s 3h 2c",
+      "7s 7d 5h 5c 8d",
+      "Ks Kh Kd Kc Qh"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -8,
+    -3,
+    11
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Ad 5s 3h",
+      "6d 5c 4h 3d 2h",
+      "8h 8s 8d Th Tc"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "4d 3s 2s",
+      "9s 9d Qd 7h 5h",
+      "Kc Qc 8c 6c 4c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Td 5d 4s",
+      "7c 7d 6s 6h Qs",
+      "Jh Jd Js Ac As"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Ts 7s 3c",
+      "2c 2d Ah Qh Jc",
+      "Kd Ks Kh 9c 9h"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    22,
+    -23,
+    2,
+    -1
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7d 6s 4h",
+      "9h 9c Ad Jd 8s",
+      "Ac Ks Qc Js Tc"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7h 4c 2h",
+      "3d 3s Kc Jh 9s",
+      "Qh Qd Qs 8c 8d"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -3,
+    3
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Jh 9c 4h",
+      "Ks Js 7s 5s 3s",
+      "Ad Td 7d 6d 4d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "4c 2c 6h",
+      "7c 5d Qh 3h 7h",
+      "Jc Qd 3d Jd As"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6s 5c 2d",
+      "8s 8h 8d Qc Ts",
+      "9s 9h 9d Kh Kc"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    23,
+    -32,
+    9
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7h 6c 3d",
+      "4s 4d Kd Js Tc",
+      "2h 2s 2c Qs Qh"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8d 6h 5h",
+      "As Ah Qd Ts 9d",
+      "Jc 9c 7c 5c 3c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6s 3s 2d",
+      "4h 4c Kh 8h 7d",
+      "Ad Ks Qc Jh Td"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8s 6d 3h",
+      "5s 5d Ac Kc 9h",
+      "Jd Th 9s 8c 7s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    14,
+    15,
+    -19,
+    -10
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Kd 7s 6h",
+      "9d 7h 3s 3h As",
+      "4h 9c Js 8h Ks"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Jh Th 5s",
+      "Ts 4s Qd 3d Ah",
+      "2h 8c 8d 9s 4d"
+     ],
+     "ranOutOfTime": true
+    }
+   ],
+   "points": [
+    0,
+    0
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "4h 4c Kh",
+      "Ah 5c 4s 3c 2s",
+      "Js Td 9c 8h 7s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8c 7c 2h",
+      "As Ks Qc Jh 9h",
+      "Ad Kd 8d 5d 2d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9s 7d 6c",
+      "Qs Jc Ts 9d 8s",
+      "Th 7h 6h 5h 3h"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    0,
+    -8,
+    8
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Kh Js 7d",
+      "Ad 5s 4c 3h 2h",
+      "9h 9d 9c Qc Qh"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8d 7c 2d",
+      "4h 4s Ac Qs Jc",
+      "As Kd Qd Jh Ts"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Tc 8s Th",
+      "Ah 2c 8h 2s 3s",
+      "Ks Td 5c 6d 5d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8c 5h 4d",
+      "3c 3d Kc Jd 9s",
+      "6h 6s 6c 7s 7h"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    40,
+    -9,
+    -36,
+    5
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Jd Th 8d",
+      "7s 7d 3d 3h Kh",
+      "4d 4h 4c Qh Qd"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6h 5h 3c",
+      "Qc Js Tc 9h 7h",
+      "As 5s 4s 3s 2s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -8,
+    8
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "5h 4d 2c",
+      "Tc Ts Qc Jh 6s",
+      "9s 9h 9d Ad Ah"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7c 3h 2d",
+      "Qh Qd Ac Js Td",
+      "8d 7s 6c 5c 4s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7h 5d 2s",
+      "8s 8h 3d 3s Kh",
+      "Kc Qs Jd Th 9c"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    6,
+    -9,
+    3
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "5h 4s 2d",
+      "Kh Qh 9h 7s 6d",
+      "8d 8h 8s 3h 3s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9d 7h 4d",
+      "Tc 6c 4c 3c 2c",
+      "Jd Jh Jc Ad As"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Qc 8c 6s",
+      "9c 9s 2h 2s Kd",
+      "5c 5d 5s Td Ts"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6h 4h 3d",
+      "7c 7d Ah Kc Qs",
+      "Ac Ks Qd Js Th"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -12,
+    41,
+    2,
+    -31
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "9s 7d 2d",
+      "5c 5d 4s 4h Qs",
+      "Th Tc 8h 8d Ks"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5s 3d 2c",
+      "Ad Kd Jc 7c 6c",
+      "Kh 9h 7h 5h 2h"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -3,
+    3
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Kc Qs 2d",
+      "5c 5d 3h 3d As",
+      "Ts 9c 8s 7d 6h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6c 4s 2s",
+      "Jc Js Td 9s 8c",
+      "Ah 9h 8h 5h 2h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Qh 6s 4d",
+      "Ac Tc 7c 4c 2c",
+      "Ad Kd Qd 9d 6d"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -12,
+    -13,
+    25
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "5s 3s 2c",
+      "7h 7s Kc Th 6s",
+      "Qc Qh Qd 9s 9h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "4c 3d 2h",
+      "Ks Js Tc 8s 7c",
+      "Td 9d 8d 7d 5d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8h 5h 4d",
+      "Ah Ad Kd Qs Ts",
+      "6c 5c 4h 3c 2s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "4s 3h 2d",
+      "6h 6d Kh 9c 8c",
+      "Jc Jh Jd Ac As"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    17,
+    -11,
+    -7,
+    1
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Ac 4h Qh",
+      "4c 8d 6c 8c Jc",
+      "3h 2d 6s 9h 4s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Js 7h 5s",
+      "3d 3c 2s 2c Kc",
+      "Kd Qd 9d 6d 4d"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -10,
+    10
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Qs 8s 3d",
+      "Kd Kh Js Jh Ah",
+      "Ac Qc 8c 3c 2c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8d 6s 4h",
+      "Th Ts 5s 5d 9d",
+      "7d 7c 7h Ks Kc"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7s 5c 2h",
+      "Jc Jd Td Tc Qh",
+      "Ad 5h 4s 3h 2s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    7,
+    6,
+    -13
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Jc 5s 4d",
+      "7h 7c 2s 2d As",
+      "Qh Js Th 9d 8d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7s 6h 5d",
+      "Qd Qs 4s 4h Kc",
+      "Tc 9c 8h 7d 6c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8s 5h 2h",
+      "6s 6d Qc Ts 9h",
+      "3h 3s 3d 3c Ks"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5c 4c 2c",
+      "Jh Jd Td 9s 8c",
+      "Ac Ah Ad Kd Kh"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -9,
+    -13,
+    21,
+    1
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Td Jh 2s",
+      "5h Ad Qh 6d 3d",
+      "Js Kh Kd Qs 7c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "3h 3s 6s",
+      "Qd Jd 9d 7d 5d",
+      "4c 4d 4s As Ac"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -20,
+    20
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Js 8s 6c",
+      "5h 5d 3c 3d Qs",
+      "Kc Qd Jc Td 9h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "4s 3s 2d",
+      "8c 8h Qh Jd 7s",
+      "Kd Ks Kh Ac As"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Th 9s 2c",
+      "7d 7c 5c 5s Jh",
+      "6d 6h 6s Ah Ad"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -8,
+    2,
+    6
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "9s 4c 3d",
+      "7h 7s Ah Qh Tc",
+      "Ac 5d 4h 3c 2s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9h 8h 4s",
+      "Kd Jd Td 7d 6d",
+      "Kc Qc 9c 7c 6c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "4d 3s 2d",
+      "Kh Qd Jh 8c 6h",
+      "As Qs 8s 6s 5s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9d 8d 3h",
+      "5c 5h 2h 2c Ks",
+      "Jc Js Ts Th Ad"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -16,
+    43,
+    -5,
+    -22
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Qh 3h 2d",
+      "Th 9c 8h 7d 6d",
+      "Jh Js Jc Kh Kd"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Kc 3d 2h",
+      "Td 9d 8d 5d 4d",
+      "Ks Ts 7s 5s 2s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -3,
+    3
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "6c 5s 2h",
+      "Ks Qh Ts 8h 7h",
+      "Kd Jd 9d 6d 5d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8s 6s 5c",
+      "7c 7d Ah Kh Tc",
+      "Qs Qc Qd Jh Js"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "4c 2d Td",
+      "9s 9c 3d 2c Jc",
+      "4s 8c 4h 8d 3c"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -5,
+    13,
+    -8
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "6s 5c 5d",
+      "4s As 2s 2h 9d",
+      "5h Jd 6d Qd 3d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9s 8h 6h",
+      "Tc 9c 7c 4c 3c",
+      "Ad Kd Td 7d 2d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7s 4d 2c",
+      "3s 3h Ks Qs 9h",
+      "Ac Kc Qc Jc 6c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7h 5s 4h",
+      "8s 8c 8d Js Ts",
+      "Ah Kh Qh Jh Th"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -61,
+    13,
+    -28,
+    76
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7h 4h 2c",
+      "Qs Qc Th Ts Ah",
+      "Ad 7d 5d 3d 2d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5h 4c 2s",
+      "8s 8d 6c 6h Td",
+      "Jh Jd Jc 9h 9c"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -1,
+    1
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "5c 4c 3d",
+      "6c 6s Ah Th 9s",
+      "Qd 9d 8d 7d 4d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Jd 4h 3h",
+      "As Qs 7s 5s 3s",
+      "2c 2s 2h 8c 8s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Td Ac 6d",
+      "5d Qh Ts 6h Jh",
+      "Ks 5h Qc 8h Ad"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -6,
+    36,
+    -30
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Tc 9c 7c",
+      "5d 3s 8d Ad Ah",
+      "Kd 8h 4h Ts 8c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9h 6s 3c",
+      "Jh Jc As Kc Qs",
+      "7h 6c 5s 4d 3d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Kh 7d 2d",
+      "Jd Js 9d 9s Ac",
+      "7s 6h 5h 4s 3h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6d 5c 4c",
+      "2s 2h 2c Ks 8s",
+      "Qd Qh Qc Td Th"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -30,
+    -1,
+    3,
+    28
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Qs Th 9h",
+      "8d Kc 8s Qh 2h",
+      "6h 8h 4d 7d Js"
+     ],
+     "ranOutOfTime": true
+    },
+    {
+     "rows": [
+      "3s 3h 2d",
+      "9s 9c 7h 7s 5h",
+      "Ac Kd Qc Jh Ts"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -8,
+    8
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "6c 4s 3d",
+      "Kc Kd 8d 8c 6d",
+      "Ah Jh 9h 5h 2h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Jc 9s 2d",
+      "Qd Qc 5s 5c As",
+      "Kh Th 8h 6h 4h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Jd 9d 5d",
+      "Ks Qs Ts 6s 3s",
+      "7h 7d 7c 4c 4d"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -15,
+    -17,
+    32
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "6d 3s 2h",
+      "Jc Td 9d 8d 7s",
+      "Ah 9h 8h 5h 4h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6h 5c 3c",
+      "2d 2s Ac Kh 8s",
+      "Qd Qs Qh Js Jd"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "3h 3d Jh",
+      "9c 8c 7c 6c 4c",
+      "As Ts 9s 6s 5s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Tc Ad Qc",
+      "2c 7h 5d 4d 4s",
+      "Ks 7d Kd Kc Th"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    0,
+    -3,
+    35,
+    -32
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "8d 4s 2d",
+      "7d 7c Ah Qd 9c",
+      "3c 3d 3h Js Jh"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "2s 2c Kh",
+      "4c 4d 4h 8c 8h",
+      "5s 5c 5h Ts Tc"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -18,
+    18
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Jd 9c 7d",
+      "4s 4c As Kh Qh",
+      "2d 2h 2c 8s 8h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Ks 7s 5c",
+      "9h 9d 6c 6h Ac",
+      "Qs Qc Qd Th Ts"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Ah Kc 6d",
+      "8d 7h 6s 5d 4d",
+      "3s 3c 3h Td Tc"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -16,
+    1,
+    15
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7s 5d 4s",
+      "Ks Kd 2h 2s Ad",
+      "Th 9h 6h 5h 4h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9s 8c 3h",
+      "Qs Qh Js Jh Kc",
+      "Td 8d 7d 4d 3d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8h 7h 3c",
+      "Jc Jd 2c 2d Qc",
+      "6s 6d 6c Ac As"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "3s Ts 4c",
+      "Kh 5s Ah 8s Qd",
+      "9c Tc 7c 9d 5c"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    3,
+    3,
+    11,
+    -17
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Ts 4h Qh",
+      "Ac Kc 5c 2h 2s",
+      "Qs 3h 8s 6h 7h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8h 7d 2c",
+      "6d 6s 4c 4s Kd",
+      "Jh Jd Jc 9s 9d"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -12,
+    12
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Qs 8s 5s",
+      "Kd Qd 5d 4d 2d",
+      "Ac Kc Jc 6c 4c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5h 4s 3c",
+      "9s 9h Ks Qc Tc",
+      "Ad 8d 7d 6d 3d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7h 4h 3h",
+      "9c 9d 2s 2h Td",
+      "Ah Kh Jh Th 8h"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    23,
+    -20,
+    -3
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "5d 5h 2c",
+      "7d 6c 5c 4d 3d",
+      "9c 9h 9d Qs Qh"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Qd Jd 2h",
+      "6s 6d 3c 3s Ad",
+      "Tc Th Td 8s 8d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "4c 3h 2s",
+      "7h 7s Ah 8c 6h",
+      "Kd Kh Ks Jh Js"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8h 4h 2d",
+      "As Ts 9s 5s 4s",
+      "Ac Kc Qc Jc 7c"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    9,
+    -9,
+    -13,
+    13
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7c 4s 2h",
+      "6s 6d 3c 3h Js",
+      "Kc Kh Qc Qd As"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "4c 3s 2s",
+      "Ac Kd Qs Jc 9c",
+      "5s 5d 5h Ts Tc"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -5,
+    5
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "9d 8d 6s",
+      "5c 5d 3c 3d Jc",
+      "Th 8h 7h 6h 4h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7d 6d 4d",
+      "Kh Qs Jd 9h 8s",
+      "Kc Qc Tc 8c 6c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Qd Qh 7c",
+      "Ac 5h 4c 3h 2c",
+      "As Ks Js 9s 2s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -16,
+    -18,
+    34
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "8h 6c 5s",
+      "2c 2h Ad Qc Jh",
+      "Ah Kc Qs Jd Ts"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Kd Qd 2s",
+      "4c 4h 3s 3c Ac",
+      "Td 9h 8c 7h 6d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6h 4s 2d",
+      "3h 3d Qh Th 7s",
+      "9d 9s 9c 5h 5c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8s Tc 7c",
+      "Ks 5d 8d 6s 4d",
+      "Js Kh Jc 7d As"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -3,
+    6,
+    15,
+    -18
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Qs 6s 4s",
+      "9s 7h Ah 9d 3h",
+      "5h Ad Ac Js 6h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5s 3c 2c",
+      "Ks Qh 8h 7s 6c",
+      "As Kd Qc Jh Th"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -1,
+    1
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "3c 3h 5s",
+      "Qd Qh 7s 7c Ah",
+      "9h 9c 9s Kc Ks"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9d 6s 4d",
+      "3s 3d As Qc Td",
+      "2s 2h 2d 8c 8h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Jc Kd 6d",
+      "Kh Ad Jd 7h 6h",
+      "5c 2c Ac Js Tc"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    18,
+    6,
+    -24
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "5s 4c 3c",
+      "Kh Qh 9s 8c 7c",
+      "Ad Jd 9d 7d 4d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9h 3d 2d",
+      "5d 5h As Qs Jh",
+      "Ac Tc 9c 6c 2c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Ts 7h 4h",
+      "Js Jc 2h 2s Ah",
+      "8d 8h 8s Kd Ks"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7s Kc Qc",
+      "3s Td Qd 6h 5c",
+      "6s 6d 3h 4s Th"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    1,
+    3,
+    28,
+    -32
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Jh 8h 6s",
+      "5s Js 3c 9d 9c",
+      "7s As 3d Kh 4h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6d 4d 3h",
+      "2h 2c Qs Th 9s",
+      "Ac Kc Qc Jc 7c"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -10,
+    10
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Ah Jh 5h",
+      "2c 2d 2h 4h 4s",
+      "Ts Td Th Kh Kd"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8h 5c 4d",
+      "3h 3s Ad Kc Qd",
+      "7c 7h 7s 6d 6h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6c 5d 4c",
+      "Ac Ks Js Tc 8d",
+      "9d 9h 9c Qc Qh"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    36,
+    -17,
+    -19
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "6s 4s 3s",
+      "2s 2d Qd 9d 7h",
+      "Ac As Ah Kc Kd"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7d 5d 2h",
+      "Ks Kh Qc Qh Ad",
+      "Ts 9h 8s 7c 6d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Jh 6h 4c",
+      "8h 8c 5s 5h Qs",
+      "3d 3h 3c Th Tc"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Td 4d 2c",
+      "8d 7s 6c 5c 4h",
+      "Js Jd Jc 9c 9s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -3,
+    -22,
+    1,
+    24
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7h 4d 2d",
+      "6h 6c 5d 5s 9s",
+      "8c 8d 8s As Ad"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8h 7s 4s",
+      "2c 2s Kh Js 9h",
+      "3s 3d 3c Ts Td"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    1,
+    -1
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "8d 5h 2d",
+      "3s 3h Qh Jh Ts",
+      "Kc Jc Tc 8c 2c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7s 6h 3c",
+      "5c 5s Js Th 8h",
+      "Kd Jd Td 7d 4d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Ks Ad 7h",
+      "6s 4c 4h 6c Qd",
+      "5d 2h Qc 8s 2s"
+     ],
+     "ranOutOfTime": true
+    }
+   ],
+   "points": [
+    11,
+    9,
+    -20
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "5h 3h 2d",
+      "7d 7s 4s 4h 9c",
+      "Th Td Tc Qc Qh"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Jd 6c 2s",
+      "7h 7c Ac Kc Qs",
+      "5d 5c 5s 8c 8h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Kd 8s 4c",
+      "3s 3d 2h 2c Ah",
+      "Jh Js Jc 9h 9d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "As 6s 6d",
+      "8d 9s Ad Kh 4d",
+      "Qd Ts Ks 6h 3c"
+     ],
+     "ranOutOfTime": true
+    }
+   ],
+   "points": [
+    12,
+    5,
+    19,
+    -36
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "6s 5s 3d",
+      "4s 4c Js 9c 8h",
+      "Th Td Ts 5d 5h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Tc 8d 3s",
+      "6d 6c Ad Qh Jd",
+      "7d 7c 7s Ks Kc"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -1,
+    1
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Qc 8s 2h",
+      "4d 4s 3d 3h Kh",
+      "Ac Kd Qs Jc Td"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9c 5c 3c",
+      "8c 8h 6h 6d Qd",
+      "7c 7s 7d As Ah"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5d 3s 2d",
+      "Qh Tc 9h 7h 6s",
+      "Jd Js Jh Ks Kc"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -8,
+    6,
+    2
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "6d 4d 2c",
+      "3h 3c As Qd 9h",
+      "7d 7s 7h Ks Kh"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Qh 9c 2h",
+      "Jh Jd Ts Td Ad",
+      "6s 5c 4h 3d 2s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6c 4c 2d",
+      "8c 8s Qs Jc 9s",
+      "5d 5h 5s Kc Kd"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6h 4s 3s",
+      "Ah Ac Th 8h 7c",
+      "Qc Js Tc 9d 8d"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    6,
+    -5,
+    6,
+    -7
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "9s 4c 2h",
+      "7d 6d 5s 4d 3d",
+      "Ad Ah As Js Jh"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8d 6c 2c",
+      "Tc Th Kh Qd Jd",
+      "8s 7c 6s 5d 4s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    14,
+    -14
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7d 6c 4h",
+      "9h 9d 5h 5d Js",
+      "2c 2s 2d Ks Kh"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "4s 4d 5s",
+      "Jd Jh 8h 8s 9s",
+      "3s 3d 3c Kc Kd"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7h 7s Qs",
+      "Jc Tc 9c 8c 5c",
+      "6s 6d 6h As Ah"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -22,
+    -10,
+    32
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "6d 4c 3h",
+      "9s 9d 5s 5c 8s",
+      "Ac Ah Qs Qd Td"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Ts 4h 3c",
+      "Ad As Qc Qh Tc",
+      "6s 5d 4d 3s 2h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "2d 8h Jc",
+      "3d 6h Th 4s Ks",
+      "Kh 6c 7d 7h 9h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "2c 2s 5h",
+      "8d 8c 7s 7c 9c",
+      "Jh Jd Js Kc Kd"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -14,
+    6,
+    -16,
+    24
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "5s 3c 2s",
+      "Qh Jd 9c 8s 7s",
+      "Tc Ts Td Kd Ks"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "As 6s 5d",
+      "Kc Jc 8c 7c 2c",
+      "Ah Kh Jh 7h 6h"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -7,
+    7
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Qc Td 6s",
+      "Kd Ks 2s 2d Ah",
+      "7s 6c 5h 4c 3d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7d 4d 3s",
+      "5d 5c As Kh Js",
+      "Qh Qs Qd 9d 9s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6d 5s 2c",
+      "Ad Jd Ts 8s 7c",
+      "Th 9h 8h 7h 2h"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -4,
+    11,
+    -7
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "9s 3h 2d",
+      "7d 7s 4h 4s Ah",
+      "Ad Qd Jd Td 8d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9d 6d 2c",
+      "3d 3s Kc Qc Jc",
+      "Th 8h 6h 5h 2h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Kd Jh 2s",
+      "8c 7c 6s 5d 4c",
+      "As Ks Js Ts 8s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5s 4d 3c",
+      "Qh Qs Kh 9h 7h",
+      "Ac Tc 9c 6c 5c"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -3,
+    -12,
+    30,
+    -15
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7d 6h 3c",
+      "Ah Qd Jd 9h 8d",
+      "As Kh Qs Js Tc"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "4c 3s 4h",
+      "3d Kc Th Ad 2s",
+      "6c 2d Ts 6s 7h"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    8,
+    -8
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Ts Qs 3d",
+      "9d 2h Jh Kh Qh",
+      "6d 9c 8d 4s 5d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6s 6h 4d",
+      "Ah As 7h 7s 8s",
+      "Qc Jc 8c 5c 2c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Kc 9s 3h",
+      "Js Th 9h 8h 7c",
+      "Ad Kd Qd Jd Td"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -46,
+    -14,
+    60
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Qd Jc 8d",
+      "Tc Th 4c 4h Ac",
+      "As Ks 9s 3s 2s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9d 8s 4d",
+      "5s 5d 5c Qs Jd",
+      "7s 7c 7d Ts Td"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5h 4s 2d",
+      "9h 9c 3d 3h Jh",
+      "6s 6h 6c 6d Kh"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Ad Kd Js",
+      "Kc Qc 8c 3c 2c",
+      "Ah Qh 8h 7h 2h"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -19,
+    -1,
+    3,
+    17
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Td 8c 6s",
+      "Ks Kd 3c 3h As",
+      "8d 7s 6h 5h 4d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7d 4h 3s",
+      "Jd Jh Ah 9s 8s",
+      "Ac 9c 7c 6c 5c"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -1,
+    1
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "8c 7h 3s",
+      "5d 5h 4s 4d Ks",
+      "Ac Kh Qd Jh Tc"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7c 6d 5s",
+      "8s 8d Kc Qc Jd",
+      "2s 2d 2h 2c Kd"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8h 5c 4h",
+      "6s 6c 3c 3d Js",
+      "As Ah 9s 9d Qh"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -4,
+    16,
+    -12
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Kd Td 7s",
+      "Ah 5c 4h 3d 2c",
+      "8s 7d 6h 5s 4c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7h 5d 5h",
+      "Jh 7c 6s 8h Qd",
+      "8d 2h 9h 3h Jd"
+     ],
+     "ranOutOfTime": true
+    },
+    {
+     "rows": [
+      "3s 3c 8c",
+      "9c 9s 6c 6d Js",
+      "Kc Ks Kh Th Tc"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Jc Ts 9d",
+      "4d 4s 2s 2d Qs",
+      "As Ad Ac Qc Qh"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    12,
+    -36,
+    14,
+    10
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "4c Jd 4s",
+      "Td Ts Qh 8d 9s",
+      "Th 3s Jh 3d 6h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Tc 9d 2s",
+      "5h 5d 5s Qd Qs",
+      "As Ah Ad Kh Ks"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -24,
+    24
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7c 6d As",
+      "5d 7d 8h 9h 3h",
+      "3d Th Jd Td 7h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Ah Js 2c",
+      "4s 4d 4c 6c 6s",
+      "Ks Kc Kd Ts Tc"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5c 5s Qc",
+      "Kh Jh 6h 4h 2h",
+      "8c 8d 8s 9d 9s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -44,
+    29,
+    15
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "9d 7c 4s",
+      "Td 9c 8s 7h 6h",
+      "Ac Kh Qs Jd Ts"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "4d 3s 2h",
+      "Ks Kc Jc Tc 5s",
+      "Qh Jh Th 5h 3h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "3d 3c Js",
+      "As Ah 4h 4c Kd",
+      "9h 8h 7d 6d 5c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Ad 8c 6c",
+      "9s 8d 7s 6s 5d",
+      "2s 2c 2d Qd Qc"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    3,
+    -14,
+    -15,
+    26
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "6h 4s 2c",
+      "Qs Qh Ts 9d 8d",
+      "Ac Kc Jc Tc 9c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Qc 8s 7c",
+      "4c 7s Ah Ad 3c",
+      "6c Jd Kh 6d 5s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    10,
+    -10
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "6s 5c 4c",
+      "2h 2c Qh Th 8d",
+      "Jc Js Jh 9d 9c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7s 5s 4d",
+      "3c 3s Kc Qs Td",
+      "Kh 9h 8h 7h 5h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7d 4h 6c",
+      "2s Ac 5d 2d Jd",
+      "Qc Qd Kd Ks As"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    6,
+    4,
+    -10
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7h 4h 2d",
+      "3s 3h Qc Jh 9c",
+      "Qs Js 9s 7s 6s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Kh 5s 4s",
+      "Td Tc 8d 8h Ah",
+      "Ad 5c 4c 3d 2s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Qh Ts 9h",
+      "Jd 7d 6d 5d 4d",
+      "Ac Kc Jc 7c 6c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Kd 2h As",
+      "8c 6h Ks Th 5h",
+      "Qd 3c 2c 8s 9d"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -3,
+    -4,
+    43,
+    -36
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7d 2h Qs",
+      "6s Qh Kd 8c 5c",
+      "9h Td 2c 8h 9c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "4d 3c 2s",
+      "7c 7s Kh 9s 6c",
+      "Jc Jd Ts Th Ah"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -1,
+    1
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Th 5h 4d",
+      "3h 3d 2h 2c Qs",
+      "Ah Ad Ac Kc Ks"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7h 6h 4c",
+      "Kh Qd Jd Tc 8c",
+      "Ts 7s 6s 5s 2s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5d 4h 3c",
+      "6d 6c As Jc 8s",
+      "Qc Js Td 9s 8d"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    18,
+    -5,
+    -13
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "6c 5c 4c",
+      "Ks Kd Ad Js 8h",
+      "8d 7c 6s 5d 4h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8c 6h 5h",
+      "2s 2h As Qh Ts",
+      "Jd Jc Jh 3h 3d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Kc 7s 2d",
+      "8s 7d 6d 5s 4s",
+      "9d 9s 9h Qd Qs"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Qc Td Ah",
+      "9c 3s Kh 7h Ac",
+      "4d 3c Tc 2c Th"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -16,
+    7,
+    30,
+    -21
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Td 9c 4s",
+      "Jd Js 5s 5h Kh",
+      "As Ac Ah Qc Qs"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8s 7s 4h",
+      "2d 2h Kc Qh 9h",
+      "Qd 8d 7d 6d 3d"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    8,
+    -8
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "9h 5s 4s",
+      "8c 8d 6s 6h Ks",
+      "Tc Td Th Ad Ac"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7s 4c 3h",
+      "2h 2d Kh Qd 9d",
+      "Jd Jh Jc 8s 8h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5h 4d 2s",
+      "As Ah Qs Qh Js",
+      "Kc 9c 6c 5c 3c"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    4,
+    2,
+    -6
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "2d 2h 4c",
+      "Ac Ah 6h 6c 4h",
+      "Ks Js 9s 7s 3s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "3h Ad As",
+      "5s 3d 6d Qc 9d",
+      "7h Qs 2s 2c 6s"
+     ],
+     "ranOutOfTime": true
+    },
+    {
+     "rows": [
+      "7c 5d 4s",
+      "Qd Qh Jd Jc 7d",
+      "Ts Th Td Kc Kd"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Tc 4d 3c",
+      "9c 9h 5c 5h Jh",
+      "8d 8c 8h 8s Kh"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    4,
+    -38,
+    8,
+    26
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "6h 4s 3d",
+      "Ad Jh Tc 8c 7h",
+      "Kh Kc Kd 9d 9h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Th 6s 4c",
+      "4d 7d 2h 7c 9c",
+      "8s 5c Js Jc Qd"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    5,
+    -5
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "4h 3h 2c",
+      "8d 8h Jd 7d 6h",
+      "Kd Kc Ks Ac Ad"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8s Jc Th",
+      "Js 2s 4d 2h 6d",
+      "5h 7h 6c 9d 7c"
+     ],
+     "ranOutOfTime": true
+    },
+    {
+     "rows": [
+      "7s 6s 2d",
+      "3d 3s Kh Jh 8c",
+      "Td Ts Tc 9h 9s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    13,
+    -24,
+    11
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "9d 7c 4h",
+      "Jd Th 9h 8c 7d",
+      "6h 6d 6c Ks Kh"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5d 4s 3s",
+      "Js Jh 8h 8d Qd",
+      "Ac Qc 9c 4c 3c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Kd Td 2h",
+      "Ah 5c 4d 3h 2s",
+      "As Qs 9s 8s 6s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "2d 2c 3d",
+      "7s 7h 5s 5h Tc",
+      "Ad Kc Qh Jc Ts"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    24,
+    -19,
+    14,
+    -19
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "8s 6s 3c",
+      "4h 4c As Qh Js",
+      "5c 5d 5s 7d 7c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5h 9d Kh",
+      "Jd 2s 9s 8h 8d",
+      "Tc Jc 7h 3h Ad"
+     ],
+     "ranOutOfTime": true
+    }
+   ],
+   "points": [
+    12,
+    -12
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "9h Ah 9s",
+      "3d 5h Ks 3c 7h",
+      "6d Qs Qc Th 2c"
+     ],
+     "ranOutOfTime": true
+    },
+    {
+     "rows": [
+      "5d 4c 3s",
+      "Js Jc 6h 6c 9c",
+      "Kc Kh Kd Ad Ac"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "3h 2s 8c",
+      "8d Td Tc 7c As",
+      "7s Ts Qd Jd 4s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -12,
+    24,
+    -12
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "6s 3s 2d",
+      "4c 4d Ad Td 7h",
+      "Ah Kh Qh Th 9h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "4s Kd 2h",
+      "Qd 7d Jd Js Jc",
+      "8h 3c 3d Ks 6c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Jh 6d 4h",
+      "Tc Ts 8s 8d As",
+      "5c 5h 5s Qs Qc"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6h 5d 3h",
+      "2s 2c Ac Kc 8c",
+      "9s 9d 9c 7c 7s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -1,
+    -34,
+    21,
+    14
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "8s 6c 4c",
+      "3h 3d Qh Jc 9c",
+      "7d 7h 7c 5c 5h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Ad 6d Js",
+      "Ac 8c 5d 2h 4s",
+      "2s Qd 5s Ah Qc"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    12,
+    -12
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Qc 7h 6d",
+      "As Qs 8s 7s 5s",
+      "4c 4s 4h Ks Kc"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Qh Js 8c",
+      "Ah 5h 4d 3c 2s",
+      "9h 9c 9d Kh Kd"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9s 5c 2c",
+      "Jc Jd 3h 3d Qd",
+      "Ts Th Tc Td Ad"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    8,
+    -2,
+    -6
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "8h 7h 5h",
+      "6h 6d Kd Qs Td",
+      "2d 2c 2h 2s Ac"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9c 4h 3s",
+      "7d 7c Ah Jd Tc",
+      "Ks 8s 6s 5s 4s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5c 5d Qc",
+      "Kc Qd Jh Th 9d",
+      "3c 3h 3d Ad As"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9s 7s 6c",
+      "8c 8d 4d 4c Js",
+      "Kh Qh Jc Ts 9h"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    11,
+    -16,
+    27,
+    -22
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "9d 6h 2d",
+      "5c 5h 4s 4c Kc",
+      "Ks Qc Jh Td 9s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9h 8c 2c",
+      "Js Jd 3h 3s Th",
+      "As Ac Ad Qd Qh"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -10,
+    10
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7s 6s 3s",
+      "4c 4h As Kc 9c",
+      "Kh Th 9h 7h 6h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7d 5c 4d",
+      "2c 2d 2s Qc Td",
+      "8s 8c 8h Js Jc"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Jd Tc 8d",
+      "5h 5s 3c 3h Kd",
+      "Qs Qd Qh 6c 6d"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -13,
+    6,
+    7
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "6d 3h Ts",
+      "9s 4c As Kh 5s",
+      "Jd 6c 3d 8d 7h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9h 5d 3c",
+      "4d 4h Kd Jh Th",
+      "2h 2d 2s 7c 7d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5h 4s 2c",
+      "8s 8c 6h 6s 9d",
+      "Qc Qh Qd Js Jc"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Ks Td Ah",
+      "9c Ac 5c Tc Ad",
+      "7s Kc 8h Qs 3s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -24,
+    23,
+    25,
+    -24
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "6c 4h 3s",
+      "Ad Ks Qd 8d 7c",
+      "Jc Jh Jd 9d 9c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7s 4c 6s",
+      "Qc 7d 2s Qs Td",
+      "3h Kd Kc 5h 8c"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    5,
+    -5
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Ts 9d 2d",
+      "5d 5h 4h 4s Kh",
+      "8s 8d 8h 6s 6c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Th 9c 2s",
+      "Td 9s 8c 7s 6h",
+      "3s 3d 3c 3h Js"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "2h 2c Ks",
+      "Ac Jc Tc 7c 4c",
+      "Ah Qh Jh 9h 7h"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -17,
+    11,
+    6
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "2s 2h 8d",
+      "6h 6c 3d 3h Qc",
+      "Kh Ks Jc Jd As"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Kd Qh 6d",
+      "4s 4d 9d 7h 5h",
+      "8c Ad Ts 9h 5s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8h 4h 3s",
+      "Qs Qd Ah Td 9s",
+      "Ac Tc 9c 5c 2c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Kc Th 8s",
+      "6s 5d 4c 3c 2d",
+      "7d 7c 7s Jh Js"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -8,
+    -32,
+    1,
+    39
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Jc Ts 5s",
+      "Kc Kh 7h 7d Qs",
+      "2d 2s 2h Ad As"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9h 6h 4d",
+      "3c 3h Qd Jh Td",
+      "Ac 8c 7c 6c 5c"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    8,
+    -8
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Jh 3d 2d",
+      "6c 6s 4d 4s Qh",
+      "Tc Th 7h 7c Ad"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6h 5c 4h",
+      "Ac Qd Jd 9d 8h",
+      "As Qs Ts 9s 5s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7s 4c 2s",
+      "8c 8d Qc Td 9c",
+      "Kd Kc Ks Js Jc"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -8,
+    -5,
+    13
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "9c 8c 5c",
+      "3s 3h As Kd Qc",
+      "Kh Qh 6h 5h 4h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "3c 6s 2d",
+      "4d 9h 8h Kc 4c",
+      "6d Js Td 5s 4s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7h 9d 8d",
+      "2h Jh Ts Ks Tc",
+      "6c Jd Th 5d 9s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Jc 8s 3d",
+      "7s 7d 7c 2c 2s",
+      "Ah Ac Ad Qs Qd"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    0,
+    -34,
+    -34,
+    68
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Js 5h 2c",
+      "Ah 5d 4s 3c 2d",
+      "Qs Qc Qh Jh Jc"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9c 7c 2s",
+      "As Ac Kc Jd Ts",
+      "Th 9h 8h 6h 3h"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    12,
+    -12
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7h 6h 3s",
+      "2d 2c Kd Jh 9d",
+      "8s 8d 8h Ts Tc"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Kh 5s Ac",
+      "2h Ah 4c Qh Td",
+      "As 5c 4s 4h Qc"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8c 5h 4d",
+      "6c 6d 3c 3h Jd",
+      "Ks Kc 9h 9s Qs"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    17,
+    -18,
+    1
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Ac Qc 5c",
+      "Qd Jd 9d 8d 2d",
+      "Ah Kh Jh Th 4h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7s 4c 2h",
+      "3h 3c Kd Td 9h",
+      "6s 6c 6h Js Jc"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5h 3s 2s",
+      "Kc Ts 9c 8h 7h",
+      "Tc 9s 8c 7d 6d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Qh 7c 4d",
+      "Ad 5d 4s 3d 2c",
+      "As Ks Qs 8s 5s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    28,
+    0,
+    -38,
+    10
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7d 8h 2h",
+      "Tc 8c 6c As Ac",
+      "Ts Kh Kd 9s Qh"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Qd 8d Ah",
+      "Jc Ks 2d 6h Jd",
+      "3c Qs 6s Kc 5h"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    0,
+    0
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "5d 4d 2h",
+      "Ah Kh Qd 8d 7c",
+      "Jc Jd Jh 6c 6h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5c 3h 2d",
+      "Ac Ad 9c 8h 7d",
+      "9s 5s 4s 3s 2s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9h 8c 4c",
+      "7s 7h 6d 6s Kc",
+      "Ts Td Th Qc Qh"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    2,
+    -11,
+    9
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Jh 6d 5h",
+      "3c 3d 2h 2c Kd",
+      "9s 8s 7s 6c 5s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Qh Tc 3h",
+      "4s 4c 2s 2d Ks",
+      "7c 7h 6s 6h Ad"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5c 4h 3s",
+      "8d 8c Qd Td 9h",
+      "Ac Kh Qs Jd Ts"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7d 5d 4d",
+      "9d 9c Ah Js 8h",
+      "As Kc Qc Jc Th"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    3,
+    -3,
+    -2,
+    2
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Qc 6s 4s",
+      "Ac Tc Qs 7d Jc",
+      "4c 9h 8d 4h Ah"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9c 8c 5c",
+      "Qh Qd 2d 2h Ad",
+      "Ks Ts 7s 5s 3s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -5,
+    5
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Td 4c 2h",
+      "9d 9c 8d 8h Kh",
+      "Js Ts 7s 6s 4s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Jh 7h 4h",
+      "Ad Kd 7d 5d 3d",
+      "Ac Kc Qc 5c 2c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Tc 4d 2s",
+      "9s 9h 3h 3c Ah",
+      "6c 6d 6h Jc Jd"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -16,
+    21,
+    -5
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7h 3c 2s",
+      "Qc Qd Jd 9d 8s",
+      "8c 7c 6c 5c 4c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5s 4h 3h",
+      "2c 2d Tc 9h 8h",
+      "Kd Td 8d 7d 3d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7s 6h 3s",
+      "5h 5d Ac Qh Th",
+      "Jh Js Jc Kc Ks"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Qs Ts 2h",
+      "6s 6d 4s 4d Kh",
+      "Ah Ad As 9c 9s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    35,
+    -33,
+    -8,
+    6
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7d 5s 4d",
+      "Ah Qh 6h 4h 2h",
+      "As Qs Js 8s 7s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8d 5c 2s",
+      "Kd Kh 3h 3c Th",
+      "Ac Qc 9c 8c 6c"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    9,
+    -9
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "8d 8c Kc",
+      "Jh Jd 9h 9d As",
+      "6h 5c 4s 3c 2s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5h 4c 3d",
+      "Qd Qh Tc 9c 6s",
+      "Th 9s 8s 7h 6c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Ts 6d 7c",
+      "Td Kd Jc 5d Ks",
+      "Ah 4h Ad 2c 3s"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    15,
+    -3,
+    -12
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "Jd 6h 5d",
+      "Tc Ts 9c 9s As",
+      "Kd Kc Ks Qs Qh"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Jh Th 2h",
+      "7d 7h 4c 4s Qc",
+      "8s 8d 8h Ad Ac"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "7c 4h 2c",
+      "Ah Kh Td 9d 8c",
+      "5s 5h 5c Jc Js"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "9h 7s 4d",
+      "6d 6c 6s 2s 2d",
+      "3c 3d 3s 3h Qd"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -10,
+    -12,
+    -34,
+    56
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "6h 3c 2d",
+      "7c 7s 7h Jd 8s",
+      "4d 4s 4h 4c Jc"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6s 5h 3s",
+      "Ah Qs Jh Th 9s",
+      "Ac Kc 8c 6c 2c"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    9,
+    -9
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "8c 7h 2d",
+      "9s 9d 6s 6d Js",
+      "4h 4d 4c Ks Kc"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5c 3s 2h",
+      "8d 8s Jh 9c 6c",
+      "Ad Ah Ts Tc Kh"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Th Td 7c",
+      "3c 3d Qh 2c 5d",
+      "2s 6h Kd Qc Jc"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    24,
+    -6,
+    -18
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "4h 3d 2c",
+      "Kc Qh 9d 8s 6h",
+      "Ah Ad As 9c 9h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "4d 3h 2h",
+      "8h 8d Qd Td 7c",
+      "Js Ts 9s 7s 5s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5h 4s 2d",
+      "Ks Kh Th 7d 6s",
+      "Ac Qc 6c 4c 3c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Jd Tc 6d",
+      "Jc Kd Jh 7h 2s",
+      "8c Qs 3s 5c 5d"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    15,
+    2,
+    15,
+    -32
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "4h 3d Th",
+      "Qc Kc 7d 9h 4s",
+      "Ac As Kh Ad 9c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "8d 5h 2h",
+      "Ah Ks Jd Ts 9s",
+      "6c 6d 6s 2s 2d"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -7,
+    7
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7c 5h 2s",
+      "Th Qs Ac Ts 4d",
+      "4s Jh 3c 8c Kd"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "5c 4c 2d",
+      "Ks Kc Jc Jd 6d",
+      "9d 9c 9h 9s Kh"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Tc 8s 5d",
+      "6h 6s 3h 3d Qd",
+      "As Ah Ad 7s 7d"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -28,
+    21,
+    7
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "8s Qd 5c",
+      "9c Ah 7c Jh Js",
+      "Ac 7d 3h Td 5d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6s 4h 2s",
+      "As Ad 8h 8d Th",
+      "Jc Tc 4c 3c 2c"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "2h 2d 5h",
+      "6d 6c 4s 4d Kc",
+      "Ks Qs 9s 7s 5s"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "3d 3s 8c",
+      "Kd Qc Jd Ts 9d",
+      "Kh Qh 9h 7h 6h"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -34,
+    -1,
+    1,
+    34
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "7d 6c 3s",
+      "8h 8c 2d 2h 9s",
+      "Kc Kd Jc Jh 9d"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Jd 8d 5s",
+      "7s 7h 3h 3d Ah",
+      "4c 4h 4d 9h 9c"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -7,
+    7
+   ]
+  },
+  {
+   "players": [
+    {
+     "rows": [
+      "2s Jd Jc",
+      "Ts 8h 7s 8d Qc",
+      "6h 5h Qs Ks Ad"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "6c 4d 3c",
+      "As Qd Td 9c 7c",
+      "Ah Kh Qh Th 4h"
+     ],
+     "ranOutOfTime": false
+    },
+    {
+     "rows": [
+      "Kc 9s 5c",
+      "3d 3s 2h 2d Ac",
+      "Tc 9h 8s 7d 6d"
+     ],
+     "ranOutOfTime": false
+    }
+   ],
+   "points": [
+    -18,
+    11,
+    7
+   ]
+  }
+ ]
+}

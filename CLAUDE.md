@@ -1,0 +1,16 @@
+# Scoop
+
+Online closed Chinese poker (13 cards into rows of 3, 5 and 5) for 2 to 4 friends, plus an offline solo mode. Pixel art. Must work well on phone, tablet and computer.
+
+The design is approved. Read `design/HANDOFF.md` first, then the file in `design/docs/` for the part you are building. Paths inside those documents start from `design/`.
+
+`design/` is reference material. Put the game's own code outside it.
+
+## Always true
+- **No gameplay help.** While someone is arranging, never show hand names, bonuses, points, suggestions or foul warnings. Working it out is the fun. Everything is revealed at the showdown.
+- **The server decides.** It shuffles, deals, keeps the clock, checks hands and scores. A client only ever receives its own cards until the showdown.
+- **`design/rules/vectors.json` must pass** on the shared rules code, always.
+- **`design/feel/index.html` is the reference for how it moves and sounds.** Match it before changing it.
+- **Readable first.** Calm backgrounds, one suit symbol per card, no scanlines or decoration behind text.
+- Tone of the text: short, plain, dry. Not childish, not solemn.
+- Respect `prefers-reduced-motion` and the "Less motion" setting.

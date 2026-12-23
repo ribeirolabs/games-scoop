@@ -1,0 +1,42 @@
+# Online play
+
+What the design needs. The technology is a suggestion, so check current docs and agree with Igor before starting.
+
+## The server owns
+- The shuffle (use a cryptographic random source), the deal, and who is in which seat
+- The clock: send a deadline, not ticks. Clients draw the countdown
+- Checking hands: the 13 cards must be exactly the ones dealt, in rows of 3, 5 and 5
+- Scoring, with the shared rules code
+
+Before the showdown a client receives its own 13 cards and, for the others, only a count of placed cards, whether they are set, and whether they are connected. Never send other cards "hidden": anyone can read them.
+
+## A table's life
+```
+waiting → arranging → showdown → standings → arranging … → finished
+```
+- **waiting → arranging:** the host starts, at least 2 seated, all ready
+- **arranging → showdown:** everyone is set, or the deadline passes
+- A set hand can be edited until that moment, as long as someone else is still arranging
+- **standings → arranging:** everyone connected is ready, with a time limit so one person cannot stall the table
+
+Send the arrangement as it changes, lightly throttled. If someone disconnects with all 13 placed, there is a hand to use.
+
+## Joining
+- A 4-character code and a link. Leave out characters that look alike (0/O, 1/I)
+- No account: a name and a face. Keep a private token on the device so the same person gets the same seat back
+- Limit code guesses, and let tables expire
+
+## Losing signal
+| | |
+|---|---|
+| Dropped | Seat goes grey with a countdown. The round goes on |
+| Back in time | Same cards, same arrangement, clock where it really is |
+| Not back at the deadline, all 13 placed | The hand counts |
+| Not back at the deadline, cards missing | They sit the round out, 0 points against everyone |
+| Missed 2 rounds in a row, or left | The host chooses: play on, computer takes the seat, or end the match |
+| The host drops | The next seat becomes host, so nobody is stuck |
+
+The "sit out" rule is for people who lost signal. Someone who is connected and runs out of time fouls. The host rule and the "13 placed" rule are proposals that nobody has confirmed yet.
+
+## Suggested technology
+TypeScript throughout, React for menus, canvas for the table, one shared rules package. For the table, one small stateful process each with WebSockets, such as a Cloudflare Durable Object per table, or a plain Node server with WebSockets if hosting that is easier. There is little to store: nothing needs a database at first. Solo records stay on the device.
