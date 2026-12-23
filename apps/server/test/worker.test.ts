@@ -28,9 +28,11 @@ class Raw {
 
 test('makes a table, and shows who is there before you sit down', async () => {
   const code = await makeTable(server.url, { seats: 3 });
+  const settings = { ...DEFAULT_SETTINGS, seats: 3 };
+  expect(await (await api(`/${code}`)).json()).toEqual({ seats: [], open: 3, phase: 'waiting', host: null, settings });
   expect(code).toMatch(/^[A-HJ-NP-Z2-9]{4}$/);
   await new Raw(code).hello();
-  expect(await (await api(`/${code.toLowerCase()}`)).json()).toEqual({ seats: [{ name: 'Bia', face: 'bia' }], open: 2, phase: 'waiting' });
+  expect(await (await api(`/${code.toLowerCase()}`)).json()).toEqual({ seats: [{ name: 'Bia', face: 'bia' }], open: 2, phase: 'waiting', host: { name: 'Bia', face: 'bia' }, settings });
 });
 
 test('wrong requests', async () => {
