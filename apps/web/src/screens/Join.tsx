@@ -1,0 +1,105 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import type { TablePeek } from '@scoop/protocol';
+import { text } from '../text/index.ts';
+import { BackLink, Button, FaceImg, usePhone } from '../ui/index.ts';
+import { ErrorPage, Notice, problemOf, SoloOnly, type Problem } from './Notices.tsx';
+import { hasSeatAt, rememberTable, type Player } from './player.ts';
+import { useNet } from './net.ts';
+import { cleanCode, go, isCode, tablePath } from './router.ts';
+import { useWho } from './Who.tsx';
+
+/** Code first. A phone asks for the name on the next screen, bigger ones on the same. */
+export function Join() {
+  const t = text.menus.join, net = useNet(), phone = usePhone(), who = useWho();
+  const [code, setCode] = useState('');
+  const [why, setWhy] = useState<Problem | 'short' | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (!net.online) return <SoloOnly />;
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!isCode(code)) return setWhy('short');
+    if (!phone && !who.submit()) return;
+    if (hasSeatAt(code)) return go(tablePath(code));
+    setBusy(true);
+    try {
+      // Only whether it exists. Someone with a seat gets in even when it is full or playing, so the table itself decides.
+      if (await net.peekTable(code)) {
+        if (!phone) rememberTable(code);
+        return go(tablePath(code));
+      }
+      setWhy('no-table');
+    } catch (error) {
+      setWhy(problemOf(error));
+    }
+    setBusy(false);
+  };
+  const problem = why === 'short' ? { title: t.shortCode } : why && text.signal.errors[why];
+  return (
+    <main className="sheet join">
+      <form className="split" onSubmit={submit} noValidate>
+        <section className="split-felt code">
+          <BackLink />
+          <div>
+            <h1 className="title">{t.title}</h1>
+            <label htmlFor="code">{t.code}</label>
+            <input id="code" className="input code-input" value={code} placeholder="K7Q2" autoComplete="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="go"
+              aria-describedby="code-say" aria-invalid={!!problem || undefined} onChange={(e) => { setCode(cleanCode(e.target.value)); setWhy(null); }} />
+            <div id="code-say" className="code-say">{problem ? <Notice {...problem} /> : phone ? t.whereShort : t.where}</div>
+          </div>
+        </section>
+        <section className="split-rest">
+          {!phone && who.fields}
+          <Button type="submit" look="gold" height={60} disabled={busy}>{busy ? t.finding : phone ? t.find : t.sit}</Button>
+        </section>
+      </form>
+    </main>
+  );
+}
+
+/** From an invite link, or the second step on a phone. */
+export function Invite({ code, onSit }: { code: string; onSit(me: Player): void }) {
+  const t = text.menus.join, net = useNet(), who = useWho();
+  const [peek, setPeek] = useState<TablePeek | null>(null);
+  const [why, setWhy] = useState<Problem | null>(null);
+  const [tries, setTries] = useState(0);
+  useEffect(() => {
+    let gone = false;
+    setWhy(null);
+    if (!isCode(code)) return setWhy('no-table');
+    net.peekTable(code).then(
+      (found) => { if (!gone) { setPeek(found); if (!found) setWhy('no-table'); } },
+      (error: unknown) => { if (!gone) setWhy(problemOf(error)); },
+    );
+    return () => { gone = true; };
+  }, [code, net, tries]);
+  if (why) return <ErrorPage why={why} onAgain={() => setTries(tries + 1)} />;
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const me = who.submit();
+    if (me) onSit(me);
+  };
+  const host = peek?.host;
+  return (
+    <main className="sheet join">
+      <form className="split invite" onSubmit={submit} noValidate>
+        <section className="split-felt">
+          <BackLink />
+          <div className="invite-by">
+            {host && <span className="rim gold"><FaceImg face={host.face} size={3} /></span>}
+            <h1 className="title">{host ? t.invited(host.name) : t.invitedByNobody}</h1>
+            <p>{peek ? t.tableRounds(code, peek.settings.rounds) : t.table(code)}</p>
+          </div>
+        </section>
+        <section className="split-rest">
+          {who.fields}
+          <div className="foot">
+            <Button type="submit" look="gold" height={60} disabled={!peek}>{peek ? t.sit : t.finding}</Button>
+            <p className="quiet centre">{t.noAccount}</p>
+          </div>
+        </section>
+      </form>
+    </main>
+  );
+}

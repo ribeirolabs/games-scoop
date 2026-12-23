@@ -1,6 +1,42 @@
+import { useEffect, useRef } from 'react';
+import { useSettings } from './settings.ts';
 import { text } from './text/index.ts';
+import { Alone } from './screens/Alone.tsx';
+import { Solo, TableRoute } from './screens/Game.tsx';
+import { Home } from './screens/Home.tsx';
+import { HowTo } from './screens/HowTo.tsx';
+import { Join } from './screens/Join.tsx';
+import { NewTable } from './screens/NewTable.tsx';
+import { PointsPage } from './screens/Points.tsx';
+import { parseRoute, useHash, type Route } from './screens/router.ts';
+import { SettingsPage } from './screens/SettingsPage.tsx';
+import './screens/screens.css';
 
-/** Owned by the menus session. */
+function screenOf(route: Route) {
+  switch (route.name) {
+    case 'home': return <Home />;
+    case 'new': return <NewTable />;
+    case 'join': return <Join />;
+    case 'table': return <TableRoute key={route.code} code={route.code} />;
+    case 'alone': return route.mode ? <Solo key={route.mode} mode={route.mode} /> : <Alone />;
+    case 'how': return <HowTo />;
+    case 'points': return <PointsPage />;
+    case 'settings': return <SettingsPage />;
+  }
+}
+const titles: Partial<Record<Route['name'], string>> = {
+  new: text.menus.table.fresh, join: text.menus.join.title, alone: text.menus.alone.title, how: text.menus.how.title, points: text.menus.points.title, settings: text.menus.settings.title,
+};
+
 export function App() {
-  return <h1 style={{ font: "96px 'Jacquard 24'", textAlign: 'center', paddingTop: '20vh' }}>{text.title}</h1>;
+  const hash = useHash(), route = parseRoute(hash), { lessMotion } = useSettings();
+  const root = useRef<HTMLDivElement>(null), first = useRef(true);
+  useEffect(() => {
+    const name = route.name === 'table' ? text.menus.join.table(route.code) : titles[route.name];
+    document.title = name ? `${name}, ${text.title}` : text.title;
+    // A new screen starts from its top, for the keyboard too. Not on the first load.
+    if (!first.current) root.current?.focus();
+    first.current = false;
+  }, [hash]);
+  return <div ref={root} className={`app${lessMotion ? ' less-motion' : ''}`} tabIndex={-1}>{screenOf(route)}</div>;
 }

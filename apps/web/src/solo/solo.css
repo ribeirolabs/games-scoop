@@ -34,7 +34,7 @@
 /* ---------- after a hand */
 .result .page { max-width: 640px; grid-template: "title title" "boards boards" "numbers numbers" "run run" "best next" / 1fr 1fr; --row: min(17.5vw, 124px, (100dvh - 460px) / 3); }
 .result.two .page { max-width: 500px; grid-template: "title title" "boards boards" "run run" "best next" / 1fr 1fr; --row: min(17.5vw, 104px, (100dvh - 330px) / 6); }
-.result header .home { position: absolute; right: 0; top: 0; }
+.result header .home { position: absolute; right: 0; top: -4px; }
 .result .boards { grid-area: boards; display: grid; gap: 20px; padding: 8px; }
 .board { position: relative; padding: 10px 6px 10px 12px; }
 .board .row { display: flex; align-items: center; height: var(--row); }
