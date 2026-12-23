@@ -1,0 +1,184 @@
+import { fileURLToPath } from 'node:url';
+import { devices, expect, test } from '@playwright/test';
+import { createTestHarness } from 'wrangler';
+import { en } from '../web/src/text/en.ts';
+import { Player } from './player.ts';
+import { wire, type Wire } from './wire.ts';
+
+const signal = en.signal, menus = en.menus;
+const phone = { ...devices['iPhone 13'], defaultBrowserType: undefined };
+
+/** The built site and the real worker, on a free port. "*" because every player comes from an address of their own. */
+const server = createTestHarness({ workers: [{ configPath: fileURLToPath(new URL('../server/wrangler.jsonc', import.meta.url)), vars: { ALLOWED_ORIGINS: '*' } }] });
+let wires: Wire[] = [], players: Player[] = [];
+
+test.beforeAll(async () => {
+  const { url } = await server.listen();
+  wires = await Promise.all(Array.from({ length: 4 }, () => wire(Number(url.port))));
+});
+test.afterAll(async () => {
+  for (const w of wires) w.close();
+  await server.close();
+});
+test.afterEach(async ({}, info) => {
+  if (info.status === info.expectedStatus) return;
+  for (const p of players) {
+    console.log(p.name, JSON.stringify(p.view), p.problems);
+    await p.page.screenshot({ path: info.outputPath(`${p.name}.png`) }).catch(() => {});
+  }
+});
+
+test('four players finish a match, through lost signal, a missed clock and a reload', async ({ browser }) => {
+  players = await Promise.all([
+    Player.open(browser, 'Igor', wires[0]!, phone),
+    Player.open(browser, 'Marina', wires[1]!, { viewport: { width: 820, height: 1180 }, hasTouch: true }),
+    Player.open(browser, 'Bia', wires[2]!, { viewport: { width: 1280, height: 800 } }),
+    Player.open(browser, 'Teo', wires[3]!, { ...phone, viewport: { width: 360, height: 640 } }),
+  ]);
+  const [igor, marina, bia, teo] = players as [Player, Player, Player, Player];
+  const everyone = <T,>(what: (p: Player, i: number) => Promise<T>, who = players) => Promise.all(who.map(what));
+  /** Igor and Bia play well, the others put cards wherever they fit. */
+  const playHand = (round: number) => async (p: Player) => {
+    await p.canArrange(round);
+    if (p === igor || p === bia) await p.placeWell();
+    else await p.place(13);
+    await p.setHand();
+  };
+
+  await test.step('sit down: a new table, a code, and two invite links', async () => {
+    await igor.page.goto(`${igor.wire.url}#/new`);
+    await igor.nameYourself();
+    await igor.button(menus.who.next).click();
+    for (const [group, option] of [[menus.table.rounds, '5'], [menus.table.clock, '1:00']] as const)
+      await igor.page.getByRole('group', { name: group }).getByRole('radio', { name: option, exact: true }).check();
+    await igor.button(menus.table.create).click();
+    const code = await igor.page.locator('.code-big').innerText();
+    expect(igor.view.settings).toEqual({ rounds: 5, clock: 60, seats: 4, bonuses: true });
+
+    await marina.page.goto(`${marina.wire.url}#/t/${code}`);
+    await expect(marina.page.getByRole('heading', { name: menus.join.invited('Igor') })).toBeVisible();
+    await marina.nameYourself();
+    await marina.button(menus.join.sit).click();
+    await igor.sees('Marina', (v) => v.seats.length === 2);
+
+    await bia.page.goto(`${bia.wire.url}#/join`);
+    await bia.page.getByLabel(menus.join.code).fill(code.toLowerCase());
+    await bia.nameYourself();
+    await bia.button(menus.join.sit).click();
+    await igor.sees('Bia', (v) => v.seats.length === 3);
+
+    await teo.page.goto(`${teo.wire.url}#/t/${code}`);
+    await teo.nameYourself();
+    await teo.button(menus.join.sit).click();
+    await everyone((p) => p.sees('four seats', (v) => v.seats.length === 4));
+
+    await everyone((p) => p.button(menus.lobby.imReady).click(), [marina, bia, teo]);
+    await igor.button(menus.lobby.start).click();
+  });
+
+  await test.step('round 1: Marina is cut off for a few seconds and finds her cards as they were', async () => {
+    await marina.canArrange(1);
+    await marina.place(5);
+    await igor.sees('five cards placed', () => igor.seat('Marina').placed === 5);
+    const { dealt } = marina.view.hand!, before = await marina.onBoard();
+    expect(before.filter(Boolean)).toHaveLength(5);
+
+    marina.wire.cut();
+    await expect(marina.page.getByRole('alertdialog', { name: signal.you })).toBeVisible();
+    await igor.sees('Marina without signal', () => !igor.seat('Marina').connected);
+    expect(igor.seat('Marina')).toMatchObject({ away: false, heldUntil: expect.any(Number) });
+    await marina.page.waitForTimeout(3_000);
+    marina.wire.mend();
+    await igor.sees('Marina back', () => igor.seat('Marina').connected);
+    await expect(marina.page.getByRole('alertdialog')).toHaveCount(0);
+    expect(marina.view.hand).toEqual({ dealt, spots: before });
+    expect(await marina.onBoard()).toEqual(before);
+
+    await marina.place(8);
+    await marina.setHand();
+    await everyone(playHand(1), [igor, bia, teo]);
+    await everyone((p) => p.next(1));
+  });
+
+  await test.step('round 2: Teo is gone for over a minute', async () => {
+    await teo.canArrange(2);
+    await teo.place(3);
+    teo.wire.cut();
+    const cutAt = Date.now();
+    await everyone(playHand(2), [igor, marina, bia]);
+    // Everything is read before anyone presses on, because the last press deals the next round.
+    await igor.sees('the showdown', (v) => v.phase === 'showdown', 75_000);
+    const { seats, result } = igor.view.showdown!;
+    expect(result.players[seats.indexOf(igor.seat('Teo').seat)]).toMatchObject({ status: 'sat-out', points: 0 });
+    await igor.sees('Teo away', () => igor.seat('Teo').away, 75_000);
+    expect(Date.now() - cutAt).toBeGreaterThan(58_000);
+    await everyone((p) => p.next(2), [igor, marina, bia]);
+  });
+
+  await test.step('round 3: dealt without Teo, who comes back; Marina runs out of time', async () => {
+    await everyone((p) => p.canArrange(3), [igor, marina, bia]);
+    const { total } = igor.seat('Teo');
+    teo.wire.mend();
+    await teo.button(signal.imBack).click();
+    await igor.sees('Teo returning', () => igor.seat('Teo').returning);
+    expect(teo.view.hand).toBeNull();
+
+    // Cut again before the deal. Having said it once is enough.
+    teo.wire.cut();
+    await igor.sees('Teo without signal', () => !igor.seat('Teo').connected && !igor.seat('Teo').returning);
+    teo.wire.mend();
+    await igor.sees('Teo returning by himself', () => igor.seat('Teo').returning);
+
+    await marina.place(12);
+    await everyone(playHand(3), [igor, bia]);
+    await igor.sees('the clock run out', (v) => v.phase === 'showdown', 75_000);
+    const { seats, result } = igor.view.showdown!;
+    expect(seats).toEqual([igor, marina, bia].map((p) => p.seat().seat));
+    expect(result.players.map((p) => p.status)).toEqual(['played', 'out-of-time', 'played']);
+    expect(igor.seat('Teo').total).toBe(total);
+    await everyone((p) => p.next(3), [igor, marina, bia]);
+  });
+
+  await test.step('round 4: Teo is dealt in again, and the host reloads the page', async () => {
+    await everyone((p) => p.canArrange(4));
+    expect(igor.seat('Teo')).toMatchObject({ away: false, returning: false });
+    await igor.place(4);
+    await marina.sees('four cards placed', () => marina.seat('Igor').placed === 4);
+    const { dealt } = igor.view.hand!, before = await igor.onBoard();
+    await igor.page.reload();
+    await marina.sees('the host gone', () => !marina.seat('Igor').connected || marina.view.host === igor.view.you);
+    await igor.canArrange(4);
+    await everyone((p) => p.sees('Igor as host again', (v) => v.host === igor.view.you && p.seat('Igor').connected));
+    expect(igor.view.hand).toEqual({ dealt, spots: before });
+    expect(await igor.onBoard()).toEqual(before);
+
+    await igor.place(9);
+    await igor.setHand();
+    await everyone(playHand(4), [marina, bia, teo]);
+    await everyone((p) => p.next(4));
+  });
+
+  await test.step('round 5, then the podium with the same numbers for everyone', async () => {
+    await everyone(playHand(5));
+    await everyone((p) => p.next(5));
+    await everyone((p) => p.sees('the end', (v) => v.phase === 'finished'));
+    const totals = Object.fromEntries(igor.view.seats.map((s) => [s.name, s.total]));
+    expect(Object.values(totals).reduce((a, b) => a + b)).toBe(0);
+    expect(Object.values(totals).some((n) => n !== 0)).toBe(true);
+    await igor.watchUntil(en.standings.playAgain);
+    for (const p of players) expect(await p.finalTotals(), p.name).toEqual(totals);
+  });
+
+  await test.step('play again: everyone back in the waiting room at zero', async () => {
+    await igor.button(en.standings.playAgain).click();
+    await everyone((p) => expect(p.page.getByRole('heading', { name: menus.lobby.title })).toBeAttached());
+    for (const p of players) expect(p.view.seats.map((s) => [s.name, s.total])).toEqual([['Igor', 0], ['Marina', 0], ['Bia', 0], ['Teo', 0]]);
+    await expect(igor.page.locator('.code-big')).toHaveText(igor.view.code);
+  });
+
+  for (const p of players) {
+    expect(p.problems, p.name).toEqual([]);
+    // The reading over the shoulder really happened.
+    expect([...p.checked], p.name).toEqual([1, 2, 3, 4, 5]);
+  }
+});

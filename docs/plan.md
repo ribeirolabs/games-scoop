@@ -10,6 +10,7 @@ The design and its build plan are in `design/`. This page says who builds what, 
 | `packages/engine` | One table's life as a pure state machine: no sockets, no timers, no host-specific code |
 | `apps/server` | Puts the engine on the internet |
 | `apps/web` | The game. `src/kit` is the shared canvas kit from the feel test |
+| `apps/e2e` | A whole match in four browsers. `npm run e2e`, about 4 minutes. It leaves a build with online play in `apps/web/dist` |
 
 `apps/web/src/contracts.ts` holds the props each part must accept.
 

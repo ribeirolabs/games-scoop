@@ -15,7 +15,8 @@
     "build": "npm run build -w @scoop/web",
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "check": "npm run typecheck && npm test && npm run build"
+    "check": "npm run typecheck && npm test && npm run build",
+    "e2e": "npm run e2e -w @scoop/e2e"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
