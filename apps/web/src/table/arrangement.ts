@@ -70,6 +70,15 @@ export function nextFree(a: Arrangement, board: number, also: readonly number[] 
   return null;
 }
 
+/**
+ * Every card left in the hand goes to a free spot, as if you tapped the hand from left to right. Nothing on a board moves.
+ * It never looks at what the cards are: choosing good spots would be help.
+ */
+export function fillRest(a: Arrangement, board: number): Arrangement {
+  for (let to = nextFree(a, board, [0, 1]); to && a.hand.length; to = nextFree(a, to.board, [0, 1])) a = place(a, a.hand[0]!, to);
+  return a;
+}
+
 const order: Record<Sort, (a: Card, b: Card) => number> = {
   rank: (a, b) => valueOf(b) - valueOf(a) || SUITS.indexOf(suitOf(a)) - SUITS.indexOf(suitOf(b)),
   suit: (a, b) => SUITS.indexOf(suitOf(a)) - SUITS.indexOf(suitOf(b)) || valueOf(b) - valueOf(a),

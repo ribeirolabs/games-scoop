@@ -30,7 +30,7 @@ The feel test is a prototype of motion, so it cuts corners. The real game must n
 
 1. Opponents never foul in the test.
 2. If you foul in the test, opponents' bonuses do not count against you. In the real rules they do.
-3. The test has a "Fill it in" button and "More moments" previews. Neither belongs in the game.
+3. The test has a "Fill it in" button and "More moments" previews. Neither belongs in the game. The game fills the rest its own way, with a double tap: see "Behaviour worth knowing" in `docs/2-screens.md`.
 4. The test deals some picked hands, so big moments show up early.
 5. Everything runs in the browser, with no server.
 6. The test shows your score against others only. A real round also scores every other pair.

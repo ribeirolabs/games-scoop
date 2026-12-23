@@ -45,7 +45,9 @@ Where a still picture and the feel test disagree, the feel test wins: it is newe
 ## Behaviour worth knowing
 - **Moving cards:** drag to a spot, or tap to send it to the next free one. Dropping on a taken spot swaps the two. Dropping anywhere off the rows returns the card to the hand. The hand opens a gap where the card would land, so it can be reordered.
 - **Set hand** works only when all 13 spots hold a card. Check the 13 distinct spots, not whether the hand looks empty. That was a real bug.
-- **Sort by rank** and **Sort by suit** only reorder the hand. They are not help.
+- **Double tap the hand** to fill the rest: every card left goes to the free spots, left to right, bottom row first. It moves nothing already placed, never looks at the cards and does not set the hand, so it is not help. No question asked. With two hands it fills both, the one in use first.
+- **Double tap the table** to reset: all cards go back to the hand, after a yes. With two hands, both. Neither has a button on screen; a short hint says how when the table or the hand is empty. The pictures still show the older row of buttons.
+- **Sort by rank / Sort by suit** is one button that switches. It only reorders the hand. It is not help.
 - **Other players while arranging:** show how many cards they have placed, never which.
 - **Waiting room:** the start button stays off until everyone seated is ready. 2 players are enough.
 - **Two hands:** hand names and points on the boards stay hidden until both hands are set.

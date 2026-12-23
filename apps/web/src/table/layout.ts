@@ -153,3 +153,10 @@ export function handXY(l: Layout, i: number, count: number): [x: number, y: numb
   return [h.x + u * pitch, h.y + (row + Math.max(0, h.middle - rows) / 2) * h.rowPitch + u * u * h.arc, u * h.turn];
 }
 export const inside = (r: Rect, x: number, y: number): boolean => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+
+/** What two quick taps here are about. The hand has the tray, or on a phone everything under the bottom row. */
+export function zoneAt(l: Layout, x: number, y: number): 'hand' | 'table' | null {
+  if (l.tray) { if (inside(l.tray, x, y)) return 'hand'; }
+  else if (inside(l.tables[0]!, x, y) && y > l.boardY + (PITCH_Y * 2 + CH / 2) * l.boardScale + 6) return 'hand';
+  return l.tables.some((t) => inside(t, x, y)) ? 'table' : null;
+}

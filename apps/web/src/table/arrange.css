@@ -8,13 +8,16 @@
 .tb-button { flex: 1; height: 100%; padding: 0 .5em; background: var(--panel-shade); box-shadow: 0 -4px 0 var(--panel-shade), 0 4px 0 var(--panel-low); white-space: nowrap; }
 .tb-button:active:enabled { transform: translateY(4px); box-shadow: 0 -4px 0 var(--panel-shade); }
 .tb-button:disabled { color: #a798b4; cursor: default; }
-.tb-button[aria-pressed=true] { background: #6b4a86; box-shadow: 0 -4px 0 #6b4a86, 0 4px 0 var(--panel-low); }
-.tb-plain { background: none; box-shadow: 0 4px 0 #4b3668; }
-.tb-plain:active:enabled { box-shadow: none; }
-.tb-set, .tb-edit { flex: 2.3; font-size: 1.2em; }
+.tb-set, .tb-edit { flex: 1.9; font-size: 1.2em; }
 .tb-set:enabled { background: var(--gold); color: var(--ink); box-shadow: 0 -4px 0 var(--gold), 0 4px 0 var(--gold-shade); }
 .tb-set:active:enabled { box-shadow: 0 -4px 0 var(--gold); }
 .tb-edit { background: #4c3b5e; box-shadow: 0 -4px 0 #4c3b5e, 0 4px 0 var(--panel-low); }
+.tb-ask { display: grid; place-items: center; z-index: 2; }
+.tb-ask > div { pointer-events: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; padding: 18px 18px 22px; background: var(--night); box-shadow: 0 0 0 4px var(--panel-edge), 0 8px 0 4px #0a060f; }
+.tb-ask h2 { grid-column: 1 / -1; text-align: center; font-size: 1.4em; }
+.tb-ask .tb-button { height: 48px; min-width: 104px; }
+.tb-ask .tb-yes { display: flex; align-items: center; justify-content: center; gap: .5em; background: #8c2b36; box-shadow: 0 -4px 0 #8c2b36, 0 4px 0 #571722; }
+.tb-ask .tb-yes:active:enabled { box-shadow: 0 -4px 0 #8c2b36; }
 .tb-guide, .tb-guide:active:enabled { box-shadow: none; }
 
 .tb-bar { display: flex; gap: 8px; }
