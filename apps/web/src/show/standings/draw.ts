@@ -1,0 +1,22 @@
+import type { Stage } from '../../kit/index.ts';
+
+const font = (size: number, big = false) => `${size}px ${big ? "'Jacquard 24'" : "'Jersey 10'"}, monospace`;
+
+export function widthOf(stage: Stage, t: string, size: number, big = false): number {
+  stage.g.font = font(size, big);
+  return stage.g.measureText(t).width;
+}
+/** The size at which `t` fits, for long names and large totals. */
+export function fit(stage: Stage, t: string, max: number, size: number, big = false): number {
+  const w = widthOf(stage, t, size, big);
+  return w > max ? Math.max(10, Math.floor((size * max) / w)) : size;
+}
+/** Draws around (x, y) as if it were the origin, scaled by `z`. */
+export function at(stage: Stage, x: number, y: number, z: number, draw: () => void): void {
+  const g = stage.g;
+  g.save();
+  g.translate(x, y);
+  g.scale(z, z);
+  draw();
+  g.restore();
+}

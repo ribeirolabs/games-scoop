@@ -1,0 +1,77 @@
+/* --u is one stage unit, so words here are the same size as words on the canvas. */
+.st { position: absolute; inset: 0; overflow: hidden; background: var(--night); container-type: size; }
+.st > * { --u: min(100cqw / 390, 100cqh / 660, 1.7px); position: absolute; left: 0; right: 0; }
+.st-main { top: 0; bottom: calc(var(--u) * 104); }
+.st-end .st-main { bottom: calc(var(--u) * 116); }
+.st-aloud { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.st-good { color: var(--gold-lit); }
+.st-bad { color: var(--coral); }
+.st-none { color: var(--quiet); }
+
+.st-details { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; gap: calc(var(--u) * 10); width: min(100%, var(--u) * 440); margin: auto; padding: calc(var(--u) * 18) calc(var(--u) * 16) calc(var(--u) * 6); }
+.st-head { text-align: center; }
+.st-round { display: none; color: var(--quiet); font-size: calc(var(--u) * 22); }
+.st-title { font-size: calc(var(--u) * 48); line-height: .85; text-transform: uppercase; text-shadow: 0 calc(var(--u) * 4) 0 #5a2338; }
+.st-points { font-size: calc(var(--u) * 96); line-height: .8; padding-bottom: calc(var(--u) * 6); text-shadow: 0 calc(var(--u) * 6) 0 var(--gold-shade); animation: st-land .32s cubic-bezier(.2, 1.7, .4, 1) both; }
+.st-points.st-bad { text-shadow: 0 calc(var(--u) * 6) 0 #7a2f2c; }
+.st-points.st-none { text-shadow: 0 calc(var(--u) * 6) 0 var(--panel-edge); }
+
+.st-pairs { list-style: none; margin: 0; padding: 0 calc(var(--u) * 4); display: grid; align-content: start; gap: calc(var(--u) * 14); }
+.st-panel { --e: calc(var(--u) * 4); display: flex; align-items: center; gap: calc(var(--u) * 12); height: calc(var(--u) * 60); padding: 0 calc(var(--u) * 12); background: var(--panel); box-shadow: 0 calc(-1 * var(--e)) 0 var(--panel-edge), 0 var(--e) 0 var(--panel-shade), var(--e) 0 0 var(--panel-edge), calc(-1 * var(--e)) 0 0 var(--panel-edge); animation: st-in .3s cubic-bezier(.2, 1.4, .4, 1) both; }
+.st-panel img { height: calc(var(--u) * 52); aspect-ratio: 24 / 28; }
+.st-panel > div { flex: 1; }
+.st-name { font-size: calc(var(--u) * 24); line-height: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-line { font-size: calc(var(--u) * 20); line-height: 1; color: var(--quiet); }
+.st-sum { font-size: calc(var(--u) * 42); line-height: 1; text-shadow: 0 calc(var(--u) * 3) 0 #0c0812; }
+
+.st-table { flex: 0 1 calc(var(--u) * 206); min-height: calc(var(--u) * 150); display: flex; flex-direction: column; }
+.st-after { display: flex; justify-content: space-between; padding: 0 calc(var(--u) * 10) calc(var(--u) * 4); color: var(--quiet); font-size: calc(var(--u) * 20); }
+.st-slot { flex: 1; }
+
+.st-foot { bottom: 0; height: calc(var(--u) * 104); width: min(100%, var(--u) * 440); margin: auto; padding: 0 calc(var(--u) * 20) calc(var(--u) * 18); display: flex; flex-direction: column; justify-content: flex-end; gap: calc(var(--u) * 12); font-size: calc(var(--u) * 22); }
+.st-end .st-foot { height: calc(var(--u) * 116); }
+.st-hold { margin: auto; color: var(--quiet); }
+.st-wait { display: flex; justify-content: space-between; gap: 1em; color: var(--quiet); }
+.st-end .st-wait { justify-content: center; }
+.st-buttons { display: flex; gap: calc(var(--u) * 16); }
+.st-button { --e: 4px; flex: 1; height: max(44px, var(--u) * 48); font-size: calc(var(--u) * 26); background: var(--panel-shade); box-shadow: 0 calc(-1 * var(--e)) 0 var(--panel-shade), 0 var(--e) 0 var(--panel-low); }
+.st-foot > .st-button { flex: none; }
+.st-button:active { transform: translateY(4px); box-shadow: 0 -4px 0 var(--panel-shade); }
+.st-go { flex: 2; color: var(--ink); background: var(--gold); box-shadow: 0 calc(-1 * var(--e)) 0 var(--gold), 0 var(--e) 0 var(--gold-shade); }
+.st-go:active { box-shadow: 0 -4px 0 var(--gold); }
+.st-button:disabled { color: var(--quiet); background: var(--panel); box-shadow: 0 -4px 0 var(--panel), 0 4px 0 var(--panel-low); transform: none; cursor: default; }
+
+/* A tall phone has room for the numbers in the picture. */
+@container (max-aspect-ratio: 1/1.9) {
+  .st-details { padding-top: calc(var(--u) * 40); }
+  .st-title { font-size: calc(var(--u) * 60); }
+  .st-points { font-size: calc(var(--u) * 124); }
+  .st-panel { height: calc(var(--u) * 72); }
+  .st-panel img { height: calc(var(--u) * 56); }
+}
+/* Side by side: your round on the left, the match on the right. */
+@container (min-aspect-ratio: 1/1) {
+  .st > * { --u: min(100cqw / 800, 100cqh / 640, 1.7px); }
+  .st-main, .st-end .st-main { bottom: calc(var(--u) * 88); }
+  .st-details { display: grid; grid-template: auto 1fr / 1fr 1fr; gap: calc(var(--u) * 28) calc(var(--u) * 40); width: min(100%, max(880px, var(--u) * 1000)); padding: calc(var(--u) * 36) calc(var(--u) * 36) 0; }
+  .st-head { text-align: left; }
+  .st-round { display: block; margin-bottom: calc(var(--u) * 10); }
+  .st-title { font-size: calc(var(--u) * 72); }
+  .st-points { font-size: calc(var(--u) * 132); transform-origin: left; }
+  .st-panel { height: calc(var(--u) * 76); }
+  .st-panel img { height: calc(var(--u) * 60); }
+  .st-table { grid-area: 1 / 2 / 3 / 3; }
+  .st-after { display: none; }
+  .st-foot, .st-end .st-foot { height: calc(var(--u) * 88); width: min(100%, max(880px, var(--u) * 1000)); flex-direction: row; align-items: center; justify-content: space-between; padding: 0 calc(var(--u) * 36); }
+  .st-foot:not(:has(.st-buttons)) { padding-right: calc(50% + var(--u) * 20); }
+  .st-foot:has(.st-hold) { padding: 0; }
+  .st-foot > .st-button { min-width: calc(var(--u) * 190); }
+  .st-wait { flex-direction: column; gap: 0; white-space: nowrap; }
+  .st-buttons { margin-left: auto; }
+  .st-buttons .st-button { min-width: calc(var(--u) * 140); }
+  .st-buttons .st-go { min-width: calc(var(--u) * 230); }
+}
+@keyframes st-in { from { opacity: 0; transform: translateX(calc(var(--u) * -40)); } }
+@keyframes st-land { from { opacity: 0; transform: scale(1.8); } }
+@keyframes st-fade { from { opacity: 0; } }
+.st[data-less] :is(.st-panel, .st-points) { animation-name: st-fade; animation-timing-function: linear; }
