@@ -2,7 +2,7 @@
  * The seams between parts built separately. Agree with the main session before changing one.
  * Each part exports a React component that fills its parent and takes exactly these props.
  */
-import type { ClientMessage, ErrorCode, Face, SeatIndex, SeatView, Showdown, TableView } from '@scoop/protocol';
+import type { ClientMessage, ErrorCode, Face, MatchFacts, SeatIndex, SeatView, Showdown, TableView } from '@scoop/protocol';
 import type { Spots, TableSettings } from '@scoop/rules';
 import type { Card } from 'poker-hands';
 
@@ -58,6 +58,8 @@ export interface StandingsProps {
 export interface MatchEndProps {
   seats: SeatView[];
   you: SeatIndex;
+  /** null when there is nothing to tell. */
+  facts: MatchFacts | null;
   /** Host only. */
   onPlayAgain?(): void;
   onHome(): void;

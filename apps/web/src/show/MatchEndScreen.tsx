@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import type { MatchEndProps } from '../contracts.ts';
 import { S, StageView, wake } from '../kit/index.ts';
 import { signed, text } from '../text/index.ts';
+import { Facts, hasFacts } from './standings/Facts.tsx';
 import { podium } from './standings/order.ts';
 import { PodiumScene } from './standings/PodiumScene.ts';
 import './standings/standings.css';
@@ -9,7 +10,7 @@ import { useSeats } from './standings/useSeats.ts';
 import { nameOf, winnerTitle } from './standings/words.ts';
 
 /** The podium, then what to do next. */
-export function MatchEndScreen({ seats: live, you, onPlayAgain, onHome }: MatchEndProps) {
+export function MatchEndScreen({ seats: live, you, facts, onPlayAgain, onHome }: MatchEndProps) {
   const t = text.standings, id = useId();
   const seats = useSeats(live, 'match');
   const [done, setDone] = useState(false);
@@ -17,10 +18,11 @@ export function MatchEndScreen({ seats: live, you, onPlayAgain, onHome }: MatchE
   const [rows] = useState(() => podium(seats));
   const [scene] = useState(() => new PodiumScene(rows, you, () => setDone(true)));
   useEffect(() => scene.update(seats), [scene, live]);
+  const [told] = useState(() => (hasFacts(facts) ? facts : null));
   const tap = (then: () => void) => () => { wake(); S.drop(); then(); };
 
   return (
-    <section className="st st-end" aria-labelledby={id}>
+    <section className={`st st-end ${told ? 'st-told' : ''}`} aria-labelledby={id}>
       <div className="st-main">
         <h2 id={id} className="st-aloud">{winnerTitle(rows, you).join(' ')}</h2>
         <div aria-hidden="true"><StageView scene={scene} label={t.aloud.final} /></div>
@@ -32,6 +34,7 @@ export function MatchEndScreen({ seats: live, you, onPlayAgain, onHome }: MatchE
         <p className="st-aloud" role="status">{done ? winnerTitle(rows, you).join(' ') : ''}</p>
       </div>
       <footer className="st-foot">
+        {told && <Facts facts={told} rows={rows} you={you} shown={done} />}
         {!done ? <p className="st-hold">{t.hold}</p> : (
           <>
             {!onPlayAgain && <p className="st-wait"><span>{t.waitingForHost}</span></p>}

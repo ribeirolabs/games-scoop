@@ -1,9 +1,10 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { SeatView } from '@scoop/protocol';
 import type { StandingsProps } from '../contracts.ts';
 import { faceUrl, S, StageView, wake } from '../kit/index.ts';
 import { systemWantsLessMotion, useSettings } from '../settings.ts';
 import { signed, text } from '../text/index.ts';
+import { Hands } from './standings/Hands.tsx';
 import { againstYou, applyPass, passes, places, standings, type Standing } from './standings/order.ts';
 import './standings/standings.css';
 import { StandingsScene } from './standings/StandingsScene.ts';
@@ -16,6 +17,13 @@ export function StandingsScreen({ showdown, seats: live, you, round, rounds, dea
   const seats = useSeats(live, round), less = useSettings().lessMotion || systemWantsLessMotion;
   const [doneRound, setDoneRound] = useState<number | null>(null);
   const done = doneRound === round;
+  const [openRound, setOpenRound] = useState<number | null>(null), hands = done && openRound === round, handsId = useId();
+  useEffect(() => {
+    if (!hands) return;
+    const close = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpenRound(null); };
+    addEventListener('keydown', close);
+    return () => removeEventListener('keydown', close);
+  }, [hands]);
   const main = useRef<HTMLDivElement>(null), slot = useRef<HTMLDivElement>(null);
 
   // One scene for the whole round. The server sends the table again on every change, and that must not start it over.
@@ -46,7 +54,7 @@ export function StandingsScreen({ showdown, seats: live, you, round, rounds, dea
         <h2 id={id} className="st-aloud">{t.after(round, rounds)}</h2>
         <StandingsTable rows={final} places={place} seats={seats} you={you} caption={t.after(round, rounds)} />
         {done && (
-          <div className="st-details">
+          <div className="st-details" inert={hands}>
             <div className="st-head">
               <p className="st-round">{t.roundOf(round, rounds)}</p>
               <h3 className="st-title">{title}</h3>
@@ -73,16 +81,19 @@ export function StandingsScreen({ showdown, seats: live, you, round, rounds, dea
             </div>
           </div>
         )}
+        {hands && <Hands id={handsId} showdown={showdown} seats={seats} you={you} />}
         <p className="st-aloud" role="status">{done && mine ? t.aloud.summary(title, signed(points), place[final.indexOf(mine)]!, signed(mine.total)) : ''}</p>
       </div>
-      <Footer key={round} done={done} seats={seats} you={you} deadline={deadline} label={round < rounds ? t.next(round + 1) : t.toPodium} onNext={onNext} />
+      <Footer key={round} done={done} seats={seats} you={you} deadline={deadline} label={round < rounds ? t.next(round + 1) : t.toPodium} onNext={onNext}>
+        <button className="st-button st-see" aria-expanded={hands} aria-controls={hands ? handsId : undefined} onClick={() => { wake(); S.pick(); setOpenRound(hands ? null : round); }}>{hands ? t.closeHands : t.seeHands}</button>
+      </Footer>
     </section>
   );
 }
 
 const tone = (n: number): string => (n < 0 ? 'st-bad' : n > 0 ? 'st-good' : 'st-none');
 
-function Footer({ done, seats, you, deadline, label, onNext }: { done: boolean; seats: SeatView[]; you: number; deadline: number | null; label: string; onNext(): void }) {
+function Footer({ done, seats, you, deadline, label, onNext, children }: { done: boolean; seats: SeatView[]; you: number; deadline: number | null; label: string; onNext(): void; children: ReactNode }) {
   const t = text.standings;
   const me = seats.find((s) => s.seat === you), ready = !!me?.ready;
   // The server says when you are ready. Until it answers, show the tap; if it never does, give the button back.
@@ -99,14 +110,17 @@ function Footer({ done, seats, you, deadline, label, onNext }: { done: boolean; 
   if (!done) return <footer className="st-foot"><p className="st-hold">{t.hold}</p></footer>;
   // Coming back is the Menus part's button. Here there is nothing to press.
   const idle = isPaused(seats, deadline) ? t.paused : me?.away ? (me.returning ? t.youAreReturning : t.youAreAway) : null;
-  if (idle) return <footer className="st-foot"><p className="st-hold" role="status">{idle}</p></footer>;
+  if (idle) return <footer className="st-foot st-round-foot"><p className="st-wait" role="status">{idle}</p><div className="st-buttons">{children}</div></footer>;
   return (
-    <footer className="st-foot">
+    <footer className="st-foot st-round-foot">
       <p className="st-wait">
         <span>{who}</span>
         {left !== null && <span className={left <= 5 ? 'st-bad' : ''}><span className="st-aloud">{t.aloud.timeLeft} </span>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span>}
       </p>
-      <button className="st-button st-go" disabled={pressed} onClick={() => { wake(); S.drop(); setSent(true); onNext(); }}>{pressed ? t.youAreReady : label}</button>
+      <div className="st-buttons">
+        {children}
+        <button className="st-button st-go" disabled={pressed} onClick={() => { wake(); S.drop(); setSent(true); onNext(); }}>{pressed ? t.youAreReady : label}</button>
+      </div>
     </footer>
   );
 }
