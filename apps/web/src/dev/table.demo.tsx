@@ -50,7 +50,7 @@ export default function TableDemo() {
         <ArrangeScreen
           {...now} me={{ name: 'Igor', face: 'you', total: 14 }}
           heading={two ? 'Round 2 of 5' : n ? 'Round 4 of 10' : 'Hand 4 of 10'} {...(two ? { run: { done: [19], of: 5, total: 19, bestOne: 27, bestRun: null } } : n ? {} : { run: query.has('first') ? { done: [], of: 10, total: 0, bestOne: null, bestRun: null } : { done: [6, 14, 0], of: 10, total: 20, bestOne: 16, bestRun: 84 } })}
-          onArrange={() => {}} onSet={() => setTimeout(() => change((q) => ({ ...q, isSet: true })), 120)} onPointsGuide={() => {}}
+          onArrange={() => {}} onSet={() => setTimeout(() => change((q) => ({ ...q, isSet: true })), 120)} onMenu={() => {}}
           {...(two || !n ? {} : { onEdit: () => setTimeout(() => change((q) => ({ ...q, isSet: false })), 120) })}
         />
       </div>

@@ -151,17 +151,17 @@ describe('losing signal', () => {
   });
 
   test('the round waits while the seat is held, then goes on without them', () => {
-    const h = new Host().start(2);
+    const h = new Host().start(3);
     h.drop(1);
-    h.set(0);
+    h.set(0); h.set(2);
     expect(h.table.phase).toBe('arranging');
     h.pass(60_000);
     expect(h.table.phase).toBe('showdown');
-    expect(h.table.showdown!.result.players.map((p) => [p.status, p.points])).toEqual([['played', 0], ['sat-out', 0]]);
+    expect(h.table.showdown!.result.players[1]).toMatchObject({ status: 'sat-out', points: 0 });
   });
 
   test('all 13 placed counts, even when they are away', () => {
-    const h = new Host().start(2);
+    const h = new Host().start(3);
     h.say(1, { type: 'arrange', round: 1, spots: h.good(1) });
     h.drop(1);
     h.pass(CLOCK + GRACE_MS);
@@ -199,10 +199,10 @@ describe('losing signal', () => {
   });
 
   test('leaving with all 13 placed still counts', () => {
-    const h = new Host().start(2);
+    const h = new Host().start(3);
     h.say(1, { type: 'arrange', round: 1, spots: h.good(1) });
     h.say(1, { type: 'leave' });
-    h.set(0);
+    h.set(0); h.set(2);
     expect(h.table.showdown!.result.players[1]!.status).toBe('played');
   });
 
@@ -248,40 +248,6 @@ describe('losing signal', () => {
     const h = new Host().start(2);
     expect(h.say(1, { type: 'back' })).toMatchObject({ error: null, tell: false });
     expect(h.seat(1).returning).toBe(false);
-  });
-
-  test('with one player left the match pauses, and goes on once someone is back', () => {
-    const h = new Host().start(2);
-    h.set(0);
-    h.say(1, { type: 'leave' });
-    h.next(0); h.next(0);
-    expect(h.table).toMatchObject({ phase: 'standings', deadline: null, round: 1 });
-    h.pass(5 * 60_000);
-    h.back(1);
-    expect(h.table.phase).toBe('standings');
-    h.say(1, { type: 'back' });
-    expect(h.table).toMatchObject({ phase: 'arranging', round: 2 });
-    expect(h.view(1).hand!.dealt).toHaveLength(13);
-  });
-
-  test('nobody has to press anything for the pause or the way out of it', () => {
-    const h = new Host().start(2);
-    h.set(0);
-    h.say(1, { type: 'leave' });
-    h.pass(60_000 + 45_000);
-    expect(h.table).toMatchObject({ phase: 'standings', deadline: null });
-    h.back(1);
-    h.say(1, { type: 'back' });
-    expect(h.table.round).toBe(2);
-  });
-
-  test('the last round ends the match even with one player left', () => {
-    const h = new Host({ rounds: 5 }).start(2);
-    for (let r = 1; r < 5; r++) { h.toStandings(0, 1); h.next(0, 1); }
-    h.say(1, { type: 'leave' });
-    h.set(0);
-    h.next(0); h.next(0);
-    expect(h.table.phase).toBe('finished');
   });
 
   test('a dropped host is replaced at once, and has the table again if back within the minute', () => {
@@ -332,21 +298,21 @@ describe('losing signal', () => {
     }
   });
 
-  test.each(['drop', 'leave'] as const)('everyone goes at once (%s): the match pauses, and two coming back is enough', (how) => {
+  test.each(['drop', 'leave'] as const)('everyone goes at once (%s): the match stops, and two coming back is enough', (how) => {
     const h = new Host({ rounds: 5 }).start(4);
     h.toStandings(0, 1, 2, 3);
     h.next(0, 1, 2, 3);
     const totals = h.table.seats.map((s) => s.total);
     for (const i of [0, 1, 2, 3]) how === 'drop' ? h.drop(i) : h.say(i, { type: 'leave' });
     h.pass(10 * 60_000);
-    expect(h.table).toMatchObject({ phase: 'standings', deadline: null, round: 2 });
+    expect(h.table).toMatchObject({ phase: 'standings', deadline: null, round: 1, showdown: null }); // round 2 is called off
     expect(h.table.seats.map((s) => [s.away, s.total])).toEqual(totals.map((n) => [true, n]));
     h.back(3);
     h.say(3, { type: 'back' });
     expect(h.table.phase).toBe('standings');
     h.back(1);
     h.say(1, { type: 'back' });
-    expect(h.table).toMatchObject({ phase: 'arranging', round: 3 });
+    expect(h.table).toMatchObject({ phase: 'arranging', round: 2 });
     expect(h.table.seats.filter((s) => s.hand).map((s) => s.seat)).toEqual([1, 3]);
     expect([1, 3]).toContain(h.view(1).host);
   });
@@ -387,16 +353,15 @@ describe('the end', () => {
   });
 
   test('someone away can say they are back after the match, and join the next', () => {
-    const h = new Host({ rounds: 5 }).start(2);
+    const h = new Host({ rounds: 5 }).start(3);
     h.say(1, { type: 'leave' });
     h.back(1);
-    for (let r = 1; r <= 5; r++) { h.set(0); if (r > 1) h.set(1); if (r === 1) h.say(1, { type: 'back' }); h.next(0, 1); h.next(0, 1); }
-    h.say(1, { type: 'leave' });
-    h.back(1);
+    for (let r = 1; r <= 5; r++) { h.toStandings(0, 2); h.next(0, 2); }
+    expect(h.table.phase).toBe('finished');
     h.say(1, { type: 'back' });
     expect(h.view(0).seats[1]).toMatchObject({ away: false, connected: true });
     h.say(0, { type: 'start' });
-    expect(h.table.seats).toHaveLength(2);
+    expect(h.table.seats).toHaveLength(3);
   });
 
   test('idle tables go', () => {

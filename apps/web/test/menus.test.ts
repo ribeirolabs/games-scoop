@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { TableView } from '@scoop/protocol';
 import { DEFAULT_SETTINGS } from '@scoop/rules';
 import { seat } from '../src/dev/fakeNet.ts';
-import { othersAfter, screenFor } from '../src/screens/flow.ts';
+import { isStopped, othersAfter, screenFor } from '../src/screens/flow.ts';
 import { cleanCode, isCode, parseRoute } from '../src/screens/router.ts';
 
 const view = (more: Partial<TableView>): TableView => ({
@@ -37,6 +37,16 @@ describe('which screen a table shows', () => {
     expect(screenFor(view({ phase: 'finished', showdown }), false)).toBe('showdown');
     expect(screenFor(view({ phase: 'showdown', showdown }), true)).toBe('standings');
     expect(screenFor(view({ phase: 'finished', showdown }), true)).toBe('match-end');
+  });
+  it('stops when fewer than 2 can play and no clock runs, once the showdown has been watched', () => {
+    const table = (deadline: number | null, ...more: Partial<TableView['seats'][number]>[]) => view({ phase: 'standings', deadline, showdown, seats: more.map((m, i) => seat(i, 'A', 'teo', m)) });
+    const alone = table(null, {}, { away: true });
+    expect(screenFor(alone, false)).toBe('showdown');
+    expect(screenFor(alone, true)).toBe('stopped');
+    expect(screenFor({ ...alone, showdown: null, round: 0 }, false)).toBe('stopped');
+    expect(isStopped(table(5, {}, { away: true }))).toBe(false);
+    expect(isStopped(table(null, {}, { away: true, returning: true }))).toBe(false);
+    expect(isStopped(table(null, {}, { connected: false }))).toBe(false);
   });
   it('has a place for someone who was not dealt in', () => expect(screenFor(view({ phase: 'arranging' }), false)).toBe('watching'));
   it('lists the others in turn order after you', () => expect(othersAfter(view({ you: 1 })).map((s) => s.name)).toEqual(['D', 'A']));

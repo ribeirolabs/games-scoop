@@ -214,3 +214,68 @@ test('four players finish a match, through lost signal, a missed clock and a rel
     expect([...p.checked], p.name).toEqual([1, 2, 3, 4, 5]);
   }
 });
+
+test('two players: when one leaves, the other is asked, and it goes on when they are back', async ({ browser }) => {
+  players = await Promise.all([
+    Player.open(browser, 'Igor', wires[0]!, phone),
+    Player.open(browser, 'Marina', wires[1]!, { viewport: { width: 1280, height: 800 } }),
+  ]);
+  const [igor, marina] = players as [Player, Player], stopped = signal.stopped;
+  const both = <T,>(what: (p: Player) => Promise<T>) => Promise.all(players.map(what));
+  let code = '';
+
+  await test.step('sit down', async () => {
+    await igor.page.goto(`${igor.wire.url}#/new`);
+    await igor.nameYourself();
+    await igor.button(menus.who.next).click();
+    await igor.button(menus.table.create).click();
+    code = await igor.page.locator('.code-big').innerText();
+    await marina.page.goto(`${marina.wire.url}#/t/${code}`);
+    await marina.nameYourself();
+    await marina.button(menus.join.sit).click();
+    await marina.button(menus.lobby.imReady).click();
+    await igor.button(menus.lobby.start).click();
+    await both((p) => p.canArrange(1));
+  });
+
+  await test.step('the menu shows the clock, and closing it gives the keyboard back', async () => {
+    await igor.button(menus.game.menu).press('Enter');
+    await expect(igor.page.getByRole('dialog').getByRole('timer')).toBeVisible();
+    await expect(igor.button(menus.game.goOn)).toBeFocused();
+    await igor.page.keyboard.press('Escape');
+    await expect(igor.button(menus.game.menu)).toBeFocused();
+  });
+
+  await test.step('Marina leaves while arranging: the round is called off, also after a reload', async () => {
+    await marina.leave();
+    await expect(igor.page.getByRole('heading', { name: stopped.title })).toBeVisible();
+    await expect(igor.page.getByText(stopped.off)).toBeVisible();
+    expect(igor.view).toMatchObject({ phase: 'standings', deadline: null, round: 0, hand: null });
+    await igor.page.reload();
+    await expect(igor.button(stopped.end)).toBeVisible();
+  });
+
+  await test.step('she comes back by the same link, and the round is dealt again', async () => {
+    await marina.page.goto(`${marina.wire.url}#/t/${code}`);
+    await marina.button(signal.imBack).click();
+    await both((p) => p.canArrange(1));
+    await both(async (p) => { await p.placeWell(); await p.setHand(); });
+    await igor.sees('the showdown', (v) => v.phase === 'showdown');
+  });
+
+  await test.step('she leaves at the showdown: that round counts, and Igor ends the match', async () => {
+    await marina.leave();
+    await igor.watchUntil(stopped.end);
+    expect(igor.view).toMatchObject({ phase: 'standings', deadline: null, round: 1 });
+    const totals = igor.view.seats.map((s) => s.total);
+    expect(totals[0]! + totals[1]!).toBe(0);
+    await igor.button(stopped.end).click();
+    await igor.sees('the end', (v) => v.phase === 'finished');
+    expect(igor.view.seats.map((s) => s.total)).toEqual(totals);
+    await igor.watchUntil(en.standings.playAgain);
+    await igor.button(en.standings.playAgain).click();
+    await expect(igor.page.locator('.code-big')).toHaveText(code);
+    expect(igor.view.seats).toHaveLength(1);
+  });
+  for (const p of players) expect(p.problems, p.name).toEqual([]);
+});
