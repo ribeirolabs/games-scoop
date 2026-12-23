@@ -113,6 +113,9 @@ export type ServerMessage =
   | { type: 'pong'; at: number; now: number }
   | { type: 'error'; code: ErrorCode };
 
+/** The socket closes with this when the same seat is opened somewhere else. Do not reconnect: the two would fight. */
+export const CLOSED_ELSEWHERE = 4001;
+
 /**
  * HTTP, next to the socket:
  *   POST /api/tables          { settings }  -> { code }
