@@ -1,0 +1,353 @@
+/**
+ * Every word the player reads. Short, plain, dry.
+ * Each part of the game has its own section: add to yours, leave the others alone.
+ */
+export const en = {
+  title: 'Scoop',
+  common: { back: 'Back', you: 'You' },
+
+  /** Card and row names. */
+  cards: {
+    rows: ['Top', 'Middle', 'Bottom'],
+    /** By value: 2 to 14. */
+    ranks: { 2: 'twos', 3: 'threes', 4: 'fours', 5: 'fives', 6: 'sixes', 7: 'sevens', 8: 'eights', 9: 'nines', 10: 'tens', 11: 'jacks', 12: 'queens', 13: 'kings', 14: 'aces' } as Record<number, string>,
+    rank: { 11: 'Jack', 12: 'Queen', 13: 'King', 14: 'Ace' } as Record<number, string>,
+    high: (one: string) => `${one} high`,
+    pair: (many: string) => `Pair of ${many}`,
+    twoPairs: 'Two pairs',
+    three: (many: string) => `Three ${many}`,
+    straight: 'Straight',
+    flush: 'Flush',
+    fullHouse: 'Full house',
+    four: (many: string) => `Four ${many}`,
+    straightFlush: 'Straight flush',
+    royalFlush: 'Royal flush',
+  },
+
+  /** Arranging, clock, waiting for others. */
+  arrange: {
+    set: 'Set hand',
+    setBoth: 'Set both hands',
+    edit: 'Edit hand',
+    byRank: 'Sort by rank',
+    bySuit: 'Sort by suit',
+    clear: 'Clear table',
+    byRankShort: 'By rank',
+    bySuitShort: 'By suit',
+    clearShort: 'Clear',
+    guide: 'Points guide',
+    guideShort: 'Points',
+    hint: 'Drag the cards up, or tap them',
+    setTag: 'Set',
+    away: 'Away',
+    place: ['1st', '2nd', '3rd', '4th'],
+    placed: (n: number) => `${n} of 13`,
+    hand: (n: number) => `Hand ${n}`,
+    left: (n: number) => (n === 0 ? 'All cards placed' : n === 1 ? '1 card left' : `${n} cards left`),
+    waitingFor: (names: string) => `Waiting for ${names}`,
+    waitingForYou: (one: string | null) => `${one ?? 'Everyone'} is waiting for you`,
+    everyoneSet: 'Everyone is set',
+    lostSignal: (name: string) => `${name} lost signal`,
+    seatHeld: (time: string) => `Seat held for ${time}`,
+    timeUp: 'Time’s up',
+    isSet: 'Your hand is set',
+    canChange: (names: string, many: boolean) => `You can still change it while ${names} ${many ? 'are' : 'is'} arranging.`,
+    and: (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`),
+
+    /** Read aloud, never seen. */
+    aloud: {
+      suits: { s: 'spades', h: 'hearts', d: 'diamonds', c: 'clubs' },
+      card: (rank: string, suit: string) => `${rank} of ${suit}`,
+      table: 'Card table',
+      board: (n: number, of: number) => (of > 1 ? `Table, hand ${n}` : 'Table'),
+      yourHand: (n: number) => `Your hand, ${n} ${n === 1 ? 'card' : 'cards'}`,
+      spot: (row: string, n: number, card: string | null) => `${row} ${n}, ${card ?? 'empty'}`,
+      how: 'Arrow keys move around. Enter picks up a card, then choose where it goes. Enter twice sends a card to the next free spot, or back to your hand. Escape puts it down.',
+      others: 'Other players',
+      player: (name: string, points: string, state: string) => `${name}, ${points} points, ${state}`,
+      timeLeft: (minutes: number, seconds: number) => `${minutes ? `${minutes} min ` : ''}${seconds} s left`,
+      picked: (card: string) => `${card} picked up`,
+      putDown: (card: string) => `${card} put down`,
+      nowAt: (card: string, where: string) => `${card} to ${where}`,
+      swapped: (card: string, where: string, other: string) => `${card} to ${where}, swapped with ${other}`,
+      toHand: (card: string) => `${card} back in your hand`,
+      noRoom: 'No free spot here',
+      sorted: { rank: 'Sorted by rank', suit: 'Sorted by suit' },
+      cleared: 'All cards back in your hand',
+      hasSet: (name: string) => `${name} is set`,
+      isAway: (name: string) => `${name} is away`,
+      noSignal: 'no signal',
+      seconds: (n: number) => `${n} seconds`,
+    },
+  },
+
+  /** Showdown, bonuses, scoop, foul. */
+  showdown: {
+    label: 'The showdown. Hold anywhere on the table to speed it up.',
+    hold: 'Hold to speed up',
+    match: (total: string) => `Match ${total}`,
+    tie: 'Tie',
+    foul: 'Foul',
+    late: 'Time’s up',
+    satOut: 'Sat out',
+    topBeatsMiddle: 'Your top beats your middle',
+    middleBeatsBottom: 'Your middle beats your bottom',
+    notPlaced: 'Not every card was placed',
+    /** On your label when a hand pays extra. */
+    bonus: (hand: string, points: string, each: boolean) => `${hand}  ${points}${each ? ' each' : ''}`,
+    scoop: 'Scoop!',
+    scooped: 'Scooped!',
+    /** For screen readers. */
+    say: {
+      and: 'and',
+      points: (n: number) => (n ? `You ${n > 0 ? 'win' : 'lose'} ${Math.abs(n)} ${Math.abs(n) === 1 ? 'point' : 'points'}.` : 'No points.'),
+      hand: (name: string, hand: string, bonus: number) => `${name}: ${hand}${bonus ? `, bonus ${bonus}` : ''}.`,
+      youFoul: (reason: string) => `You fouled. ${reason}.`,
+      youLate: 'You ran out of time. That is a foul.',
+      foul: (name: string) => `${name} fouled.`,
+      late: (name: string) => `${name} ran out of time. That is a foul.`,
+      scoop: (names: string) => `Scoop! You won all three rows from ${names}.`,
+      wholeTable: 'Scoop! You won all three rows from the whole table.',
+      scooped: (names: string) => `Scooped. You lost all three rows to ${names}.`,
+      end: (round: number, match: number) => `Round over. ${round > 0 ? 'Plus ' : round < 0 ? 'Minus ' : ''}${Math.abs(round)} for the round. ${match < 0 ? 'Minus ' : ''}${Math.abs(match)} for the match.`,
+      youSatOut: 'Round over. You sat this one out.',
+      theirEnd: (name: string, points: number) => `${name}: ${points < 0 ? 'minus ' : ''}${Math.abs(points)}.`,
+    },
+  },
+
+  /** Standings and match end. */
+  standings: {
+    after: (round: number, rounds: number) => `After round ${round} of ${rounds}`,
+    roundOf: (round: number, rounds: number) => `Round ${round} of ${rounds}`,
+    total: 'Total',
+    won: 'Round won',
+    lost: 'Round lost',
+    even: 'Even round',
+    satOutTitle: 'You sat out',
+
+    rows: 'Rows',
+    bonus: 'bonus',
+    scoop: 'scoop',
+    theyFouled: 'Fouled',
+    youFouled: 'You fouled',
+    theyRanOut: 'Ran out of time',
+    youRanOut: 'You ran out of time',
+    bothFouled: 'You both fouled',
+    theySatOut: 'Sat out, no points',
+    youSatOut: 'You sat out, no points',
+    satOut: 'Sat out',
+
+    hold: 'Hold to speed up',
+    ready: 'Ready',
+    noSignal: 'No signal',
+    away: 'Away',
+    returning: 'Back next round',
+    /** Where the longer one does not fit. */
+    returningShort: 'Returning',
+
+    next: (round: number) => `Ready for round ${round}`,
+    toPodium: 'See who takes the table',
+    youAreReady: 'You are ready',
+    waitingFor: (name: string) => `Waiting for ${name}`,
+    waitingForMany: (n: number) => `Waiting for ${n} players`,
+    waitingForYou: 'Waiting for you',
+    everyoneReady: 'Everyone is ready',
+    paused: 'Paused. Waiting for someone to come back',
+    youAreAway: 'You are away',
+    youAreReturning: 'You are in from the next round',
+
+    you: 'You',
+    youTake: 'take the table',
+    takes: 'takes the table',
+    share: 'share the table',
+    shares: 'shares the table',
+    everyone: 'Everyone',
+    three: 'Three players',
+    and: (a: string, b: string) => `${a} and ${b}`,
+    playAgain: 'Play again',
+    leave: 'Leave',
+    waitingForHost: 'Waiting for the host to start another',
+
+    /** Read out by screen readers. */
+    aloud: {
+      place: 'Place',
+      player: 'Player',
+      round: 'This round',
+      note: 'Note',
+      final: 'Final standings',
+      againstYou: 'You against each player',
+      timeLeft: 'Time left',
+      summary: (title: string, points: string, place: number, total: string) => `${title}, ${points}. You are in place ${place} with ${total}.`,
+    },
+  },
+
+  /** Home, tables, waiting room, how to play, settings. */
+  menus: {
+    thirteen: 'Thirteen, in Chinese',
+    home: {
+      menu: 'Main menu',
+      friends: 'Play with friends', join: 'Join a table', alone: 'Play alone', how: 'How to play', settings: 'Settings',
+      soloOnly: 'This copy plays solo only.',
+      profile: 'Your name and face',
+      best: (points: number) => `Best hand ${points}`,
+    },
+    table: {
+      fresh: 'New table', yours: 'Your table', open: 'Open',
+      rounds: 'Rounds', clock: 'Clock for each hand', seats: 'Seats', bonuses: 'Bonus points',
+      on: 'On', off: 'Off',
+      about: (minutes: number) => `About ${minutes} minutes at most`,
+      create: 'Open the table', creating: 'Opening',
+      settings: 'Table settings', done: 'Done',
+      taken: (seats: number) => `${seats} seats are taken.`,
+    },
+    who: { title: 'Who are you?', say: 'Your friends see this at the table.', name: 'Your name', placeholder: 'Type your name', face: 'Pick a face', next: 'Next', save: 'Save', cancel: 'Cancel' },
+    faces: { marina: 'Red bun, glasses', teo: 'Orange hat, beard', bia: 'Dark bob, gold earrings', nina: 'Curly hair', rafa: 'Blond, moustache', dona: 'White hair, glasses', kenji: 'Headphones', you: 'Short dark hair' },
+    join: {
+      title: 'Join a table', code: 'Table code', find: 'Find the table', finding: 'Looking', sit: 'Sit down',
+      where: 'The host has the code. With an invite link you skip this step.', whereShort: 'Ask whoever opened the table.',
+      invited: (name: string) => `${name} invited you`, invitedByNobody: 'You are invited',
+      table: (code: string) => `Table ${code}`,
+      tableRounds: (code: string, rounds: number) => `Table ${code}, ${rounds} rounds`,
+      noAccount: 'No account needed',
+      shortCode: 'The code has 4 letters or numbers.', noName: 'Type a name first.',
+    },
+    lobby: {
+      title: 'Waiting room', leave: 'Leave', code: 'Table code', copy: 'Copy invite link', copied: 'Link copied', copyFailed: 'Copy it by hand', share: 'Share',
+      shareText: 'Thirteen cards, three rows. Sit down.',
+      ready: 'Ready', getting: 'Getting ready', hostReady: 'Ready, your table', host: 'Ready, the host', openSeat: 'Open seat', lost: 'Lost signal',
+      rounds: (rounds: number, clock: string) => `${rounds} rounds, ${clock} a hand`, roundsShort: (rounds: number, clock: string) => `${rounds} rounds, ${clock}`,
+      bonuses: (on: boolean) => `Bonus points ${on ? 'on' : 'off'}`,
+      twoOrMore: 'You can start with 2 or more players.',
+      waitingFor: (name: string) => `Waiting for ${name}`, waitingForMany: (count: number) => `Waiting for ${count} players`, waitingForAnyone: 'Waiting for a friend',
+      notReady: (name: string) => `Waiting for ${name} to be ready.`, everyone: 'Everyone is ready.', nobody: 'Nobody else is here yet.',
+      start: 'Start the match', imReady: 'I’m ready', wait: 'Not ready yet', hostStarts: (name: string) => `${name} starts the match.`,
+      sayReady: 'Say when you are ready.',
+    },
+    alone: {
+      title: 'Play alone', start: 'Start a run', startShort: 'Start', carryOn: 'Carry on', none: 'None yet',
+      one: 'One hand', oneSay: (hands: number) => `13 cards at a time, ${hands} hands in a run.`, oneShort: (hands: number) => `13 cards, ${hands} hands`,
+      two: 'Two hands', twoSay: (rounds: number) => `26 cards split over two boards, ${rounds} rounds.`, twoShort: (rounds: number) => `26 cards, ${rounds} rounds`,
+      bestHand: 'Best hand', bestRun: 'Best run', bestRound: 'Best round', lastRun: 'Last run',
+    },
+    how: {
+      title: 'How to play', next: 'Next', points: 'See all the points', tryIt: 'Try a hand alone', step: (n: number) => `Step ${n}`,
+      steps: [
+        { title: 'Get 13 cards', say: 'Everyone gets 13 and has the same time to arrange them.' },
+        { title: 'Make three hands', say: '3 cards on top, 5 in the middle, 5 at the bottom. Each row has to beat the one above, or you foul.' },
+        { title: 'Compare row by row', say: 'Win a row, win a point from that player. Win all three and that is a scoop: 3 more points. Strong hands pay a bonus.' },
+      ],
+      pair: 'Pair', straight: 'beaten by a straight', flush: 'beaten by a flush',
+    },
+    points: {
+      title: 'Points guide', close: 'Close', hand: 'Hand', bonus: 'Bonus',
+      row: 'per row won, against each player', scoop: 'more for a scoop (all three rows)', foul: 'to each player if you foul, no bonus',
+      pairOf: (rank: string) => `Pair of ${rank}`, threeOf: (rank: string) => `Three ${rank}`,
+      between: 'The ranks in between fall in between.',
+      kinds: { 'three-of-a-kind': 'Three of a kind', straight: 'Straight', flush: 'Flush', 'full-house': 'Full house', 'four-of-a-kind': 'Four of a kind', 'straight-flush': 'Straight flush' } as Record<string, string>,
+      royal: 'Royal flush',
+    },
+    settings: {
+      title: 'Settings', nameAndFace: 'Name and face', noName: 'No name yet', change: 'Change',
+      music: ['Music', 'Low and jazzy'], sound: ['Card sounds', 'Deals, swaps and the clock'], vibration: ['Vibration', 'Phones only, last 10 seconds'],
+      lessMotion: ['Less motion', 'No card flips or flicker'], fourColours: ['Four colours', 'A colour for each suit'],
+      back: 'Card back', backs: { lattice: 'Keyhole', moon: 'Moonlit', palm: 'Palm court' },
+    },
+    leave: { title: 'Leave the table?', waiting: 'Your seat goes to whoever sits down next.', playing: 'The game goes on without you. The same link brings you back.', stay: 'Stay', go: 'Leave' },
+    game: { round: (round: number, rounds: number) => `Round ${round} of ${rounds}`, sittingDown: 'Sitting down' },
+  },
+
+  /** Lost signal and errors. */
+  signal: {
+    lost: (name: string) => `${name} lost signal`, back: (name: string) => `${name} is back`, held: 'Seat held', heldFor: 'Seat held for',
+    you: 'You lost signal', safe: 'Your cards are safe and your seat is held for', seat: 'Your seat is held for', late: 'You are away now, and the table goes on. You can still come back.',
+    trying: 'Trying again', now: 'Try now', leave: 'Leave',
+    away: (name: string) => `${name} is away`, goesOn: 'The game goes on.', returning: (name: string) => `${name} is in from the next round`,
+    youAway: 'You are away', tableGoesOn: 'The table goes on without you. Your points stay as they are.', imBack: 'I’m back', nextRound: 'You are in from the next round',
+    seats: { set: 'Set', placed: (cards: number) => `${cards} of 13`, away: 'Away', returning: 'Next round', lost: 'No signal' },
+    home: 'Home', again: 'Try again', reload: 'Reload', here: 'Play here', otherCode: 'Try another code', newTable: 'Open a new table', alone: 'Play alone',
+    /** By the code in `TableState.error` or `NetError.code`. */
+    errors: {
+      'no-table': { title: 'No such table', say: 'Check the code. Tables close when everyone has gone.' },
+      full: { title: 'The table is full', say: 'Every seat is taken.' },
+      started: { title: 'They already started', say: 'You can sit down at the next match.' },
+      'bad-message': { title: 'That did not go through', say: 'Try it again.' },
+      'not-allowed': { title: 'Not now', say: 'You can’t do that at the moment.' },
+      'too-many-tries': { title: 'Too many tries', say: 'Wait a minute, then try again.' },
+      'old-version': { title: 'There is a newer version', say: 'Reload the page to get it.' },
+      'no-signal': { title: 'No answer', say: 'The server did not reply. Check your signal and try again.' },
+    },
+    /** The link closed with no error, and the player did not leave. */
+    elsewhere: { title: 'Your seat is open on another screen', say: 'Carry on there, or bring it here.' },
+    soloOnly: { title: 'This copy plays solo only', sayPlain: 'Playing with friends needs the online version.', say: (code: string) => `Table ${code} is somewhere else. Ask your friend for the link to the online version.` },
+  },
+
+  /** One hand, two hands, records. */
+  solo: {
+    points: (n: number) => (n === 1 ? '1 point' : `${n} points`),
+    /** Above the table. */
+    heading: { one: (n: number, of: number) => `Hand ${n} of ${of}`, two: (n: number, of: number) => `Round ${n} of ${of}` },
+    note: (run: number, best: number | null) => (best === null ? `Run ${run}` : `Run ${run}, best ${best}`),
+
+    // After a hand
+    foul: 'Foul',
+    foulWhy: 'A row beats the one below it. No points.',
+    /** Short, for a board next to another. */
+    timeUp: 'Time’s up',
+    timeWhy: 'Cards still in hand. No points.',
+    newBest: { one: 'A new best hand', two: 'A new best round' },
+    beatBy: (points: number, by: number) => {
+      const words = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+      return `${points} points, ${words[by] ?? by} more than your old best`;
+    },
+    first: 'Your first. Something to beat.',
+    nothing: 'No foul, but nothing that pays.',
+    toBeat: (best: number) => `Your best is ${best}`,
+    yours: 'Yours',
+    hand: (n: number) => `Hand ${n}`,
+    next: { one: 'Next hand', two: 'Next round' },
+    seeRun: 'End of the run',
+    home: 'Home',
+
+    // The best those cards could do
+    showBest: 'Show the best these cards could do',
+    showBestShort: 'Show the best',
+    showYours: 'Show yours',
+    looking: 'Working it out',
+    noBest: 'Could not work it out',
+    best: 'Best',
+    bestPoints: (n: number) => `The best was ${n}`,
+    bestMissed: (by: number) => (by === 1 ? 'One point was left on the table' : `${by} points were left on the table`),
+    bestSame: 'You found it. Nothing beats that.',
+    /** When a better one could not be ruled out. */
+    bestAtLeast: (n: number) => `At least ${n}`,
+    bestUnsure: 'The best we found. There may be better.',
+
+    // Numbers
+    records: 'Records',
+    bestHand: 'Best hand',
+    bestRun: 'Best run',
+    bestRound: 'Best round',
+    average: { one: 'Average hand', two: 'Average round' },
+    clean: { one: 'Hands without a foul', two: 'Rounds without a foul' },
+    outOf: (n: number, of: number) => `${n} of ${of}`,
+    runAfter: { one: (n: number) => `Run after ${n === 1 ? '1 hand' : `${n} hands`}`, two: (n: number) => `Run after ${n === 1 ? '1 round' : `${n} rounds`}` },
+    bestRunIs: (n: number) => `Best run is ${n}`,
+    bestRoundIs: (n: number) => `Best round is ${n}`,
+    bar: { one: (n: number, points: number) => `Hand ${n}: ${points}`, two: (n: number, points: number) => `Round ${n}: ${points}` },
+
+    // End of a run
+    runOver: 'Run over',
+    newBestRun: 'A new best run',
+    runTotal: { one: (n: number) => `${n} hands`, two: (n: number) => `${n} rounds` },
+    bestOfRun: { one: 'Best hand this run', two: 'Best round this run' },
+    again: 'New run',
+
+    // For screen readers
+    boardAfter: 'Your cards after the hand',
+    runPicture: 'The end of the run',
+    row: (row: string, hand: string, points: number, cards: string) => `${row}: ${hand}, ${points === 1 ? '1 point' : `${points} points`}. ${cards}`,
+    card: (rank: string, suit: string) => `${rank} of ${suit}`,
+    suits: { s: 'spades', h: 'hearts', d: 'diamonds', c: 'clubs' },
+  },
+};
+export type Text = typeof en;

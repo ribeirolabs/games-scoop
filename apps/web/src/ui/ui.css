@@ -1,0 +1,88 @@
+/* Shared pieces. Everything sits on a 4px grid. `--edge` and `--edge-low` colour the stepped corners. */
+:root { --violet: #4a3560; --line: #4c3764; --pink: #e6c6cc; --open: #a8505f; --pit: #0c0812; }
+
+.step, .key, .panel, .rim, .input, .switch, .dialog, .seat, .mode, .how-picture, .points-rules, .new-seat, .left-options label {
+  box-shadow: 4px 0 0 var(--edge), -4px 0 0 var(--edge), 0 -4px 0 var(--edge), 0 4px 0 var(--edge-low, var(--edge));
+}
+.quiet { color: var(--quiet); }
+.pink { color: var(--pink); }
+.gold-text { color: var(--gold-lit); }
+.warn { color: var(--coral); }
+.centre { text-align: center; }
+.big { font-size: 26px; line-height: 28px; }
+.bigger { font-size: 32px; line-height: 36px; }
+.title { font-family: 'Jacquard 24', 'Jersey 10', serif; font-size: 40px; line-height: 1.1; overflow-wrap: anywhere; }
+.unseen { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Buttons sink 4px when pressed, as in the feel test. */
+.key { --face: #3a2c4a; --edge: var(--face); --edge-low: var(--panel-low); display: flex; align-items: center; justify-content: center; padding: 0 16px; margin: 4px; background: var(--face); color: var(--cream); font-size: 22px; line-height: 1; text-align: center; text-decoration: none; cursor: pointer; user-select: none; touch-action: manipulation; }
+.key.gold { --face: var(--gold); --edge-low: var(--gold-shade); color: var(--ink); font-size: 26px; }
+.key.violet { --face: var(--violet); --edge-low: #2c2138; font-size: 26px; }
+.key.low { --face: var(--panel); --edge-low: #1c1428; color: var(--quiet); font-size: 26px; }
+.key.cream { --face: var(--cream); --edge-low: #c9a97c; color: var(--ink); }
+.key.h44 { min-height: 44px; } .key.h48 { min-height: 48px; } .key.h56 { min-height: 56px; } .key.h60 { min-height: 60px; } .key.h64 { min-height: 64px; }
+.key.h44, .key.violet.h48 { font-size: 22px; }
+.key:active:not(:disabled) { transform: translateY(4px); --edge-low: var(--face); }
+.key:disabled { cursor: default; }
+.key.gold:disabled { --face: var(--gold-shade); --edge-low: var(--wood-shade); }
+@media (hover: hover) { .key:hover:not(:disabled) { filter: brightness(1.08); } }
+.buttons { display: flex; gap: 16px; }
+.buttons > .key { flex: 1; }
+.key:focus-visible { outline: 4px solid #fff; outline-offset: 8px; }
+
+.back { display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px 0 4px; color: var(--cream); font-size: 22px; line-height: 1; text-decoration: none; }
+
+/* Radio buttons and their pictures. The real input stays for the keyboard. */
+fieldset { border: 0; margin: 0; padding: 0; }
+legend { padding: 0; }
+.choice input, .faces input, .backs input, .left-options input { position: absolute; opacity: 0; width: 100%; height: 100%; inset: 0; margin: 0; cursor: pointer; }
+.choice label, .faces label, .backs label, .left-options label { position: relative; display: block; cursor: pointer; }
+label:has(input:focus-visible) { outline: 4px solid #fff; outline-offset: 4px; z-index: 1; }
+
+.choice legend, .faces legend, .field label { font-size: 22px; line-height: 26px; color: var(--quiet); }
+.choice legend { margin-bottom: 10px; }
+.choice > div { display: flex; gap: 8px; }
+.choice label { flex: 1; }
+.choice span { display: flex; align-items: center; justify-content: center; height: 48px; font-size: 22px; background: #3a2c4a; box-shadow: 0 4px 0 var(--panel-low); }
+.choice input:checked + span { background: var(--gold); box-shadow: 0 4px 0 var(--gold-shade); color: var(--ink); }
+.choice input:disabled { cursor: default; }
+.choice input:disabled + span { background: var(--panel-low); box-shadow: 0 4px 0 #1c1428; color: #8a6aa6; }
+
+.faces legend { margin-bottom: 18px; }
+.faces > div { display: grid; grid-template-columns: repeat(4, 72px); justify-content: space-between; gap: 22px 0; padding: 0 4px; }
+.faces img, .backs img { display: block; box-shadow: 4px 0 0 var(--rim), -4px 0 0 var(--rim), 0 4px 0 var(--rim), 0 -4px 0 var(--rim); --rim: #3a2c4a; }
+.faces input:checked + img, .backs input:checked + img { --rim: var(--gold); }
+.faces label:has(input:focus-visible), .backs label:has(input:focus-visible) { outline-offset: 6px; }
+.face { display: block; user-select: none; }
+.face.gone { filter: grayscale(1) brightness(0.75); }
+.card { display: inline-block; flex: none; image-rendering: pixelated; }
+.card-row { display: flex; }
+.table-shape { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.rim { display: block; flex: none; width: fit-content; }
+.rim.gold { --edge: var(--gold); --edge-low: var(--gold-shade); }
+.rim.grey { --edge: #6a5078; --edge-low: #3a2c4a; }
+.panel { --edge: var(--panel-edge); --edge-low: var(--panel-shade); background: var(--panel); }
+
+.field { display: flex; flex-direction: column; gap: 14px; }
+.input { --edge: var(--line); height: 56px; padding: 0 16px; margin: 0 4px; border: 0; border-radius: 0; background: var(--pit); color: var(--cream); font: inherit; font-size: 26px; user-select: text; }
+.input::placeholder { color: #857a90; opacity: 1; }
+.input:focus { --edge: var(--gold); outline: 0; }
+.input[aria-invalid] { --edge: var(--coral); }
+
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 56px; font-size: 22px; line-height: 22px; }
+.switch { --edge: var(--line); flex: none; position: relative; width: 88px; height: 44px; margin: 0 4px; background: var(--pit); }
+.switch span { position: absolute; left: 4px; top: 4px; width: 36px; height: 36px; background: #6a5480; transition: left 0.12s steps(3); }
+.switch[aria-checked='true'] { background: #5a3a14; }
+.switch[aria-checked='true'] span { left: 48px; background: var(--gold); }
+.less-motion .switch span { transition: none; }
+
+.dialog { --edge: var(--panel-edge); --edge-low: var(--panel-shade); border: 0; padding: 0; margin: auto; background: var(--night); color: var(--cream); width: min(496px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
+.dialog.wide { width: min(880px, calc(100vw - 24px)); }
+.dialog::backdrop { background: rgba(12, 8, 18, 0.8); }
+.dialog-body { padding: 24px; display: flex; flex-direction: column; gap: 24px; }
+
+@media (max-width: 599px) {
+  .faces > div { gap: 18px 0; }
+  .dialog-body { padding: 20px 16px; gap: 20px; }
+}

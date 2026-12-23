@@ -1,0 +1,36 @@
+# How the build is split
+
+The design and its build plan are in `design/`. This page says who builds what, so the parts can be made at the same time.
+
+| Where | What it is |
+|---|---|
+| `packages/poker` | Cards, shuffle, hand rankings. **Imports nothing from this repo**, so it can become its own library. Nothing about Scoop goes in |
+| `packages/rules` | Scoop only: rows, fouls, bonuses, scoring, limits. Passes `design/rules/vectors.json` |
+| `packages/protocol` | Messages between client and server |
+| `packages/engine` | One table's life as a pure state machine: no sockets, no timers, no host-specific code |
+| `apps/server` | Puts the engine on the internet |
+| `apps/web` | The game. `src/kit` is the shared canvas kit from the feel test |
+
+`apps/web/src/contracts.ts` holds the props each part must accept.
+
+## Parts
+| Part | Owns |
+|---|---|
+| Online | `packages/engine`, `apps/server`, `apps/web/src/net` |
+| Table | `apps/web/src/table` |
+| Showdown | `apps/web/src/show/ShowdownScreen.tsx`, `apps/web/src/show/showdown/` |
+| Standings | `apps/web/src/show/StandingsScreen.tsx`, `MatchEndScreen.tsx`, `apps/web/src/show/standings/` |
+| Menus | `apps/web/src/App.tsx`, `apps/web/src/screens`, `apps/web/src/ui` |
+| Solo | `apps/web/src/solo`, offline install (service worker, manifest) |
+| Art | `apps/web/src/assets`, `apps/web/src/art` |
+| Main session | `packages/poker`, `packages/rules`, `packages/protocol`, `apps/web/src/kit`, `contracts.ts`, and joining it all up |
+
+## Working rules
+- Stay in your own files. A small fix in a shared file is fine as its own commit; a change to a contract is for the main session.
+- All text goes in your section of `apps/web/src/text/en.ts`.
+- Work on your part alone at `#/dev/<name>`, from a `src/dev/<name>.demo.tsx` file with made-up data.
+- `npm run check` passes before you push.
+
+## Two homes
+- **GitHub Pages:** the static build. No server, so playing with friends is off and solo works.
+- **With a server:** the same build with `VITE_SERVER_URL` set.

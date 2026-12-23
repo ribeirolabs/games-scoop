@@ -39,9 +39,9 @@ The feel test is a prototype of motion, so it cuts corners. The real game must n
 
 | Question | Working answer |
 |---|---|
-| How long is a lost player's seat held? | 1 minute |
+| How long is a lost player's seat held? | 1 minute. Confirmed |
 | Not back when the clock ends? | They sit that round out, no points either way |
-| When are they gone for good? | After missing 2 rounds in a row |
+| When are they gone for good? | Never. After the minute they are away, greyed out, and the game goes on. "I'm back" deals them in next round. Confirmed |
 | Is A-2-3-4-5 the lowest straight? | Yes. Some tables rank it second highest |
 | Two pairs in the middle or bottom, any bonus? | No |
 | Clock for two hands at once (solo) | 2:30. The picture shows 2:14 left, but no limit was ever chosen |
@@ -49,7 +49,7 @@ The feel test is a prototype of motion, so it cuts corners. The real game must n
 | Which Scoop moment, A (slam) or B (rake)? | A, with the sweep from B, as in the feel test |
 | Music | Settings has a switch for "low and jazzy" music. Nothing is composed yet |
 
-The first three are Igor's to confirm. Bonus values may still be tuned, so keep them in one table.
+The second is Igor's to confirm. Bonus values may still be tuned, so keep them in one table.
 
 ## Not drawn yet
 

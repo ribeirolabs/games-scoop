@@ -1,0 +1,11 @@
+{
+  "name": "@scoop/protocol",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Messages between the Scoop client and server.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "test": "vitest run --passWithNoTests", "typecheck": "tsc -p ." },
+  "dependencies": { "@scoop/rules": "*", "poker-hands": "*" }
+}

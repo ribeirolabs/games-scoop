@@ -1,0 +1,58 @@
+import { useSyncExternalStore } from 'react';
+import { CODE_ALPHABET, CODE_LENGTH } from '@scoop/protocol';
+
+/** Routes live in the hash, because the site may run from a subfolder. */
+export type Route =
+  | { name: 'home' | 'new' | 'join' | 'how' | 'points' | 'settings' }
+  | { name: 'table'; code: string }
+  | { name: 'alone'; mode: 'one' | 'two' | null };
+
+export function parseRoute(hash: string): Route {
+  const [name = '', part = ''] = hash.replace(/^#?\/?/, '').split(/[?&]/)[0]!.split('/');
+  switch (name) {
+    case 'new': case 'join': case 'how': case 'points': case 'settings': return { name };
+    case 't': return { name: 'table', code: part.toUpperCase() };
+    case 'alone': return { name, mode: part === 'one' || part === 'two' ? part : null };
+    default: return { name: 'home' };
+  }
+}
+
+/** What someone typed or pasted, down to letters a code can hold. A pasted invite link works too. */
+export function cleanCode(typed: string): string {
+  const link = /#\/t\/([^/?&]+)/.exec(typed);
+  return [...(link?.[1] ?? typed).toUpperCase()].filter((c) => CODE_ALPHABET.includes(c)).join('').slice(0, CODE_LENGTH);
+}
+export const isCode = (code: string): boolean => code.length === CODE_LENGTH && cleanCode(code) === code;
+export const tablePath = (code: string): string => `#/t/${code}`;
+export const inviteLink = (code: string): string => location.href.split(/[?#]/)[0] + tablePath(code);
+
+/** Asked before the address moves away from here. It gets the address someone wanted. */
+type Guard = (wanted: string) => void;
+let guard: Guard | null = null;
+let current = typeof location === 'undefined' ? '' : location.hash;
+const listeners = new Set<() => void>();
+export function setGuard(next: Guard | null): void {
+  guard = next;
+}
+
+function moved(): void {
+  const wanted = location.hash;
+  if (wanted === current) return;
+  if (guard) {
+    // Put the address back and ask. The browser's Back button ends up here too.
+    location.hash = current;
+    return guard(wanted);
+  }
+  current = wanted;
+  for (const tell of listeners) tell();
+}
+if (typeof addEventListener === 'function') addEventListener('hashchange', moved);
+
+export function go(path: string): void {
+  location.hash = path;
+}
+const listen = (tell: () => void) => {
+  listeners.add(tell);
+  return () => { listeners.delete(tell); };
+};
+export const useHash = (): string => useSyncExternalStore(listen, () => current);
