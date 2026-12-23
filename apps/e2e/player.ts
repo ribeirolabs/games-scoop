@@ -31,7 +31,7 @@ export class Player {
     page.on('websocket', (ws) => ws.on('framereceived', ({ payload }) => this.read(String(payload))));
   }
   static async open(browser: Browser, name: string, wire: Wire, size: BrowserContextOptions): Promise<Player> {
-    const context = await browser.newContext(size);
+    const context = await browser.newContext({ ...size, proxy: wire.proxy });
     return new Player(name, await context.newPage(), wire);
   }
 
