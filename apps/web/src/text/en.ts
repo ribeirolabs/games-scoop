@@ -62,7 +62,70 @@ export const en = {
   },
 
   /** Standings and match end. */
-  standings: {},
+  standings: {
+    after: (round: number, rounds: number) => `After round ${round} of ${rounds}`,
+    roundOf: (round: number, rounds: number) => `Round ${round} of ${rounds}`,
+    total: 'Total',
+    won: 'Round won',
+    lost: 'Round lost',
+    even: 'Even round',
+    satOutTitle: 'You sat out',
+
+    rows: 'Rows',
+    bonus: 'bonus',
+    scoop: 'scoop',
+    theyFouled: 'Fouled',
+    youFouled: 'You fouled',
+    theyRanOut: 'Ran out of time',
+    youRanOut: 'You ran out of time',
+    bothFouled: 'You both fouled',
+    theySatOut: 'Sat out, no points',
+    youSatOut: 'You sat out, no points',
+    satOut: 'Sat out',
+
+    hold: 'Hold to speed up',
+    ready: 'Ready',
+    noSignal: 'No signal',
+    away: 'Away',
+    returning: 'Back next round',
+    /** Where the longer one does not fit. */
+    returningShort: 'Returning',
+
+    next: (round: number) => `Ready for round ${round}`,
+    toPodium: 'See who takes the table',
+    youAreReady: 'You are ready',
+    waitingFor: (name: string) => `Waiting for ${name}`,
+    waitingForMany: (n: number) => `Waiting for ${n} players`,
+    waitingForYou: 'Waiting for you',
+    everyoneReady: 'Everyone is ready',
+    paused: 'Paused. Waiting for someone to come back',
+    youAreAway: 'You are away',
+    youAreReturning: 'You are in from the next round',
+
+    you: 'You',
+    youTake: 'take the table',
+    takes: 'takes the table',
+    share: 'share the table',
+    shares: 'shares the table',
+    everyone: 'Everyone',
+    three: 'Three players',
+    and: (a: string, b: string) => `${a} and ${b}`,
+    playAgain: 'Play again',
+    leave: 'Leave',
+    waitingForHost: 'Waiting for the host to start another',
+
+    /** Read out by screen readers. */
+    aloud: {
+      place: 'Place',
+      player: 'Player',
+      round: 'This round',
+      note: 'Note',
+      final: 'Final standings',
+      againstYou: 'You against each player',
+      timeLeft: 'Time left',
+      summary: (title: string, points: string, place: number, total: string) => `${title}, ${points}. You are in place ${place} with ${total}.`,
+    },
+  },
 
   /** Home, tables, waiting room, how to play, settings. */
   menus: {},
