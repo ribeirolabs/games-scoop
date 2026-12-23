@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { BONUSES, POINTS } from '@scoop/rules';
 import { signed, text } from '../text/index.ts';
-import { Button, ButtonLink, Dialog } from '../ui/index.ts';
+import { Button, ButtonLink, Dialog, Sheet } from '../ui/index.ts';
 
 const t = text.menus.points;
 /** 6s, queens. Numbers stay numbers so the table is quick to read. */
@@ -43,6 +43,6 @@ export function PointsGuide({ close }: { close: ReactNode }) {
   );
 }
 
-export const PointsPage = () => <main className="sheet points-page"><PointsGuide close={<ButtonLink to="#/how" height={44}>{t.close}</ButtonLink>} /></main>;
+export const PointsPage = () => <Sheet className="points-page"><PointsGuide close={<ButtonLink to="#/how" height={44}>{t.close}</ButtonLink>} /></Sheet>;
 /** Over a game in progress. */
 export const PointsDialog = ({ onClose }: { onClose(): void }) => <Dialog label={t.title} className="wide" onClose={onClose}><PointsGuide close={<Button height={44} onClick={onClose}>{t.close}</Button>} /></Dialog>;

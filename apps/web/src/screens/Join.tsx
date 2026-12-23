@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { TablePeek } from '@scoop/protocol';
 import { text } from '../text/index.ts';
-import { BackLink, Button, FaceImg, usePhone } from '../ui/index.ts';
+import { BackLink, Button, FaceImg, Sheet, usePhone } from '../ui/index.ts';
 import { ErrorPage, Notice, problemOf, SoloOnly, type Problem } from './Notices.tsx';
 import { hasSeatAt, rememberTable, type Player } from './player.ts';
 import { useNet } from './net.ts';
@@ -36,7 +36,7 @@ export function Join() {
   };
   const problem = why === 'short' ? { title: t.shortCode } : why && text.signal.errors[why];
   return (
-    <main className="sheet join">
+    <Sheet className="join">
       <form className="split" onSubmit={submit} noValidate>
         <section className="split-felt code">
           <BackLink />
@@ -53,7 +53,7 @@ export function Join() {
           <Button type="submit" look="gold" height={60} disabled={busy}>{busy ? t.finding : phone ? t.find : t.sit}</Button>
         </section>
       </form>
-    </main>
+    </Sheet>
   );
 }
 
@@ -82,7 +82,7 @@ export function Invite({ code, onSit }: { code: string; onSit(me: Player): void 
   };
   const host = peek?.host;
   return (
-    <main className="sheet join">
+    <Sheet className="join">
       <form className="split invite" onSubmit={submit} noValidate>
         <section className="split-felt">
           <BackLink />
@@ -100,6 +100,6 @@ export function Invite({ code, onSit }: { code: string; onSit(me: Player): void 
           </div>
         </section>
       </form>
-    </main>
+    </Sheet>
   );
 }

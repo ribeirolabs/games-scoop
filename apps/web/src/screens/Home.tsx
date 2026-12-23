@@ -10,11 +10,11 @@ import { useNet } from './net.ts';
 
 /** The scene says where it leaves room. The title and menu fit themselves into that. */
 function layout(w: number, h: number) {
-  const { shape, title, menu } = homeSpace(w, h), wide = shape === 'wide', small = wide && (menu.h < 480 || menu.w < 460);
+  const { shape, title, menu } = homeSpace(w, h), wide = shape === 'wide', small = wide && (menu.h < 480 || menu.w < 420);
   // 176 in the computer picture, 128 on the phone.
   const size = Math.floor(Math.min(small ? 88 : w < 560 ? 128 : 176, wide ? 999 : title.h * 0.8, w * (wide ? 0.3 : 0.32)) / 4) * 4;
   const style = {
-    '--title': `${size}px`, '--title-h': `${title.h}px`, '--menu-y': `${menu.y}px`, '--menu-h': `${menu.h}px`, '--menu-w': `${menu.w}px`,
+    '--title': `${size}px`, '--title-h': `${title.h}px`, '--menu-y': `${menu.y}px`, '--menu-h': `${menu.h}px`, '--menu-w': `${menu.w}px`, '--menu-x': `${Math.max(24, Math.min(72, menu.w - 392))}px`,
   } as CSSProperties;
   return { wide, small, style, stamp: size >= 160 ? 4 : size >= 112 ? 3 : 2, tablet: !wide && w >= 560 };
 }

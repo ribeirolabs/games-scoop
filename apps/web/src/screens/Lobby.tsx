@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ClientMessage, SeatView, TableView } from '@scoop/protocol';
 import { text } from '../text/index.ts';
 import { Back, Plus } from '../art/icons.tsx';
-import { Button, clockText, FaceImg, TableShape, useWide } from '../ui/index.ts';
+import { Button, clockText, FaceImg, Sheet, TableShape, useWide } from '../ui/index.ts';
 import { inviteLink } from './router.ts';
 import { TableSettingsDialog } from './TableForm.tsx';
 
@@ -35,7 +35,7 @@ export function Lobby({ view, onSend, onLeave }: { view: TableView; onSend(messa
   const line = me.away ? `${text.signal.youAway}.` : hosting || me.ready ? say : t.sayReady;
 
   return (
-    <main className="sheet lobby">
+    <Sheet className="lobby">
       <h1 className="unseen">{t.title}</h1>
       <header className="sheet-head lobby-head">
         <button type="button" className="back" onClick={onLeave}><Back />{t.leave}</button>
@@ -62,7 +62,7 @@ export function Lobby({ view, onSend, onLeave }: { view: TableView; onSend(messa
         </div>
       </footer>
       {changing && hosting && <TableSettingsDialog value={settings} taken={view.seats.length} onChange={(next) => onSend({ type: 'settings', settings: next })} onClose={() => setChanging(false)} />}
-    </main>
+    </Sheet>
   );
 }
 
