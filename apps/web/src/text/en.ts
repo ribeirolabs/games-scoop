@@ -306,7 +306,8 @@ export const en = {
 
   /** One hand, two hands, records. */
   solo: {
-    points: (n: number) => (n === 1 ? '1 point' : `${n} points`),
+    /** In words, because a zero in the title letters looks like an o. */
+    points: (n: number) => (n === 0 ? 'No points' : n === 1 ? '1 point' : `${n} points`),
     /** Above the table. */
     heading: { one: (n: number, of: number) => `Hand ${n} of ${of}`, two: (n: number, of: number) => `Round ${n} of ${of}` },
 

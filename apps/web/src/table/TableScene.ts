@@ -305,7 +305,7 @@ export class TableScene implements Scene {
       this.speak(say.toHand(cardName(card)));
       return;
     }
-    const to = nextFree(this.cards, this.board, this.at?.tabs ? [] : [0, 1]);
+    const to = nextFree(this.cards, this.board, [0, 1]);
     if (to) this.put(card, to);
     else {
       this.bodies.get(card)!.vr += 6 * feel().tilt;

@@ -50,6 +50,8 @@ if (typeof addEventListener === 'function') addEventListener('hashchange', moved
 
 export function go(path: string): void {
   location.hash = path;
+  // Now, not when the event arrives, so nothing is drawn in between.
+  moved();
 }
 const listen = (tell: () => void) => {
   listeners.add(tell);

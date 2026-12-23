@@ -266,3 +266,18 @@ test('with no server nothing tries to connect', async () => {
   expect(socket).not.toHaveBeenCalled();
   vi.unstubAllGlobals();
 });
+
+test('a card placed just before the page closes or reloads is still sent', () => {
+  const page = new EventTarget();
+  vi.stubGlobal('addEventListener', page.addEventListener.bind(page));
+  vi.stubGlobal('removeEventListener', page.removeEventListener.bind(page));
+  client.close();
+  client = connectTable({ url: 'ws://x', me: { name: 'Me', face: 'teo' }, socket: FakeSocket as unknown as new (url: string) => WebSocket, token: { get: () => stored, set: (t) => { stored = t; } } });
+  comeIn();
+  client.send({ type: 'arrange', round: 1, spots: spots(1) });
+  client.send({ type: 'arrange', round: 1, spots: spots(2) });
+  expect(last().said('arrange')).toHaveLength(1);
+  page.dispatchEvent(new Event('pagehide'));
+  expect(last().said('arrange').map((m) => (m as { spots: Spots }).spots)).toEqual([spots(1), spots(2)]);
+  vi.unstubAllGlobals();
+});

@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react';
 import type { ErrorCode } from '@scoop/protocol';
 import { text } from '../text/index.ts';
-import { Button, ButtonLink } from '../ui/index.ts';
+import { Button, ButtonLink, Sheet } from '../ui/index.ts';
 
 export type Problem = ErrorCode | 'no-signal';
 /** What went wrong with a call to the server. Net errors carry a `code`; anything else is no answer at all. */
@@ -16,13 +16,13 @@ export const Notice = ({ title, say }: { title: string; say?: string }) => <p cl
 /** A whole screen with one thing to say and a way out. */
 export function MessagePage({ title, say, children }: { title: string; say: string; children: ReactNode }) {
   return (
-    <main className="sheet message">
+    <Sheet className="message">
       <div className="column">
         <h1 className="title">{title}</h1>
         <p className="quiet">{say}</p>
         <div className="buttons">{children}</div>
       </div>
-    </main>
+    </Sheet>
   );
 }
 

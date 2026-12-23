@@ -107,7 +107,7 @@
 @container (min-height: 500px) and (min-aspect-ratio: 1/1) {
   .st-facts { flex: 1; }
   .st-told .st-foot { gap: calc(var(--u) * 24); }
-  .st-told .st-wait { white-space: normal; width: calc(var(--u) * 150); text-align: right; }
+  .st-told .st-wait { white-space: normal; width: calc(var(--u) * 210); text-align: right; }
 }
 @keyframes st-in { from { opacity: 0; transform: translateX(calc(var(--u) * -40)); } }
 @keyframes st-land { from { opacity: 0; transform: scale(1.8); } }
