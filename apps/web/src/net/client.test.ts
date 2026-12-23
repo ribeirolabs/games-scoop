@@ -220,6 +220,21 @@ test('a refusal during play is shown, and goes with the next move', () => {
   expect(client.state().error).toBeNull();
 });
 
+test('"I\'m back" is said again when the signal drops before the next deal, and not after it', () => {
+  const me = (part: object) => { const v = view({ hand: null }); Object.assign(v.seats[0]!, part); return v; };
+  const again = (v: TableView) => { last().die(); vi.advanceTimersByTime(20_000); comeIn(v); };
+  comeIn(me({ away: true }));
+  client.send({ type: 'back' });
+  expect(last().said('back')).toHaveLength(1);
+  again(me({ away: true }));
+  expect(last().said('back')).toHaveLength(1);
+  again(me({ away: true, returning: true }));
+  expect(last().said('back')).toHaveLength(0);
+  last().say({ type: 'table', view: view({ round: 2 }), now: serverNow() });
+  again(me({ away: true }));
+  expect(last().said('back')).toHaveLength(0);
+});
+
 test('after leaving, the same link gives the same seat: the token stays on the device', () => {
   const kept = new Map<string, string>();
   vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => kept.set(k, v) });

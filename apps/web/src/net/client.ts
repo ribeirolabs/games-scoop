@@ -48,6 +48,8 @@ export function connectTable({ url, me, token, socket: Socket = WebSocket }: Tab
   /** The last arrangement the server has from us. */
   let arranged: Spots | null = null;
   let ready: boolean | null = null;
+  /** Pressed "I'm back" and not dealt in yet. The server forgets it when the signal drops. */
+  let back = false;
   let seen: { round: number; phase: string } | null = null;
 
   // ---- The socket
@@ -198,6 +200,7 @@ export function connectTable({ url, me, token, socket: Socket = WebSocket }: Tab
   function forgetOld(view: TableView): void {
     if (view.phase !== 'arranging' || mine?.round !== view.round || !isLegalPlacement(mine.spots, view.hand?.dealt ?? [])) mine = arranged = null;
     if (view.phase !== 'waiting') ready = null;
+    if (!view.seats.find((s) => s.seat === view.you)?.away) back = false;
     if (view.phase !== seen?.phase || view.round !== seen.round) seen = null;
   }
 
@@ -212,6 +215,7 @@ export function connectTable({ url, me, token, socket: Socket = WebSocket }: Tab
       if (seat.set && !mine.set) transmit({ type: 'edit', round: view.round });
       if (mine.set ? !seat.set : !sameSpots(mine.spots, view.hand.spots)) transmit({ type: mine.set ? 'set' : 'arrange', round: view.round, spots: mine.spots });
     }
+    if (back && !seat?.returning) transmit({ type: 'back' });
     if (ready !== null) transmit({ type: 'ready', ready });
     if (seen) transmit({ type: 'next', ...seen } as ClientMessage);
   }
@@ -271,6 +275,10 @@ export function connectTable({ url, me, token, socket: Socket = WebSocket }: Tab
 
       case 'ready':
         ready = message.ready;
+        break;
+
+      case 'back':
+        back = true;
         break;
 
       case 'leave':
