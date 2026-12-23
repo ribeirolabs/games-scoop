@@ -32,7 +32,7 @@ Home ─┬─ Play with friends → New table → Waiting room ─┐
 | Match end | PixelMatchEnd | PixelMatchEndPhone, and the feel test |
 | A friend loses signal | PixelDrop | PixelDropPhone |
 | You lose signal | PixelOffline | PixelOfflinePhone |
-| Someone is gone, host chooses | PixelLeft | PixelLeftPhone |
+| You are away: the "I'm back" button | not drawn; PixelLeft shows the old host's choice, which was dropped | PixelLeftPhone, same |
 | Play alone | PixelAlone | PixelAlonePhone |
 | Solo, one hand | PixelSolo, PixelSoloResult | use the phone table |
 | Solo, two hands | PixelTwoHands | PixelTwoHandsPhone |
