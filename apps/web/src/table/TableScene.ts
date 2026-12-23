@@ -2,9 +2,11 @@ import { suitOf, valueOf, type Card } from 'poker-hands';
 import { ROW_INDEXES, rowOfSpot, SPOT_COUNT, type Spots } from '@scoop/rules';
 import type { ArrangeProps } from '../contracts.ts';
 import { buzz, CH, COL, CW, drawCard, feel, hiss, newCard, px, S, stepCard, still, wake, type CardBody, type Scene, type Stage } from '../kit/index.ts';
+import { settings } from '../settings.ts';
 import { text } from '../text/index.ts';
 import { arrange, cardAt, clearBoards, fillRest, isComplete, nextFree, place, sortHand, spotOf, toHand, type Arrangement, type Sort, type Spot } from './arrangement.ts';
 import { drawLamp, drawShelf } from './corner.ts';
+import { Press } from './hold.ts';
 import { handXY, inside, layoutTable, spotXY, zoneAt, type Layout } from './layout.ts';
 import { drawOval, makeOval, type Oval } from './oval.ts';
 import { blend, clockText, drawPanel, frame, panelShape, type Seat } from './panel.ts';
@@ -18,7 +20,7 @@ export interface TableView {
   cards: Arrangement;
   complete: boolean;
   dragging: boolean;
-  /** "Fill the rest" is still laying cards down. Set hand waits, so a double tap cannot set by accident. */
+  /** "Fill the rest" is still laying cards down. Set hand waits, so a stray tap cannot set by accident. */
   filling: boolean;
   /** "Reset the table?" is on screen. */
   asking: boolean;
@@ -34,13 +36,13 @@ export interface TableView {
   /** The last thing to read aloud. `n` tells two equal ones apart. */
   said: { text: string; n: number };
 }
-interface Drag { body: CardBody; card: Card; pointer: number; gx: number; gy: number; sx: number; sy: number; moved: boolean; home: number; /** The leftover card that was picked up before this one was touched. */ swap: Card | null }
+interface Drag { body: CardBody; card: Card; pointer: number; gx: number; gy: number }
 
 /** How long to trust a press before the server agrees, ms. */
 const DOUBT = 4000;
-/** Two taps are one double tap when the second ends this soon after the first, ms, and this near, in screen pixels. */
-const TWICE = 320;
-const NEAR = { hand: 24, table: 40 };
+/** The ring around a held finger, from its middle, in screen pixels. Wide enough to see past a fingertip. */
+const RING = { finger: 46, mouse: 26 };
+const DOTS = 16;
 const mouse = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;
 const say = text.arrange.aloud;
 export const cardName = (card: Card) => say.card(text.cards.rank[valueOf(card)] ?? String(valueOf(card)), say.suits[suitOf(card)]);
@@ -77,11 +79,8 @@ export class TableScene implements Scene {
   private left: number;
   private beat = 0;
   private asking = false;
-  /** Where a finger went down on nothing. */
-  private start: { pointer: number; x: number; y: number } | null = null;
-  private tapped: { at: number; x: number; y: number; zone: 'hand' | 'table'; before: Arrangement } | null = null;
-  /** After a double tap, a third tap in the same burst means nothing. */
-  private deafUntil = 0;
+  /** A finger that is down, on a card or beside them. Nothing moves until it lets go, slides or has held long enough. */
+  private pressed: { at: Press; card: Card | null; zone: 'hand' | 'table' | null; ring: number } | null = null;
   private clockHop = 0;
   private said = { text: '', n: 0 };
   private view: TableView;
@@ -211,7 +210,7 @@ export class TableScene implements Scene {
     if (!at || !stage || this.over) return;
     const { drag, cards } = this, rest = drag ? cards.hand.filter((c) => c !== drag.card) : cards.hand;
     // The hand opens a gap where the dragged card would land.
-    this.gap = !drag ? -1 : !drag.moved ? drag.home : this.hover ? -1 : this.handAt(drag.body, rest.length + 1);
+    this.gap = !drag || this.hover ? -1 : this.handAt(drag.body, rest.length + 1);
     const count = rest.length + (this.gap >= 0 ? 1 : 0);
     if (!this.dealing) rest.forEach((card, i) => {
       const j = this.gap >= 0 && i >= this.gap ? i + 1 : i, [x, y, r] = handXY(at, j, count);
@@ -284,7 +283,7 @@ export class TableScene implements Scene {
   // ---------- changes. Every one goes through here.
   private change(next: Arrangement, keepSort = true): void {
     const was = this.cards;
-    this.tapped = null;
+    this.pressed = null;
     this.asking = false;
     if (!keepSort) this.sort = null;
     else if (this.sort && next.hand !== was.hand) next = sortHand(next, this.sort);
@@ -438,6 +437,7 @@ export class TableScene implements Scene {
   show = (board: number): void => {
     wake();
     if (board === this.board || !(board in this.cards.boards)) return;
+    this.pressed = null;
     this.hurryFill();
     this.board = board;
     S.over();
@@ -478,7 +478,7 @@ export class TableScene implements Scene {
     this.done();
   };
   answer = (yes: boolean): void => {
-    if (!this.asking || Date.now() < this.deafUntil) return;
+    if (!this.asking) return;
     this.asking = false;
     if (yes) this.clear();
     else this.done();
@@ -496,38 +496,26 @@ export class TableScene implements Scene {
   // ---------- fingers
   down(x: number, y: number, e: PointerEvent): boolean {
     wake();
-    this.start = null;
-    if (this.phase !== 'play' || e.button > 0 || (this.drag && !e.isPrimary) || Date.now() < this.deafUntil) return false;
+    if (this.phase !== 'play' || e.button > 0 || e.ctrlKey) return false; // on a Mac, control and click is a right click
+    if ((this.drag || this.pressed) && !e.isPrimary) { this.pressed?.at.giveUp(); return false; }
     if (this.asking) { this.answer(false); return false; } // a tap beside the question is a no
-    this.hurryFill();
     if (this.drag) this.letGo(); // its "up" never came
     let hit: [Card, CardBody] | null = null;
     for (const [card, c] of this.bodies) {
       if (Math.abs(c.x - x) < (CW / 2) * c.ts + 3 && Math.abs(c.y - y) < (CH / 2) * c.ts + 3 && (!hit || c.z > hit[1].z)) hit = [card, c];
     }
-    const swap = this.picked && this.cards.hand.includes(this.picked) && isComplete(this.cards) ? this.picked : null;
-    this.picked = null;
-    if (!hit) {
-      this.start = { pointer: e.pointerId, x, y };
-      this.done();
-      return false;
-    }
-    const [card, c] = hit;
-    this.drag = { card, body: c, pointer: e.pointerId, gx: c.x - x, gy: c.y - y, sx: x, sy: y, moved: false, home: this.cards.hand.indexOf(card), swap };
-    this.settle();
-    c.z = 99;
-    c.ts = this.at!.boardScale * 1.16;
-    c.vs += 3;
-    S.pick();
-    buzz(6);
-    this.tell();
+    const card = hit && hit[0], zone = !card ? zoneAt(this.at!, x, y) : spotOf(this.cards, card) ? 'table' : 'hand';
+    this.pressed = { at: new Press(e.pointerId, x, y, e.isPrimary && this.canHold(zone)), card, zone, ring: e.pointerType === 'mouse' ? RING.mouse : RING.finger };
     return true;
   }
   move(x: number, y: number, e: PointerEvent): void {
+    const p = this.pressed;
+    if (p?.at.pointer === e.pointerId && p.at.slipped(x, y, this.pixels())) {
+      this.pressed = null;
+      if (p.card) this.lift(p.card, p.at);
+    }
     const d = this.drag;
     if (!d || d.pointer !== e.pointerId) return;
-    if (Math.hypot(x - d.sx, y - d.sy) > 7) d.moved = true;
-    if (!d.moved) return;
     d.body.tx = x + d.gx;
     d.body.ty = y + d.gy - 14;
     // Over a tab: that board comes in.
@@ -540,56 +528,76 @@ export class TableScene implements Scene {
     if (this.gap >= 0 && this.gap !== gap) hiss(2600, 0.02, 0.07);
   }
   up(x: number, y: number, e: PointerEvent): void {
-    const d = this.drag, { start } = this;
-    this.start = null;
-    if (!d) {
-      if (start?.pointer === e.pointerId && e.type !== 'pointercancel' && Math.hypot(x - start.x, y - start.y) < 10) this.tap(x, y, e);
+    const p = this.pressed, d = this.drag;
+    if (p?.at.pointer === e.pointerId) {
+      this.pressed = null;
+      if (e.type !== 'pointercancel' && this.free && !this.asking && p.at.isTap && !p.at.slipped(x, y, this.pixels())) this.tap(p.card);
       return;
     }
-    if (d.pointer !== e.pointerId) return;
+    if (!d || d.pointer !== e.pointerId) return;
     if (e.type === 'pointercancel') return this.letGo();
-    if (!d.moved && this.tap(x, y, e)) return;
-    const { tapped } = this;
     const { hover } = this, { card } = d;
-    const index = d.moved && !hover ? this.handAt(d.body, this.cards.hand.filter((c) => c !== card).length + 1) : -1;
+    const index = hover ? -1 : this.handAt(d.body, this.cards.hand.filter((c) => c !== card).length + 1);
     this.drag = this.hover = null;
-    if (!d.moved) {
-      const at = spotOf(this.cards, card);
-      if (at && d.swap) this.put(d.swap, at);
-      else if (!at && isComplete(this.cards)) this.offer(card, d.swap);
-      else this.send(card);
-      this.tapped = tapped; // sending a card does not end the wait for a second tap
-    }
-    else if (hover) this.put(card, hover);
+    if (hover) this.put(card, hover);
     else {
       this.change(toHand(this.cards, card, index), this.cards.hand[index] === card);
       this.speak(say.toHand(cardName(card)));
     }
-    this.land(!d.moved && d.swap ? d.swap : card);
+    this.land(card);
     this.done();
   }
-  /**
-   * True when this was the second of two quick taps. The first one has already done its work, so single taps never wait.
-   * On the table that is undone before asking. In the hand it only means that the tapped card went first.
-   */
-  private tap(x: number, y: number, e: PointerEvent): boolean {
-    const zone = zoneAt(this.at!, x, y), was = this.tapped, now = e.timeStamp || Date.now(); // when the finger was there, however late we hear of it
-    this.tapped = zone && { at: now, x, y, zone, before: this.cards };
-    if (!zone || was?.zone !== zone || now - was.at > TWICE || Math.hypot(x - was.x, y - was.y) * this.pixels() > NEAR[zone]) return false;
-    this.drag = this.hover = this.tapped = null;
-    this.deafUntil = Date.now() + 350;
-    if (zone === 'hand') {
-      this.settle();
-      this.fill();
-    } else {
-      if (was.before !== this.cards) this.change(was.before);
-      this.askReset();
+  /** The finger slid: the card comes along. */
+  private lift(card: Card, from: Press): void {
+    this.hurryFill();
+    this.picked = null;
+    const c = this.bodies.get(card)!;
+    this.drag = { card, body: c, pointer: from.pointer, gx: c.x - from.x, gy: c.y - from.y };
+    this.settle();
+    c.z = 99;
+    c.ts = this.at!.boardScale * 1.16;
+    c.vs += 3;
+    S.pick();
+    buzz(6);
+    this.tell();
+  }
+  private tap(card: Card | null): void {
+    this.hurryFill();
+    // A leftover card that was picked up before this one was touched.
+    const swap = this.picked && this.cards.hand.includes(this.picked) && isComplete(this.cards) ? this.picked : null;
+    this.picked = null;
+    if (card) {
+      const at = spotOf(this.cards, card);
+      if (at && swap) this.put(swap, at);
+      else if (!at && isComplete(this.cards)) this.offer(card, swap);
+      else this.send(card);
+      this.land(swap ?? card);
     }
     this.done();
-    return true;
   }
+  private canHold(zone: 'hand' | 'table' | null): boolean {
+    return zone === 'hand' ? this.canFill() : zone === 'table' && this.canReset();
+  }
+  /** Held long enough: the hand fills the rest, the table asks before it resets. Letting go afterwards means nothing. */
+  private holdDone(zone: 'hand' | 'table' | null): void {
+    this.pressed = null;
+    if (!this.canHold(zone)) return;
+    S.pick();
+    buzz(14);
+    if (zone === 'hand') this.fill();
+    else this.askReset();
+  }
+  /** Another finger came down somewhere on the page. */
+  otherFinger = (pointer: number): void => {
+    if (this.pressed && this.pressed.at.pointer !== pointer) this.pressed.at.giveUp();
+  };
+  /** The page went away, or something opened over the table. Letting go will mean nothing. */
+  forgetPress = (): void => {
+    this.pressed = null;
+  };
   /** Drops nothing anywhere: the card goes back to where it was. */
   private letGo(): void {
+    this.pressed = null;
     if (!this.drag && !this.picked) return;
     this.drag = this.hover = this.picked = null;
     this.done();
@@ -610,6 +618,8 @@ export class TableScene implements Scene {
   // ---------- time
   step(dt: number): void {
     this.tick();
+    if (this.pressed && (this.phase !== 'play' || this.asking)) this.pressed = null;
+    if (this.pressed?.at.step(dt)) this.holdDone(this.pressed.zone);
     this.beat *= Math.exp(-4 * dt);
     this.clockHop *= Math.exp(-9 * dt);
     for (const c of this.bodies.values()) stepCard(c, dt);
@@ -682,6 +692,7 @@ export class TableScene implements Scene {
     this.drawClock(hot);
     for (const c of [...this.bodies.values()].sort((a, b) => a.z - b.z)) if (Math.abs(c.x - stage.ox) < stage.W) drawCard(stage, c);
     this.drawDread();
+    this.drawRing();
     stage.drawPops();
     stage.drawBits();
   }
@@ -749,11 +760,24 @@ export class TableScene implements Scene {
     const stage = this.stage!, at = this.at!, how = mouse ? 'click' : 'tap', { length } = this.cards.hand;
     if (isComplete(this.cards) && !this.late) {
       // Under the cards left over, or beside them in the tray.
-      const say = this.picked ? text.arrange.hintSwap[how] : text.arrange.hintReset[how], [x, y] = length ? handXY(at, 0, length) : [at.hand.x, at.tray ? at.tray.y + at.tray.h / 2 : at.hand.y];
+      const say = this.picked ? text.arrange.hintSwap[how] : text.arrange.hintReset, [x, y] = length ? handXY(at, 0, length) : [at.hand.x, at.tray ? at.tray.y + at.tray.h / 2 : at.hand.y];
       if (length && at.tray) return stage.text(say, x - (CW / 2) * at.handScale - 24, y, 20, COL.lilac, { align: 'right' });
       return stage.text(say, at.hand.x, length ? y + (CH / 2) * at.handScale + 26 : y, 20, COL.lilac);
     }
-    if (length === this.props.dealt.length) stage.text(text.arrange.hintFill[how], at.boardX[at.tabs ? this.board : 0]!, spotXY(at, 0, 10)[1], 20 * Math.min(1, at.boardScale), '#f0d3d8');
+    if (length === this.props.dealt.length) stage.text(text.arrange.hintFill, at.boardX[at.tabs ? this.board : 0]!, spotXY(at, 0, 10)[1], 20 * Math.min(1, at.boardScale), '#f0d3d8');
+  }
+  /** Dots that light up around a held finger. With less motion they are all lit at once and stay so. */
+  private drawRing(): void {
+    const part = this.pressed?.at.progress ?? null;
+    if (part === null) return;
+    const stage = this.stage!, { at, ring } = this.pressed!, unit = 1 / this.pixels(), lit = still || settings().lessMotion ? DOTS : 1 + Math.floor(part * (DOTS - 1));
+    for (let i = 0; i < DOTS; i++) {
+      const a = (i / DOTS) * Math.PI * 2, small = ring === RING.mouse ? 0.7 : 1, on = i < lit;
+      const x = at.x + Math.round((Math.sin(a) * ring) / 2) * 2 * unit, y = at.y - Math.round((Math.cos(a) * ring) / 2) * 2 * unit;
+      const dot = (size: number, colour: string) => stage.box(x - (size * unit) / 2, y - (size * unit) / 2, size * unit, size * unit, colour);
+      dot(12 * small, COL.ink);
+      dot(on ? 8 * small : 4 * small, on ? COL.gold : COL.panelEdge);
+    }
   }
   private drawClock(hot: boolean): void {
     const stage = this.stage!, { x, y, box } = this.at!.clock, g = stage.g, k = Math.ceil(this.left), hop = this.clockHop;

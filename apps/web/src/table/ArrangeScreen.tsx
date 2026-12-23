@@ -19,6 +19,19 @@ export function ArrangeScreen(props: ArrangeProps) {
   const scene = useMemo(() => new TableScene(props), [dealId]); // the scene owns the arrangement until the next deal
   useLayoutEffect(() => scene.sync(props));
   const view = useSyncExternalStore(scene.subscribe, scene.snapshot);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = root.current!, off = new AbortController(), { signal } = off, all = { signal, capture: true };
+    addEventListener('pointerdown', (e) => scene.otherFinger(e.pointerId), all);
+    for (const name of ['blur', 'resize', 'scroll'] as const) addEventListener(name, (e) => { if (name !== 'blur' || e.target === window) scene.forgetPress(); }, all);
+    document.addEventListener('visibilitychange', scene.forgetPress, { signal });
+    // A menu or a question over the table takes the focus. The table's own parts, and what it sits in, do not count.
+    document.addEventListener('focusin', ({ target }) => { if (target instanceof Node && !el.contains(target) && !target.contains(el)) scene.forgetPress(); }, { signal });
+    // The browser's own long press: a menu, and on iPhones the magnifier and text selection. Buttons still need their click.
+    el.addEventListener('contextmenu', (e) => e.preventDefault(), { signal });
+    el.addEventListener('touchstart', (e) => { if (e.cancelable && !(e.target as Element).closest('button')) e.preventDefault(); }, { signal, passive: false });
+    return () => off.abort();
+  }, [scene]);
   const { layout: at, scale, phase } = view, two = view.cards.boards.length === 2, wide = at?.kind === 'wide';
   const box = (r: Rect): CSSProperties => ({ left: r.x * scale, top: r.y * scale, width: r.w * scale, height: r.h * scale });
   const free = phase === 'play', slow = arranging(others);
@@ -37,14 +50,14 @@ export function ArrangeScreen(props: ArrangeProps) {
   const sort = (phase !== 'wait' || wide) && (
     <button type="button" className="tb-button" disabled={!free || !view.cards.hand.length} onClick={() => scene.sortBy(by)}>{by === 'rank' ? t.byRank : t.bySuit}</button>
   );
-  // Two quick taps mean nothing to a keyboard or a screen reader, so they get unseen buttons, about where the gestures are.
+  // A hold means nothing to a keyboard or a screen reader, so they get unseen buttons, about where the gestures are.
   // Never `disabled`: that would throw the keyboard's focus away.
   const key = (r: Rect, label: string, on: boolean, act: () => void) => (
     <button type="button" className="tb-key" style={box(r)} aria-label={label} aria-disabled={!on} onClick={act} />
   );
 
   return (
-    <div className="tb" onPointerDown={wake}>
+    <div ref={root} className="tb" onPointerDown={wake}>
       <div className="tb-inner">
         <div aria-hidden="true"><StageView scene={scene} label="" /></div>
         {at && (
