@@ -220,6 +220,25 @@ test('a refusal during play is shown, and goes with the next move', () => {
   expect(client.state().error).toBeNull();
 });
 
+test('after leaving, the same link gives the same seat: the token stays on the device', () => {
+  const kept = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => kept.set(k, v) });
+  vi.stubGlobal('WebSocket', FakeSocket);
+  const on = createNet('https://play.example');
+  const first = on.joinTable('k7qz ', { name: 'Me', face: 'teo' });
+  comeIn();
+  first.send({ type: 'leave' });
+  const again = on.joinTable('K7QZ', { name: 'Me', face: 'teo' });
+  last().accept();
+  expect(last().sent[0]).toMatchObject({ type: 'hello', token: 'secret' });
+  again.close();
+  const other = on.joinTable('ABCD', { name: 'Me', face: 'teo' });
+  last().accept();
+  expect(last().sent[0]).toMatchObject({ type: 'hello', token: null });
+  other.close();
+  vi.unstubAllGlobals();
+});
+
 test('with no server nothing tries to connect', async () => {
   const fetch = vi.spyOn(globalThis, 'fetch'), socket = vi.fn();
   vi.stubGlobal('WebSocket', socket);

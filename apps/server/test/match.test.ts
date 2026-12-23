@@ -101,6 +101,8 @@ test('four clients finish a 5-round match, one of them dropping and coming back'
       teo.connect();
       await until(() => teo.client.state().link === 'open', 'Teo to look in');
       expect(teo.view.hand).toBeNull();
+      expect(teo.view.you).toBe(3);
+      expect(teo.view.seats[3]).toMatchObject({ away: true, returning: false, total: totals[3] });
       teo.client.send({ type: 'back' });
       await until(() => host.view.seats[3]!.returning, 'Teo to be returning');
     }
