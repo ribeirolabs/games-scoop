@@ -1,0 +1,20 @@
+{
+  "name": "@scoop/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A whole match in real browsers, against the real server on this machine.",
+  "scripts": {
+    "e2e": "npm run build:web --prefix ../server && playwright test",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@scoop/protocol": "*",
+    "@scoop/rules": "*",
+    "poker-hands": "*"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "wrangler": "^4.177.0"
+  }
+}

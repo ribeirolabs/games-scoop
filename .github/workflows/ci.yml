@@ -24,6 +24,22 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with: { path: apps/web/dist }
 
+  # Four browsers, one table, a whole match. About 4 minutes.
+  match:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: screens, path: apps/e2e/test-results, if-no-files-found: ignore }
+
   pages:
     needs: check
     if: github.ref == 'refs/heads/main'
