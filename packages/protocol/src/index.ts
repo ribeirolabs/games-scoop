@@ -120,8 +120,16 @@ export const STILL_HERE_ANSWER = 'pong';
 /**
  * HTTP, next to the socket:
  *   POST /api/tables          { settings }  -> { code }
- *   GET  /api/tables/:code                  -> { seats: { name, face }[], open: number, phase }  or 404
+ *   GET  /api/tables/:code                  -> TablePeek  or 404
  *   GET  /api/tables/:code/socket           -> WebSocket
  */
 export interface CreateTableResponse { code: string }
-export interface TablePeek { seats: { name: string; face: Face }[]; open: number; phase: Phase }
+export interface TablePeek {
+  seats: { name: string; face: Face }[];
+  /** Seats a new player could take now. 0 once the match has started. */
+  open: number;
+  phase: Phase;
+  /** null while nobody is seated. */
+  host: { name: string; face: Face } | null;
+  settings: TableSettings;
+}

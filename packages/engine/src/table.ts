@@ -44,7 +44,7 @@ export interface Table {
   phase: Phase;
   settings: TableSettings;
   round: number;
-  /** The host. null while nobody is seated. */
+  /** Whose table it is. While their seat is held someone else acts as host: see `hostOf`. null while nobody is seated. */
   owner: SeatIndex | null;
   /** null in `standings` means paused: too few players to deal. */
   deadline: number | null;
@@ -94,6 +94,14 @@ export function wakeAt(t: Table): number {
   return Math.min(...times);
 }
 
+/** The owner. While they have no signal, the next player round the table, until they are back. */
+export function hostOf(t: Table): SeatIndex | null {
+  const { owner } = t;
+  if (owner === null || seatAt(t, owner)?.connected) return owner;
+  const here = t.seats.filter((s) => s.connected && !s.away);
+  return (here.find((s) => s.seat > owner) ?? here[0])?.seat ?? owner;
+}
+
 /** The only way a table changes. The table passed in is left as it was. */
 export function step(before: Table, event: TableEvent, env: Env): Step {
   const t = JSON.parse(JSON.stringify(before)) as Table;
@@ -115,14 +123,14 @@ function receive(t: Table, from: SeatIndex | null, m: ClientMessage | null, env:
   if (from === null) return m.type === 'hello' ? hello(t, m, env, out) : refuse(out, 'bad-message');
   const me = seatAt(t, from);
   if (!me?.connected) return refuse(out, 'not-allowed');
-  const isHost = t.owner === from;
+  const isHost = hostOf(t) === from;
 
   switch (m.type) {
     case 'hello':
       return refuse(out, 'bad-message');
 
     case 'ready':
-      if (t.phase !== 'waiting') return;
+      if (t.phase !== 'waiting' || me.away) return;
       me.ready = m.ready;
       break;
 
@@ -164,7 +172,7 @@ function receive(t: Table, from: SeatIndex | null, m: ClientMessage | null, env:
     case 'back':
       if (!me.away) return;
       // No next round to wait for.
-      if (t.phase === 'finished') me.away = false;
+      if (t.phase === 'finished' || t.phase === 'waiting') me.away = false;
       else me.returning = true;
       break;
 
@@ -214,6 +222,7 @@ function drop(t: Table, seat: SeatIndex, env: Env, out: Step): void {
   if (!them?.connected) return;
   // Someone away has no seat being held: they already lost their place in the round.
   Object.assign(them, { connected: false, returning: false, heldUntil: them.away ? null : env.now + SEAT_HELD_SECONDS * SECOND });
+  if (them.away && t.phase === 'waiting') removeSeat(t, them);
   out.tell = true;
   advance(t, env);
 }
@@ -226,7 +235,7 @@ function removeSeat(t: Table, seat: Seat): void {
   t.seats = t.seats.filter((s) => s !== seat);
 }
 
-/** When the host is away or gone, the next player round the table takes over, for good. With nobody to take over it stays. */
+/** When the owner is away or gone, the next player round the table takes over, for good. With nobody to take over it stays. */
 function checkHost(t: Table): void {
   if (!t.seats.length) t.owner = null;
   const owner = t.owner;
@@ -238,7 +247,11 @@ function checkHost(t: Table): void {
 
 // ---- A match
 
-const canStart = (t: Table): boolean => t.seats.length >= MIN_PLAYERS && t.seats.every((s) => s.connected && (s.ready || s.seat === t.owner));
+/** Someone still away after the last match keeps their seat, but nobody waits for them. */
+function canStart(t: Table): boolean {
+  const playing = t.seats.filter((s) => !s.away);
+  return playing.length >= MIN_PLAYERS && playing.every((s) => s.connected && (s.ready || s.seat === hostOf(t)));
+}
 
 function startMatch(t: Table, env: Env): void {
   for (const s of t.seats) s.total = 0;
@@ -318,10 +331,10 @@ function finish(t: Table): void {
   for (const s of t.seats) Object.assign(s, { hand: null, ready: false });
 }
 
-/** Play again: whoever is still here, back in the waiting room, points at zero. */
+/** Play again: back in the waiting room, points at zero. Someone looking on while away stays away until they say they are back. */
 function backToWaiting(t: Table): void {
   t.seats = t.seats.filter((s) => s.connected || !s.away);
-  for (const s of t.seats) Object.assign(s, { away: false, returning: false, ready: false, total: 0 });
+  for (const s of t.seats) Object.assign(s, { returning: false, ready: false, total: 0 });
   Object.assign(t, { phase: 'waiting', round: 0, showdown: null, deadline: null });
 }
 

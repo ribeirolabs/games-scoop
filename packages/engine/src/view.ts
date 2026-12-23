@@ -1,6 +1,6 @@
 import type { SeatIndex, SeatView, TablePeek, TableView } from '@scoop/protocol';
 import { placedCount } from '@scoop/rules';
-import { seatAt, type Seat, type Table } from './table.ts';
+import { hostOf, seatAt, type Seat, type Table } from './table.ts';
 
 /** The table as one player may see it. Built field by field, so nothing gets out by accident. */
 export function viewFor(t: Table, you: SeatIndex): TableView {
@@ -13,7 +13,7 @@ export function viewFor(t: Table, you: SeatIndex): TableView {
     settings: t.settings,
     round: t.round,
     you,
-    host: t.owner ?? you,
+    host: hostOf(t) ?? you,
     seats: t.seats.map((s) => seatView(t, s)),
     deadline: t.deadline,
     hand: hand ? { dealt: hand.dealt, spots: hand.spots } : null,
@@ -31,7 +31,7 @@ function seatView(t: Table, s: Seat): SeatView {
     away: s.away,
     returning: s.returning,
     // The host is always ready to start: they have the button.
-    ready: s.connected && (s.ready || (t.phase === 'waiting' && s.seat === t.owner)),
+    ready: s.connected && (s.ready || (t.phase === 'waiting' && s.seat === hostOf(t) && !s.away)),
     set: s.hand?.set ?? false,
     placed: s.hand ? placedCount(s.hand.spots) : 0,
     total: s.total,
@@ -40,9 +40,12 @@ function seatView(t: Table, s: Seat): SeatView {
 
 /** What someone with the code may see before sitting down. */
 export function peek(t: Table): TablePeek {
+  const host = t.seats.find((s) => s.seat === hostOf(t));
   return {
     seats: t.seats.map(({ name, face }) => ({ name, face })),
     open: t.phase === 'waiting' ? Math.max(0, t.settings.seats - t.seats.length) : 0,
     phase: t.phase,
+    host: host ? { name: host.name, face: host.face } : null,
+    settings: t.settings,
   };
 }

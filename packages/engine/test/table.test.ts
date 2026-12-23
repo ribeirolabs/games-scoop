@@ -284,23 +284,52 @@ describe('losing signal', () => {
     expect(h.table.phase).toBe('finished');
   });
 
-  test('the host keeps the table for the held minute, then the next player has it for good', () => {
+  test('a dropped host is replaced at once, and has the table again if back within the minute', () => {
     const h = new Host({ clock: 120 }).start(4);
     h.drop(0);
-    expect(h.view(1).host).toBe(0);
+    expect(h.view(1).host).toBe(1);
+    h.say(1, { type: 'leave' });
+    expect(h.view(2).host).toBe(2); // not 1, who is away
     h.pass(59_000);
     h.back(0);
-    expect(h.view(1).host).toBe(0);
-    h.say(1, { type: 'leave' });
+    expect(h.view(2).host).toBe(0);
+  });
+
+  test('once the host is away the new host stays', () => {
+    const h = new Host({ clock: 120 }).start(4);
     h.drop(0);
     h.pass(60_000);
-    expect(h.view(2).host).toBe(2); // 1 is away too
     h.back(0);
     h.say(0, { type: 'back' });
-    h.toStandings(2, 3);
-    h.next(2, 3);
+    h.toStandings(1, 2, 3);
+    h.next(1, 2, 3);
     expect(h.seat(0).away).toBe(false);
-    expect(h.view(0).host).toBe(2);
+    expect(h.view(0).host).toBe(1);
+  });
+
+  test('back after the minute but before the clock ends: still away, and 13 placed cards count', () => {
+    const h = new Host().start(3);
+    h.say(2, { type: 'arrange', round: 1, spots: h.good(2) });
+    h.drop(2);
+    h.pass(65_000);
+    h.back(2);
+    expect(h.seat(2)).toMatchObject({ away: true, connected: true });
+    h.set(0); h.set(1);
+    expect(h.table.showdown!.result.players[2]!.status).toBe('played');
+    expect(h.seat(2).away).toBe(true);
+  });
+
+  test('going away and coming back works as often as it takes', () => {
+    const h = new Host().start(3);
+    for (let r = 1; r <= 4; r++) {
+      h.say(2, { type: 'leave' });
+      expect(h.back(2).welcome?.seat).toBe(2);
+      h.say(2, { type: 'back' });
+      h.toStandings(0, 1);
+      h.next(0, 1);
+      expect(h.seat(2)).toMatchObject({ away: false, returning: false });
+      expect(h.seat(2).hand).not.toBeNull();
+    }
   });
 
   test.each(['drop', 'leave'] as const)('everyone goes at once (%s): the match pauses, and two coming back is enough', (how) => {
@@ -389,6 +418,54 @@ describe('the end', () => {
     h.pass(5_000);
     h.say(0, { type: 'arrange', round: 1, spots: h.good(0) });
     expect(wakeAt(h.table)).toBe(at);
+  });
+});
+
+describe('play again with someone away', () => {
+  /** 1 is away but looking on, 2 is away and gone. */
+  const again = () => {
+    const h = new Host({ rounds: 5 }).start(4);
+    for (let r = 1; r < 5; r++) { h.toStandings(0, 1, 2, 3); h.next(0, 1, 2, 3); }
+    h.say(1, { type: 'leave' }); h.say(2, { type: 'leave' });
+    h.back(1);
+    h.toStandings(0, 3);
+    h.next(0, 3);
+    h.say(0, { type: 'start' });
+    return h;
+  };
+
+  test('they keep the seat, still away, and nobody waits for them', () => {
+    const h = again();
+    expect(h.table.seats.map((s) => [s.seat, s.away])).toEqual([[0, false], [1, true], [3, false]]);
+    h.say(3, { type: 'ready', ready: true });
+    expect(h.say(0, { type: 'start' }).error).toBeNull();
+    expect(h.table.seats.filter((s) => s.hand).map((s) => s.seat)).toEqual([0, 3]);
+    h.say(1, { type: 'back' });
+    h.toStandings(0, 3);
+    h.next(0, 3);
+    expect(h.seat(1).hand).not.toBeNull();
+  });
+
+  test('back in the waiting room, they play from the start and are waited for', () => {
+    const h = again();
+    h.say(1, { type: 'back' });
+    h.say(3, { type: 'ready', ready: true });
+    expect(h.say(0, { type: 'start' }).error).toBe('not-allowed');
+    h.say(1, { type: 'ready', ready: true });
+    expect(h.say(0, { type: 'start' }).error).toBeNull();
+    expect(h.table.seats.filter((s) => s.hand)).toHaveLength(3);
+  });
+
+  test('dropping while away frees the seat', () => {
+    const h = again();
+    h.drop(1);
+    expect(h.table.seats.map((s) => s.seat)).toEqual([0, 3]);
+  });
+
+  test('they do not count towards the two it takes', () => {
+    const h = again();
+    h.say(3, { type: 'leave' });
+    expect(h.say(0, { type: 'start' }).error).toBe('not-allowed');
   });
 });
 
