@@ -4,23 +4,49 @@ import { onSettings, settings } from '../settings.ts';
 let ac: AudioContext | null = null;
 let out: GainNode;
 let noise: AudioBuffer;
-/** Browsers stay silent until the first touch. Call this from a tap, before the first deal. */
+/** When a real gesture last asked for sound, and when it first asked without getting any. In performance.now() time. */
+let asked = -Infinity, waiting: number | null = null;
+const GRACE = 300, STUCK = 1000;
+
+/** Starts the audio, or starts it again. Only works during a gesture; `unlock` below sees to those, so calling this is a head start. */
 export function wake(): void {
-  if (ac) { if (ac.state !== 'running') ac.resume(); return; }
+  if (ac) { if (ac.state !== 'running') ac.resume().then(() => { waiting = null; }, () => { /* not a gesture for this browser: the next one tries again */ }); return; }
   try {
     ac = new AudioContext(); out = ac.createGain(); out.gain.value = settings().sound ? 0.55 : 0;
     const cp = ac.createDynamicsCompressor(); out.connect(cp); cp.connect(ac.destination);
     noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const a = noise.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
+    if (ac.state !== 'running') wake(); // Safari starts it asleep, even in a gesture
   } catch { ac = null }
 }
+/** The end of a touch counts as a gesture for audio, its start does not. So this listens to every gesture on the page, whatever the screen. */
+function unlock(): void {
+  const now = performance.now();
+  if (ac?.state === 'running') { waiting = null; return; }
+  // iOS can leave the audio asleep for good after a call or a lock. Asked a while ago and still nothing: start over.
+  if (ac && waiting !== null && now - waiting > STUCK) { ac.close().catch(() => { /* already gone */ }); ac = null; waiting = null; }
+  waiting ??= now;
+  asked = now;
+  wake();
+  if (ac?.state === 'running') waiting = null;
+}
+if (typeof document !== 'undefined') {
+  // Capturing, so it runs before the button or the card makes its sound.
+  for (const name of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(name, unlock, true);
+  addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') unlock(); }, true);
+  // Back from another app or a locked screen. Some browsers allow this without a touch.
+  document.addEventListener('visibilitychange', () => { if (ac && !document.hidden) wake(); });
+}
+/** Sounds made while asleep would pile up and all play at once on waking. Only the one from the gesture that wakes it may wait. */
+const heard = (): boolean => !!ac && settings().sound && (ac.state === 'running' || performance.now() - asked < GRACE);
+
 function tone(f: number, len = .12, vol = .2, type: OscillatorType = 'triangle', to = f, at = 0): void {
-  if (!ac || !settings().sound) return; const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+  if (!ac || !heard()) return; const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
   g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + len);
   o.connect(g); g.connect(out); o.start(t); o.stop(t + len + .02);
 }
 export function hiss(f: number, len = .05, vol = .25, to = f, q = 1.2, at = 0): void {
-  if (!ac || !settings().sound) return; const t = ac.currentTime + at, s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain();
+  if (!ac || !heard()) return; const t = ac.currentTime + at, s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain();
   s.buffer = noise; s.loop = true; b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(to, t + len);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); s.connect(b); b.connect(g); g.connect(out); s.start(t, Math.random() * .5); s.stop(t + len);
 }
