@@ -1,0 +1,96 @@
+/**
+ * The seams between parts built separately. Agree with the main session before changing one.
+ * Each part exports a React component that fills its parent and takes exactly these props.
+ */
+import type { ClientMessage, ErrorCode, Face, SeatIndex, SeatView, Showdown, TableView } from '@scoop/protocol';
+import type { Spots, TableSettings } from '@scoop/rules';
+import type { Card } from 'poker-hands';
+
+/** src/table/ArrangeScreen.tsx: the deal, dragging, the clock, setting, waiting for others. Buttons included. */
+export interface ArrangeProps {
+  /** Changes for each new deal. The same id coming back means carry on without dealing again. */
+  dealId: string;
+  /** 13 cards, or 26 with two boards. */
+  dealt: Card[];
+  /** One board, or two for the solo mode. Read when `dealId` changes; after that the screen owns the arrangement. */
+  boards: [Spots] | [Spots, Spots];
+  /** When the clock ends, on this device's own Date.now(). */
+  deadline: number;
+  /** Whole clock, in seconds, for how much of the rim is left. */
+  clock: number;
+  isSet: boolean;
+  me: { name: string; face: Face; total: number };
+  /** Everyone else, in turn order after you. Empty when alone. */
+  others: SeatView[];
+  /** Shown above the table, such as "Round 4 of 10". */
+  heading: string;
+  /** Second line, such as a solo run and record. */
+  note?: string;
+  /** Every change, unthrottled. */
+  onArrange(boards: Spots[]): void;
+  onSet(boards: Spots[]): void;
+  /** Leave out when a set hand cannot be taken back. */
+  onEdit?(): void;
+  onPointsGuide(): void;
+}
+
+/** src/show/ShowdownScreen.tsx: rows turning, bonuses, scoop, scooped, whole table, foul. Always ends on the server's numbers. */
+export interface ShowdownProps {
+  showdown: Showdown;
+  seats: SeatView[];
+  you: SeatIndex;
+  onDone(): void;
+}
+
+/** src/show/StandingsScreen.tsx: between rounds. */
+export interface StandingsProps {
+  showdown: Showdown;
+  seats: SeatView[];
+  you: SeatIndex;
+  round: number;
+  rounds: number;
+  /** On this device's own Date.now(). */
+  deadline: number | null;
+  onNext(): void;
+}
+
+/** src/show/MatchEndScreen.tsx: the podium. */
+export interface MatchEndProps {
+  seats: SeatView[];
+  you: SeatIndex;
+  /** Host only. */
+  onPlayAgain?(): void;
+  onHome(): void;
+}
+
+/** src/solo/SoloGame.tsx: both solo modes, start to finish. */
+export interface SoloProps {
+  mode: 'one' | 'two';
+  onHome(): void;
+  onPointsGuide(): void;
+}
+
+/** src/net/client.ts: one table, over one socket that reconnects by itself. */
+export type Link = 'connecting' | 'open' | 'lost' | 'closed';
+export interface TableState {
+  link: Link;
+  view: TableView | null;
+  /** Add to a server time to get this device's time. */
+  clockOffset: number;
+  error: ErrorCode | null;
+}
+export interface TableClient {
+  state(): TableState;
+  /** Returns how to stop listening. Works with useSyncExternalStore. */
+  subscribe(listener: () => void): () => void;
+  send(message: ClientMessage): void;
+  close(): void;
+}
+/** What src/net/index.ts exports. `online` is false when the build has no server, as on GitHub Pages. */
+export interface Net {
+  online: boolean;
+  createTable(settings: TableSettings): Promise<string>;
+  /** null when there is no such table. */
+  peekTable(code: string): Promise<import('@scoop/protocol').TablePeek | null>;
+  joinTable(code: string, me: { name: string; face: Face }): TableClient;
+}

@@ -1,0 +1,20 @@
+/** Every number someone might want to tune, in one place. */
+export const ROUNDS_OPTIONS = [5, 10, 20] as const;
+export const CLOCK_OPTIONS = [60, 90, 120] as const; // seconds
+export const SEATS_OPTIONS = [2, 3, 4] as const;
+
+export interface TableSettings {
+  rounds: (typeof ROUNDS_OPTIONS)[number];
+  clock: (typeof CLOCK_OPTIONS)[number];
+  seats: (typeof SEATS_OPTIONS)[number];
+  bonuses: boolean;
+}
+export const DEFAULT_SETTINGS: TableSettings = { rounds: 10, clock: 90, seats: 4, bonuses: true };
+
+/** Working answers from the handoff. The first two are not confirmed yet. */
+export const SEAT_HELD_SECONDS = 60;
+export const MISSED_ROUNDS_BEFORE_GONE = 2;
+export const SOLO_CLOCK = { one: 90, two: 150 } as const;
+export const SOLO_RUN = { one: 10, two: 5 } as const;
+
+export const POINTS = { row: 1, scoop: 3, foul: 6 } as const;

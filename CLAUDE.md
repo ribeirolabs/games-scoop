@@ -14,3 +14,8 @@ The design is approved. Read `design/HANDOFF.md` first, then the file in `design
 - **Readable first.** Calm backgrounds, one suit symbol per card, no scanlines or decoration behind text.
 - Tone of the text: short, plain, dry. Not childish, not solemn.
 - Respect `prefers-reduced-motion` and the "Less motion" setting.
+
+## The code
+`docs/plan.md` says what lives where. `npm run check` runs types, tests and the build.
+- `packages/poker` imports nothing from this repo and knows nothing about Scoop. It will become its own library.
+- The game must still build and play solo with no server (GitHub Pages).
