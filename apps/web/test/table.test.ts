@@ -117,7 +117,7 @@ function units(w: number, h: number) {
 }
 
 describe('layout', () => {
-  const cases = SIZES.flatMap(([w, h]) => [[1, 0], [1, 1], [1, 2], [1, 3], [2, 0]].flatMap(([b, o]) => [false, true].flatMap((waiting) => ([undefined, 'a', 'b', 'c'] as const).map((trial) => [w, h, b, o, waiting, trial] as const))));
+  const cases = SIZES.flatMap(([w, h]) => [[1, 0], [1, 1], [1, 2], [1, 3], [2, 0]].flatMap(([b, o]) => [false, true].flatMap((waiting) => ([undefined, 'a', 'b', 'c', 'd', 'e'] as const).map((trial) => [w, h, b, o, waiting, trial] as const))));
   it.each(cases)('%i by %i, %i board(s), %i others, waiting %s, bar %s: all on screen, nothing on top of anything', (w, h, boards, others, waiting, trial) => {
     const u = units(w, h), at = layoutTable({ ...u, boards: boards as 1 | 2, others: others!, waiting, trial });
     const around = (x: number, y: number, k: number): Rect => ({ x: x - 29 * k, y: y - 43 * k, w: 58 * k, h: 86 * k });
@@ -125,7 +125,9 @@ describe('layout', () => {
     const spots = Array.from({ length: at.tabs ? 1 : boards! }, (_, b) => Array.from({ length: 13 }, (_, s) => around(...spotXY(at, b, s), at.boardScale))).flat();
     const away = waiting && others! > 0 && at.kind === 'tall', count = boards! * 13;
     const hand = away ? [] : Array.from({ length: count }, (_, i) => { const [x, y] = handXY(at, i, count); return around(x, y, at.handScale); });
-    const fixed = [at.guide, at.bar, ...at.panels, ...(at.tabs ?? []), ...(at.status ? [at.status] : []), ...(at.shelf ? [at.shelf] : []), ...(at.sorts ? [at.sorts] : [])];
+    const felt = [at.reset, at.fill].filter((r) => r !== null);
+    if (trial === 'd') expect(felt.length).toBe(waiting ? 0 : 2);
+    const fixed = [at.guide, at.bar, ...at.panels, ...(at.tabs ?? []), ...(at.status ? [at.status] : []), ...(at.shelf ? [at.shelf] : []), ...(at.sorts ? [at.sorts] : []), ...felt];
     for (const r of [...spots, ...hand, ...fixed, at.you]) {
       expect(r.x).toBeGreaterThanOrEqual(-0.5);
       expect(r.y).toBeGreaterThanOrEqual(-0.5);
@@ -139,6 +141,7 @@ describe('layout', () => {
     if (at.shelf) for (const r of [at.you, at.tables[0]!]) expect(hits(r, at.shelf)).toBe(false);
     if (boards === 1 && !others && at.kind === 'wide' && h >= 390) expect(at.shelf).not.toBeNull();
     // Buttons stay big enough to touch.
+    for (const r of felt) { expect(r.w * u.scale).toBeGreaterThanOrEqual(43.9); expect(r.h * u.scale).toBeGreaterThanOrEqual(43.9); }
     for (const r of [at.guide, at.bar, ...(at.tabs ?? []), ...(at.sorts ? [at.sorts] : [])]) expect(r.h * u.scale).toBeGreaterThanOrEqual(43.9);
   });
 });
@@ -215,6 +218,29 @@ describe('the table', () => {
     }
     expectAllThere(scene.snapshot().cards, props.dealt);
     vi.useRealTimers();
+  });
+
+  it('presses a button on the felt only when the finger goes down and up on it, and never through a card', () => {
+    const { scene } = setUp(1, 0, { trial: 'd' }), hand = () => scene.snapshot().cards.hand.length;
+    const { reset, fill } = scene.snapshot().layout!, middle = (r: Rect): [number, number] => [r.x + r.w / 2, r.y + r.h / 2];
+    const tap = (from: [number, number], to = from, how = 'pointerup') => { scene.down(...from, finger('pointerdown')); scene.move(...to, finger('pointermove')); scene.up(...to, finger(how)); };
+    const card = handXY(scene.snapshot().layout!, 0, 13), settle = () => { for (let i = 0; i < 240; i++) scene.step(1 / 120); };
+    settle();
+    tap(middle(fill!), [200, 300]);
+    tap(middle(fill!), middle(reset!));
+    tap(middle(fill!), middle(fill!), 'pointercancel');
+    tap([card[0], card[1]], middle(fill!));
+    expect(hand()).toBe(13);
+    tap(middle(fill!));
+    expect(hand()).toBe(0);
+    tap([200, 5]); // time stands still here: any touch lands the cards at once
+    settle();
+    const [x, y] = spotXY(scene.snapshot().layout!, 0, 0);
+    tap([x - 29 * scene.snapshot().layout!.boardScale, y]); // the very edge of Top 1, next to Reset
+    expect(hand()).toBe(1);
+    settle();
+    tap(middle(reset!));
+    expect(hand()).toBe(13);
   });
 
   it('sets only a full hand, and once', () => {

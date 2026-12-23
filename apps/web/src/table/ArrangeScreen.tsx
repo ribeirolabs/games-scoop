@@ -22,23 +22,29 @@ export function ArrangeScreen(props: ArrangeProps & { /** Dev only: a layout wit
   const box = (r: Rect): CSSProperties => ({ left: r.x * scale, top: r.y * scale, width: r.w * scale, height: r.h * scale });
   const free = phase === 'play', slow = arranging(others);
 
+  const oneSort = trial === 'c' || trial === 'd' || trial === 'e';
+
   const main = phase === 'wait' ? (
     onEdit && others.length > 0 && <button type="button" className="tb-button tb-edit" disabled={!slow.length} onClick={scene.editHand}>{t.edit}</button>
   ) : (
-    <button type="button" className="tb-button tb-set" disabled={!free || !view.complete || view.filling} onClick={scene.setHand}>{!two ? t.set : trial === 'c' && !wide ? t.setBothShort : t.setBoth}</button>
+    <button type="button" className="tb-button tb-set" disabled={!free || !view.complete || view.filling} onClick={scene.setHand}>{!two ? t.set : (trial === 'c' || trial === 'e') && !wide ? t.setBothShort : t.setBoth}</button>
   );
   const fill = trial && (phase !== 'wait' || wide) && (
-    <button type="button" className="tb-button tb-fill" disabled={!free || !view.cards.hand.length} onClick={scene.fill}>{fillName ?? (trial === 'c' && !wide ? t.fillShort : t.fill)}</button>
+    <button type="button" className="tb-button tb-fill" aria-disabled={!scene.canFill()} onClick={scene.fill}>{fillName ?? ((trial === 'c' || trial === 'e') && !wide ? t.fillShort : t.fill)}</button>
   );
   // One button for both jobs: Set hand only shows up once the last card has landed.
   const both = trial === 'b' && phase !== 'wait' && (view.cards.hand.length > 0 || view.filling);
-  const tools = (phase !== 'wait' || wide) && (trial === 'c' ? [view.sort === 'rank' ? 'suit' as const : 'rank' as const] : (['rank', 'suit'] as const)).map((by) => (
-    <button key={trial === 'c' ? 'sort' : by} type="button" className="tb-button" aria-pressed={trial === 'c' ? undefined : view.sort === by} aria-label={by === 'rank' ? t.byRank : t.bySuit} disabled={!free || !view.cards.hand.length} onClick={() => scene.sortBy(by)}>
-      {wide && trial !== 'a' ? (by === 'rank' ? t.byRank : t.bySuit) : by === 'rank' ? t.byRankShort : t.bySuitShort}
+  const tools = (phase !== 'wait' || wide) && (oneSort ? [view.sort === 'rank' ? 'suit' as const : 'rank' as const] : (['rank', 'suit'] as const)).map((by) => (
+    <button key={oneSort ? 'sort' : by} type="button" className="tb-button" aria-pressed={oneSort ? undefined : view.sort === by} aria-label={by === 'rank' ? t.byRank : t.bySuit} disabled={!free || !view.cards.hand.length} onClick={() => scene.sortBy(by)}>
+      {(wide && trial !== 'a') || trial === 'd' ? (by === 'rank' ? t.byRank : t.bySuit) : by === 'rank' ? t.byRankShort : t.bySuitShort}
     </button>
   ));
   const clear = (phase !== 'wait' || wide) && (
-    <button type="button" className="tb-button tb-plain" aria-label={t.clear} disabled={!free || view.cards.hand.length === props.dealt.length} onClick={scene.clear}>{wide ? t.clear : t.clearShort}</button>
+    <button type="button" className="tb-button tb-plain" disabled={!free || view.cards.hand.length === props.dealt.length} onClick={scene.clear}>{t.reset}</button>
+  );
+  // The felt buttons and Fill only go quiet, never `disabled`: that would throw the keyboard's focus away.
+  const onFelt = (r: Rect, label: string, on: boolean, act: () => void) => (
+    <button type="button" className="tb-key tb-felt" style={box(r)} aria-label={label} aria-disabled={!on} onClick={act} />
   );
 
   return (
@@ -62,6 +68,8 @@ export function ArrangeScreen(props: ArrangeProps & { /** Dev only: a layout wit
               </button>
             ))}
             <Spoken scene={scene} view={view} others={others} />
+            {at.reset && onFelt(at.reset, two ? t.resetBoth : t.reset, scene.canReset(), scene.clear)}
+            {at.fill && onFelt(at.fill, fillName ?? t.fill, scene.canFill(), scene.fill)}
             {at.status && <div className="tb-status" style={box(at.status)}><Status view={view} others={others} /></div>}
             {wide && phase === 'wait' && others.length > 0 && at.tray && (
               <div className="tb-isset" style={box(at.tray)}>
@@ -71,10 +79,10 @@ export function ArrangeScreen(props: ArrangeProps & { /** Dev only: a layout wit
             )}
             {at.sorts && tools && <div className="tb-bar tb-sorts" data-pile={(wide && at.sorts.h * scale > 88) || undefined} style={box(at.sorts)}>{tools}{!wide && clear}</div>}
             <div className="tb-bar" data-trial={trial} style={box(at.bar)}>
-              {trial ? (trial !== 'a' || wide) && clear : tools}{trial ? trial !== 'a' && tools : clear}
+              {trial ? trial !== 'd' && trial !== 'e' && (trial !== 'a' || wide) && clear : tools}{trial ? trial !== 'a' && tools : clear}
               {wide && <div className="tb-status"><Status view={view} others={others} /></div>}
               {at.clock.box && <span style={{ flex: 'none', width: (at.clock.box.w + 4) * scale }} />}
-              {trial !== 'b' && fill}
+              {trial !== 'b' && trial !== 'd' && fill}
               {(both ? fill : main) || (wide && <span />)}
             </div>
           </div>

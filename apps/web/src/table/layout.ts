@@ -9,9 +9,10 @@ import { PETS_H } from './corner.ts';
 export interface Rect { x: number; y: number; w: number; h: number }
 /**
  * On trial, only in the table demo: where the buttons go once there is a "Fill the rest".
+ * d: Reset and Fill the rest are on the felt, either side of the top row. e: the same, with Fill at the bottom.
  * a: sorting moves next to the hand. b: one big button, fill and then set. c: one sort button that switches.
  */
-export type Bar = 'a' | 'b' | 'c';
+export type Bar = 'a' | 'b' | 'c' | 'd' | 'e';
 export interface LayoutInput { W: number; H: number; scale: number; boards: 1 | 2; others: number; waiting: boolean; trial?: Bar | undefined }
 export interface Layout {
   /** `wide` is the computer layout. `tall` is phones and tablets held upright. */
@@ -42,6 +43,9 @@ export interface Layout {
   you: Rect;
   guide: Rect;
   bar: Rect;
+  /** On the felt, beside the top row. With two boards side by side they stand at the outer ends: they work on both. */
+  reset: Rect | null;
+  fill: Rect | null;
   setWidth: number;
   /** `wide` only: the fill button, between the clock and Set hand. 0 when it is not there. */
   fillWidth: number;
@@ -61,7 +65,25 @@ export const WIDE_FROM = 730;
 const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v));
 
 export function layoutTable(input: LayoutInput): Layout {
-  return input.W >= WIDE_FROM ? wide(input) : tall(input);
+  const at = input.W >= WIDE_FROM ? wide(input) : tall(input), { trial } = input;
+  return trial === 'd' || trial === 'e' ? { ...at, ...onFelt(at, input), ...(trial === 'e' && { fill: null }) } : at;
+}
+
+/** Size of the words on buttons, in stage units. The same sum as in arrange.css. */
+export const wordSize = (scale: number): number => clamp(18 * scale, 18, 26) / scale;
+
+/** The top row is two cards shorter than the others. That leaves felt on both sides, as wide as one card and its gap. */
+function onFelt(at: Layout, { W, scale, waiting }: LayoutInput): Pick<Layout, 'reset' | 'fill' | 'labels'> {
+  const k = at.boardScale, touch = 44 / scale, size = wordSize(scale), near = (PITCH_X + CW / 2) * k + 5, wide = at.kind === 'wide';
+  const h = Math.min(Math.max(touch, size * 2 + 14), Math.max(touch, CH * k)), y = at.boardY - Math.max(h / 2, h - (CH / 2) * k), most = Math.max(100 / scale, size * 4.6);
+  const left = at.boardX[0]!, right = at.boardX.at(-1)!;
+  // On the left it stops before the row names. On the right only the edge of the table is in the way.
+  // Next to very small cards the names move over a little.
+  const names = at.labels && { ...at.labels, x: Math.min(at.labels.x, -(near + Math.max(touch, size * 2.5) + 7)) };
+  const roomL = (names ? -names.x - 7 : left - 10) - near, roomR = (wide ? Math.max((FIVE / 2) * k + 3, near + size * 3.4) : W - right - 10) - near;
+  const w = Math.min(most, roomL, roomR);
+  if (waiting) return { reset: null, fill: null, labels: names };
+  return { reset: { x: left - near - w, y, w, h }, fill: { x: right + near, y, w, h }, labels: names };
 }
 
 function tall({ W, H, scale, boards, others, waiting, trial }: LayoutInput): Layout {
@@ -108,7 +130,7 @@ function tall({ W, H, scale, boards, others, waiting, trial }: LayoutInput): Lay
     labels: W / 2 - (FIVE / 2) * s > 66 ? { x: -(FIVE / 2) * s - 14, size: 20 } : null,
     you: { x: 14, y: 4, w: others ? W / 2 - 50 : W - guideW - 116, h: head - 6 },
     guide: { x: W - 12 - guideW, y: 3, w: guideW, h: touch },
-    setWidth: 0, fillWidth: 0, sorts, lamp: null, shelf: null,
+    reset: null, fill: null, setWidth: 0, fillWidth: 0, sorts, lamp: null, shelf: null,
   };
 }
 
@@ -123,21 +145,23 @@ function wide({ W, H, scale, boards, others, trial }: LayoutInput): Layout {
   const top = two ? table.y + 18 : others ? 94 : table.y + 34, room = table.y + table.h - (two ? 10 : 22) - top;
   const half = (W - 36) / 2, fits = (half - 92) / FIVE, s = Math.min(1.5, room / ROWS, two ? (fits > 0.9 ? fits : (half - 28) / FIVE) : 1.5);
   const tables = two ? [0, 1].map((i) => ({ x: 12 + i * (half + 12), y: table.y, w: half, h: table.h })) : [table];
+  // Trial d: the button at the right end of the top row needs a little more felt than a small card leaves.
+  const shift = two && trial === 'd' ? Math.max(0, Math.min(wordSize(scale) * 3.4 + 5 + 93 * s + 8 - (FIVE / 2) * s - 14, half - FIVE * s - 106)) : 0;
   const tight = !two && table.w / 2 - (FIVE / 2) * s < 116; // the row names need room beside the rail
   const labelled = !two || half - FIVE * s > 91;
-  const boardX = two ? tables.map((t) => (labelled ? t.x + t.w - 14 - (FIVE / 2) * s : t.x + t.w / 2)) : [table.x + table.w / 2 + (tight ? 14 : 0)];
+  const boardX = two ? tables.map((t) => (labelled ? t.x + t.w - 14 - shift - (FIVE / 2) * s : t.x + t.w / 2)) : [table.x + table.w / 2 + (tight ? 14 : 0)];
   const side = Math.min(150, boardX[0]! - (FIVE / 2) * s - 92), middle = 40 + (bar.y - 50) * 0.5;
   const seat = { left: { x: 11, y: middle - 74, w: side, h: 132 }, top: { x: W / 2 - 151, y: 10, w: 302, h: 76 }, right: { x: W - 11 - side, y: middle - 74, w: side, h: 132 } };
   const chalk = { x: 20, y: 20, w: 184, h: 258 }, feet = Math.min(bar.y - 9, chalk.y + chalk.h + 150), alone = !two && !others;
   const shelf = alone && feet - PETS_H >= chalk.y + chalk.h + 12 ? { x: 17, y: feet - PETS_H, w: 190, h: PETS_H } : null;
-  const setWidth = two ? Math.max(140, 112 / scale) : 124, clockW = 104, fillWidth = trial === 'a' || trial === 'c' ? Math.max(112, 104 / scale) : 0;
+  const setWidth = two ? Math.max(140, 112 / scale) : 124, clockW = 104, fillWidth = trial === 'a' || trial === 'c' || trial === 'e' ? Math.max(112, 104 / scale) : 0;
   const box = { x: bar.x + bar.w - setWidth - (fillWidth && fillWidth + 10) - 14 - clockW, y: bar.y + 1, w: clockW, h: barH - 2 };
   // Trial a: beside the hand, one above the other where the tray is high enough.
   const pile = tray.h * scale >= 44 * 2 + 20, sortW = pile ? Math.max(84, 80 / scale) : 2 * Math.max(84, 72 / scale) + 10, sortH = pile ? Math.min(tray.h - 16, 2 * touch + 14) : touch;
   const sorts = trial === 'a' ? { x: tray.x + 10, y: tray.y + (tray.h - sortH) / 2, w: sortW, h: sortH } : null;
   const left = sorts ? sorts.x + sorts.w + 10 : tray.x + 10, handW = tray.x + tray.w - 10 - left, need = PITCH_X * 12 * handScale + CW * handScale;
   return {
-    kind: 'wide', tabs: null, oval: !two, tables, tray, bar, setWidth, fillWidth, sorts, status: null,
+    kind: 'wide', tabs: null, oval: !two, tables, tray, bar, reset: null, fill: null, setWidth, fillWidth, sorts, status: null,
     boardScale: s, handScale, boardX, boardY: top + Math.max(0, room - ROWS * s) / 2 + (CH / 2) * s,
     hand: { x: Math.max(W / 2, left + Math.min(need, handW) / 2), y: tray.y + 6 + (CH / 2) * handScale, w: handW, pitch: PITCH_X * handScale, rowPitch: 62 * handScale, arc: 0, turn: 0, perRow: 13, middle: two ? 2 : 0 },
     panels: others === 1 ? [seat.top] : others === 2 ? [seat.left, seat.right] : others === 3 ? [seat.left, seat.top, seat.right] : [],

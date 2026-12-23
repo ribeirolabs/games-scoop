@@ -7,11 +7,11 @@ import { ArrangeScreen } from '../table/ArrangeScreen.tsx';
 
 /**
  * `#/dev/table?others=3&two=1&state=last10&bare=1`. States: deal, play, full, wait, last10, last5, lost, away, waiting-for-you.
- * `bar=a`, `b` or `c` tries a layout with "Fill the rest", and `fill=Some words` renames that button. Without `bar` it is the game as it is.
+ * `bar=d` (on the table), `e` (the same, Fill at the bottom), `a`, `b` or `c` tries a layout with "Fill the rest", and `fill=Some words` renames that button. Without `bar` it is the game as it is.
  * `first` is a first run, without records. `bare` hides the strip of switches, for screenshots.
  */
 const query = new URLSearchParams(location.hash.split('?')[1]);
-const TRIALS = [undefined, 'a', 'b', 'c'] as const;
+const TRIALS = [undefined, 'd', 'e', 'a', 'b', 'c'] as const;
 const EXAMPLE = 'As Jh 8h 6h 3h 5c 6d 7s Qs Qd 9d 8c 4c'.split(' ') as Card[];
 const SECOND = 'Kc Ks Kd 2s 2d Js Jd 5s Ah Tc 9c 5d 4s'.split(' ') as Card[];
 const STATES = ['deal', 'play', 'full', 'wait', 'last10', 'last5', 'lost', 'away', 'waiting-for-you'] as const;
