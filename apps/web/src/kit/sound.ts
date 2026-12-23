@@ -6,38 +6,44 @@ let out: GainNode;
 let noise: AudioBuffer;
 /** When a real gesture last asked for sound, and when it first asked without getting any. In performance.now() time. */
 let asked = -Infinity, waiting: number | null = null;
+/** The page was out of sight, or something took the audio away, since it was made. */
+let away = false;
 const GRACE = 300, STUCK = 1000;
 
 /** Starts the audio, or starts it again. Only works during a gesture; `unlock` below sees to those, so calling this is a head start. */
 export function wake(): void {
   if (ac) { if (ac.state !== 'running') ac.resume().then(() => { waiting = null; }, () => { /* not a gesture for this browser: the next one tries again */ }); return; }
   try {
-    ac = new AudioContext(); out = ac.createGain(); out.gain.value = settings().sound ? 0.55 : 0;
+    const mine = ac = new AudioContext(); away = false;
+    mine.addEventListener('statechange', () => { if (mine === ac && mine.state === 'interrupted') away = true; }); // iOS: a call, a lock
+    out = ac.createGain(); out.gain.value = settings().sound ? 0.55 : 0;
     const cp = ac.createDynamicsCompressor(); out.connect(cp); cp.connect(ac.destination);
     noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const a = noise.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
     if (ac.state !== 'running') wake(); // Safari starts it asleep, even in a gesture
   } catch { ac = null }
 }
+const running = (): boolean => ac?.state === 'running';
 /** The end of a touch counts as a gesture for audio, its start does not. So this listens to every gesture on the page, whatever the screen. */
 function unlock(): void {
   const now = performance.now();
-  if (ac?.state === 'running') { waiting = null; return; }
-  // iOS can leave the audio asleep for good after a call or a lock. Asked a while ago and still nothing: start over.
-  if (ac && waiting !== null && now - waiting > STUCK) { ac.close().catch(() => { /* already gone */ }); ac = null; waiting = null; }
+  // After a lock or another app, iOS can say it is running and play nothing, or stay asleep for good. New audio made during
+  // a gesture is what works when the page opens, so do not trust the old one. The same if it was asked a while ago and still sleeps.
+  if (ac && (away || (!running() && waiting !== null && now - waiting > STUCK))) { ac.close().catch(() => { /* already gone */ }); ac = null; waiting = null; }
+  if (running()) { waiting = null; return; }
   waiting ??= now;
   asked = now;
   wake();
-  if (ac?.state === 'running') waiting = null;
+  if (running()) waiting = null;
 }
 if (typeof document !== 'undefined') {
   // Capturing, so it runs before the button or the card makes its sound.
   for (const name of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(name, unlock, true);
   addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') unlock(); }, true);
   // Back from another app or a locked screen. Some browsers allow this without a touch.
-  document.addEventListener('visibilitychange', () => { if (ac && !document.hidden) wake(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) away = true; else if (ac) wake(); });
 }
 /** Sounds made while asleep would pile up and all play at once on waking. Only the one from the gesture that wakes it may wait. */
-const heard = (): boolean => !!ac && settings().sound && (ac.state === 'running' || performance.now() - asked < GRACE);
+const heard = (): boolean => !!ac && settings().sound && (running() || performance.now() - asked < GRACE);
 
 function tone(f: number, len = .12, vol = .2, type: OscillatorType = 'triangle', to = f, at = 0): void {
   if (!ac || !heard()) return; const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
