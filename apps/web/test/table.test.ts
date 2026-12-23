@@ -3,7 +3,7 @@ import { DECK, shuffle, valueOf, type Card } from 'poker-hands';
 import type { SeatView } from '@scoop/protocol';
 import { emptySpots, SPOT_COUNT, type Spots } from '@scoop/rules';
 import type { Stage } from '../src/kit/index.ts';
-import { arrange, cardAt, clearBoards, fillRest, isComplete, nextFree, place, sortHand, spotOf, toHand, type Arrangement } from '../src/table/arrangement.ts';
+import { arrange, cardAt, clearBoards, emptyCount, fillRest, isComplete, nextFree, place, sortHand, spotOf, toHand, type Arrangement } from '../src/table/arrangement.ts';
 import { handXY, layoutTable, spotXY, type Rect } from '../src/table/layout.ts';
 import { TableScene, type TableProps } from '../src/table/TableScene.ts';
 
@@ -24,9 +24,9 @@ function expectAllThere(a: Arrangement, dealt: readonly Card[]) {
 }
 
 describe('arrangement', () => {
-  it.each([1, 2])('keeps every card exactly once through thousands of random moves, %i board(s)', (n) => {
-    for (let game = 0; game < 60; game++) {
-      const roll = dice(game * 7 + n), dealt = shuffle(DECK, roll).slice(0, n * 13);
+  it.each([[1, 13], [1, 15], [1, 17], [2, 13], [2, 15], [2, 17]])('keeps every card exactly once through thousands of random moves, %i board(s), %i cards each', (n, each) => {
+    for (let game = 0; game < 40; game++) {
+      const roll = dice(game * 7 + n), dealt = shuffle(DECK, roll).slice(0, n * each);
       let a = arrange(dealt, boardsOf(n));
       for (let i = 0; i < 300; i++) {
         const card = dealt[roll(dealt.length)]!, to = { board: roll(n), spot: roll(13) }, before = a;
@@ -36,7 +36,7 @@ describe('arrangement', () => {
           expect(cardAt(a, to)).toBe(card);
           if (there && there !== card) expect(was ? cardAt(a, was) : a.hand[before.hand.indexOf(card)]).toBe(there);
         } else if (kind < 14) {
-          const index = roll(16);
+          const index = roll(20);
           a = toHand(a, card, index);
           expect(a.hand[Math.min(index, a.hand.length - 1)]).toBe(card);
         } else if (kind < 18) {
@@ -63,6 +63,17 @@ describe('arrangement', () => {
     // An empty hand is not proof, and neither is the same card twice.
     expect(isComplete({ hand: [], boards: [[...dealt.slice(0, 12), null]] })).toBe(false);
     expect(isComplete({ hand: [], boards: [[...dealt.slice(0, 12), dealt[0]!]] })).toBe(false);
+  });
+
+  it('is complete with 13 of 17 placed, stays so when a leftover is swapped in, and is not when only the hand is short', () => {
+    const dealt = DECK.slice(0, 17), full = fillRest(arrange(dealt, [emptySpots()]), 0);
+    expect(isComplete(full)).toBe(true);
+    expect([full.hand, emptyCount(full)]).toEqual([dealt.slice(13), 0]);
+    const out = full.boards[0]![4]!, swapped = place(full, full.hand[2]!, { board: 0, spot: 4 });
+    expect(isComplete(swapped)).toBe(true);
+    expect(swapped.hand).toEqual([dealt[13], dealt[14], out, dealt[16]]);
+    const short = toHand(full, out);
+    expect([isComplete(short), emptyCount(short), short.hand.length]).toEqual([false, 1, 5]);
   });
 
   it('ignores moves that make no sense', () => {
@@ -93,17 +104,18 @@ describe('arrangement', () => {
 });
 
 describe('fill the rest', () => {
-  it.each([1, 2])('puts the hand, left to right, where taps would have put it, and moves nothing else: %i board(s)', (n) => {
-    for (let game = 0; game < 200; game++) {
-      const roll = dice(game + n * 1000), dealt = shuffle(DECK, roll).slice(0, n * 13);
+  it.each([[1, 13], [1, 15], [1, 17], [2, 13], [2, 15], [2, 17]])('puts the hand, left to right, where taps would have put it, and moves nothing else: %i board(s), %i cards each', (n, each) => {
+    for (let game = 0; game < 100; game++) {
+      const roll = dice(game + n * 1000), dealt = shuffle(DECK, roll).slice(0, n * each);
       let a = arrange(dealt, boardsOf(n));
       for (let i = roll(n * 13 + 1); i > 0; i--) a = place(a, dealt[roll(dealt.length)]!, { board: roll(n), spot: roll(13) });
       if (roll(2)) a = sortHand(a, roll(2) ? 'rank' : 'suit');
       const board = roll(n), full = fillRest(a, board);
       let taps = a, on = board;
-      for (const card of a.hand) { const to = nextFree(taps, on, [0, 1])!; taps = place(taps, card, to); on = to.board; }
+      for (const card of a.hand) { const to = nextFree(taps, on, [0, 1]); if (!to) break; taps = place(taps, card, to); on = to.board; }
       expect(full).toEqual(taps);
       expect(isComplete(full)).toBe(true);
+      expect(full.hand).toEqual(a.hand.slice(a.hand.length - n * (each - 13)));
       a.boards.forEach((b, i) => b.forEach((card, spot) => { if (card) expect(full.boards[i]![spot]).toBe(card); }));
     }
   });
@@ -117,13 +129,13 @@ function units(w: number, h: number) {
 }
 
 describe('layout', () => {
-  const cases = SIZES.flatMap(([w, h]) => [[1, 0], [1, 1], [1, 2], [1, 3], [2, 0]].flatMap(([b, o]) => [false, true].map((waiting) => [w, h, b, o, waiting] as const)));
-  it.each(cases)('%i by %i, %i board(s), %i others, waiting %s: all on screen, nothing on top of anything', (w, h, boards, others, waiting) => {
-    const u = units(w, h), at = layoutTable({ ...u, boards: boards as 1 | 2, others: others!, waiting });
+  const cases = SIZES.flatMap(([w, h]) => [[1, 0], [1, 1], [1, 2], [1, 3], [2, 0]].flatMap(([b, o]) => [13, 15, 17].flatMap((each) => [false, true].map((waiting) => [w, h, b, each, o, waiting] as const))));
+  it.each(cases)('%i by %i, %i board(s), %i cards each, %i others, waiting %s: all on screen, nothing on top of anything', (w, h, boards, each, others, waiting) => {
+    const u = units(w, h), at = layoutTable({ ...u, boards: boards as 1 | 2, cards: boards! * each, others: others!, waiting });
     const around = (x: number, y: number, k: number): Rect => ({ x: x - 29 * k, y: y - 43 * k, w: 58 * k, h: 86 * k });
     const hits = (a: Rect, b: Rect) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
     const spots = Array.from({ length: at.tabs ? 1 : boards! }, (_, b) => Array.from({ length: 13 }, (_, s) => around(...spotXY(at, b, s), at.boardScale))).flat();
-    const away = waiting && others! > 0 && at.kind === 'tall', count = boards! * 13;
+    const away = waiting && others! > 0 && at.kind === 'tall', count = boards! * each;
     const hand = away ? [] : Array.from({ length: count }, (_, i) => { const [x, y] = handXY(at, i, count); return around(x, y, at.handScale); });
     const fixed = [at.guide, at.bar, ...at.panels, ...(at.tabs ?? []), ...(at.status ? [at.status] : []), ...(at.shelf ? [at.shelf] : [])];
     for (const r of [...spots, ...hand, ...fixed, at.you]) {
@@ -145,11 +157,11 @@ describe('layout', () => {
 
 const seat = (i: number, change: Partial<SeatView> = {}): SeatView => ({ seat: i, name: `P${i}`, face: 'teo', connected: true, heldUntil: null, away: false, returning: false, ready: true, set: false, placed: 0, total: 0, ...change });
 let deals = 0;
-function setUp(boards: number, others: number, change: Partial<TableProps> = {}, [w, h] = [390, 844]) {
+function setUp(boards: number, others: number, change: Partial<TableProps> = {}, [w, h] = [390, 844], each = 13) {
   const u = units(w!, h!);
   const stage = { ...u, T: 0, ox: u.W / 2, bits: [], pops: [], canvas: { getBoundingClientRect: () => ({ width: w, height: h }) }, wait: () => new Promise(() => {}), spark() {}, jolt() {} } as unknown as Stage;
   const props: TableProps = {
-    dealId: `t${++deals}`, dealt: shuffle(DECK, dice(deals)).slice(0, boards * 13), boards: boardsOf(boards), clock: 90, deadline: Date.now() + 60_000, isSet: false,
+    dealId: `t${++deals}`, dealt: shuffle(DECK, dice(deals)).slice(0, boards * each), boards: boardsOf(boards), clock: 90, deadline: Date.now() + 60_000, isSet: false,
     me: { name: 'Me', face: 'you', total: 0 }, others: Array.from({ length: others }, (_, i) => seat(i + 1)), onArrange: vi.fn(), onSet: vi.fn(), onEdit: vi.fn(), ...change,
   };
   const scene = new TableScene(props);
@@ -159,8 +171,8 @@ function setUp(boards: number, others: number, change: Partial<TableProps> = {},
 const finger = (type: string, id = 1) => ({ type, pointerId: id, button: 0, isPrimary: id === 1 }) as PointerEvent;
 
 describe('the table', () => {
-  it.each([[1, 3, 390, 844], [2, 0, 390, 844], [2, 0, 1280, 800], [1, 1, 1280, 800]])('never loses a card to random fingers: %i board(s), %i others, %i by %i', (boards, others, w, h) => {
-    const roll = dice(w + boards), { scene, props, u } = setUp(boards, others, {}, [w, h]);
+  it.each([[1, 3, 390, 844, 13], [1, 1, 390, 844, 17], [2, 0, 390, 844, 13], [2, 0, 390, 844, 17], [2, 0, 1280, 800, 15], [1, 1, 1280, 800, 15]])('never loses a card to random fingers: %i board(s), %i others, %i by %i, %i cards each', (boards, others, w, h, each) => {
+    const roll = dice(w + boards), { scene, props, u } = setUp(boards, others, {}, [w, h], each);
     let sent: Spots[] = [];
     props.onArrange = (b) => { sent = b; };
     for (let i = 0; i < 6000; i++) {
@@ -175,7 +187,7 @@ describe('the table', () => {
       else if (kind < 60) scene.move(x, y, finger('pointermove', 1 + roll(2)));
       else if (kind < 80) scene.up(x, y, finger('pointerup', 1 + roll(2)));
       else if (kind < 84) scene.up(x, y, finger('pointercancel'));
-      else if (kind < 92) scene.press(roll(2) ? { hand: roll(27) } : { board: roll(boards), spot: roll(13) });
+      else if (kind < 92) scene.press(roll(2) ? { hand: roll(35) } : { board: roll(boards), spot: roll(13) });
       else if (kind < 94) scene.sortBy(roll(2) ? 'rank' : 'suit');
       else if (kind < 95) scene.putDown();
       else if (kind < 96) scene.show(roll(2));
@@ -256,6 +268,51 @@ describe('the table', () => {
     // Nothing to reset: no question.
     wait(500); tap(p, q); wait(100); tap(p, q);
     expect(look()).toMatchObject({ asking: false });
+    vi.useRealTimers();
+  });
+
+  it.each(['tap', 'drag'])('with every spot filled, a leftover swaps with a placed card by %s, and Set hand stays on', (how) => {
+    vi.useFakeTimers();
+    const { scene, props } = setUp(1, 1, { deadline: Date.now() + 60_000 }, [390, 844], 15), look = scene.snapshot;
+    const settle = () => { for (let i = 0; i < 240; i++) scene.step(1 / 120); }, wait = (ms: number) => { vi.advanceTimersByTime(ms); };
+    const tap = (x: number, y: number) => { scene.down(x, y, finger('pointerdown')); scene.up(x, y, finger('pointerup')); wait(500); settle(); };
+    const leftover = (i: number) => handXY(look().layout!, i, 2).slice(0, 2) as [number, number], spot = (i: number) => spotXY(look().layout!, 0, i);
+    fill(scene);
+    settle();
+    expect(look()).toMatchObject({ complete: true });
+    const [a, b] = look().cards.hand, x = look().cards.boards[0]![6]!;
+    if (how === 'drag') {
+      const [px, py] = leftover(0), [sx, sy] = spot(6);
+      scene.down(px, py, finger('pointerdown')); scene.move(sx, sy + 14, finger('pointermove')); scene.up(sx, sy + 14, finger('pointerup'));
+    } else {
+      tap(...leftover(1));
+      expect(look().picked).toBe(b);
+      tap(...leftover(1)); // again: down
+      expect(look().picked).toBeNull();
+      tap(...leftover(1));
+      tap(...leftover(0)); // the other one instead
+      expect(look().picked).toBe(a);
+      tap(...spot(6));
+    }
+    expect(look().cards.boards[0]![6]).toBe(a);
+    expect(look().cards.hand).toEqual([x, b]);
+    expect(look()).toMatchObject({ complete: true, picked: null });
+    // The other way round: take one back, and the next tap in the hand fills its place.
+    wait(500); settle();
+    tap(...spot(6));
+    expect(look()).toMatchObject({ complete: false });
+    const free = handXY(look().layout!, 1, 3);
+    tap(free[0], free[1]);
+    expect(look()).toMatchObject({ complete: true });
+    expect(look().cards.boards[0]![6]).toBe(b);
+    // Two quick taps on the leftovers have nothing to fill.
+    const [px, py] = leftover(0), now = look().cards;
+    scene.down(px, py, finger('pointerdown')); scene.up(px, py, finger('pointerup')); wait(120); scene.down(px, py, finger('pointerdown')); scene.up(px, py, finger('pointerup'));
+    expect(look().cards).toEqual(now);
+    expect(look()).toMatchObject({ picked: null, asking: false });
+    wait(500);
+    scene.setHand();
+    expect(vi.mocked(props.onSet).mock.lastCall![0]).toEqual(now.boards);
     vi.useRealTimers();
   });
 

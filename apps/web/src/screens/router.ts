@@ -1,18 +1,19 @@
 import { useSyncExternalStore } from 'react';
+import { CARDS_OPTIONS, type Cards } from '@scoop/rules';
 import { CODE_ALPHABET, CODE_LENGTH } from '@scoop/protocol';
 
 /** Routes live in the hash, because the site may run from a subfolder. */
 export type Route =
   | { name: 'home' | 'new' | 'join' | 'how' | 'points' | 'settings' }
   | { name: 'table'; code: string }
-  | { name: 'alone'; mode: 'one' | 'two' | null };
+  | { name: 'alone'; mode: 'one' | 'two' | null; /** null when the address does not say. */ cards: Cards | null };
 
 export function parseRoute(hash: string): Route {
-  const [name = '', part = ''] = hash.replace(/^#?\/?/, '').split(/[?&]/)[0]!.split('/');
+  const [name = '', part = '', more] = hash.replace(/^#?\/?/, '').split(/[?&]/)[0]!.split('/');
   switch (name) {
     case 'new': case 'join': case 'how': case 'points': case 'settings': return { name };
     case 't': return { name: 'table', code: part.toUpperCase() };
-    case 'alone': return { name, mode: part === 'one' || part === 'two' ? part : null };
+    case 'alone': return { name, mode: part === 'one' || part === 'two' ? part : null, cards: CARDS_OPTIONS.find((n) => String(n) === more) ?? null };
     default: return { name: 'home' };
   }
 }

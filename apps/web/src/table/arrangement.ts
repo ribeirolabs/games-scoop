@@ -7,7 +7,7 @@ import { emptySpots, placedCount, rowsFromSpots, SPOT_COUNT, type Spots } from '
  */
 export interface Arrangement {
   readonly boards: readonly Spots[];
-  /** Cards not on a board, left to right. */
+  /** Cards not on a board, left to right. Once every spot is filled, these are simply not used. */
   readonly hand: readonly Card[];
 }
 export interface Spot { board: number; spot: number }
@@ -71,7 +71,7 @@ export function nextFree(a: Arrangement, board: number, also: readonly number[] 
 }
 
 /**
- * Every card left in the hand goes to a free spot, as if you tapped the hand from left to right. Nothing on a board moves.
+ * Every free spot gets a card from the hand, as if you tapped the hand from left to right. Nothing on a board moves.
  * It never looks at what the cards are: choosing good spots would be help.
  */
 export function fillRest(a: Arrangement, board: number): Arrangement {
@@ -96,4 +96,6 @@ export function isComplete(a: Arrangement): boolean {
   const cards = a.boards.flat();
   return a.boards.every((b) => rowsFromSpots(b) !== null) && new Set(cards).size === a.boards.length * SPOT_COUNT;
 }
+/** Spots still empty, on all boards. */
+export const emptyCount = (a: Arrangement): number => a.boards.reduce((n, b) => n + SPOT_COUNT - placedCount(b), 0);
 export const placed = (a: Arrangement, board: number): number => placedCount(a.boards[board]!);

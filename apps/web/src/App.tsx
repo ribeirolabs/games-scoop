@@ -18,7 +18,7 @@ function screenOf(route: Route) {
     case 'new': return <NewTable />;
     case 'join': return <Join />;
     case 'table': return <TableRoute key={route.code} code={route.code} />;
-    case 'alone': return route.mode ? <Solo key={route.mode} mode={route.mode} /> : <Alone />;
+    case 'alone': return route.mode ? <Solo key={`${route.mode} ${route.cards}`} mode={route.mode} cards={route.cards} /> : <Alone />;
     case 'how': return <HowTo />;
     case 'points': return <PointsPage />;
     case 'settings': return <SettingsPage />;

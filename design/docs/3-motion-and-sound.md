@@ -19,7 +19,7 @@ Physics runs in fixed steps of 1/120 s, so it feels the same at any frame rate. 
 ## The moments
 | Moment | What happens |
 |---|---|
-| Deal | 13 cards fly in 48 ms apart, then turn over 44 ms apart, each with a snap that climbs in pitch |
+| Deal | The cards fly in 48 ms apart, then turn over 44 ms apart, each with a snap that climbs in pitch |
 | Drag | The card lifts, leans with speed and casts a longer shadow. A spot lights up under it |
 | Someone sets | A double knock and a "Set" tag on their portrait |
 | Clock | The table's edge burns down like a fuse |

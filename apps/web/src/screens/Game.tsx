@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import type { ClientMessage, ErrorCode, TableView } from '@scoop/protocol';
+import type { Cards } from '@scoop/rules';
 import { MatchEndScreen } from '../show/MatchEndScreen.tsx';
 import { ShowdownScreen } from '../show/ShowdownScreen.tsx';
 import { StandingsScreen } from '../show/StandingsScreen.tsx';
-import { onSolo, readRun } from '../solo/records.ts';
+import { cardsFor, onSolo, readRun } from '../solo/records.ts';
 import { SoloGame } from '../solo/SoloGame.tsx';
 import { lengthOf } from '../solo/run.ts';
 import { ArrangeScreen } from '../table/ArrangeScreen.tsx';
@@ -20,12 +21,13 @@ import { go, setGuard } from './router.ts';
 import { AwayBar, Offline, SignalNews, Stopped, Watching } from './Signal.tsx';
 import { useTable } from './useTable.ts';
 
-export function Solo({ mode }: { mode: 'one' | 'two' }) {
+export function Solo({ mode, cards: asked }: { mode: 'one' | 'two'; cards: Cards | null }) {
+  const [cards] = useState(() => asked ?? cardsFor(mode)), game = { mode, cards };
   const [menu, setMenu] = useState(false);
-  const run = useSyncExternalStore(onSolo, () => readRun(mode)), home = () => go('#/');
+  const run = useSyncExternalStore(onSolo, () => readRun(game)), home = () => go('#/');
   return (
     <>
-      <div className="fill"><SoloGame mode={mode} onHome={home} onMenu={() => setMenu(true)} /></div>
+      <div className="fill"><SoloGame mode={mode} cards={cards} onHome={home} onMenu={() => setMenu(true)} /></div>
       {menu && run && (
         <GameMenu
           heading={`${text.menus.alone[mode]}. ${text.solo.heading[mode](Math.max(1, run.done.length + (run.deal ? 1 : 0)), lengthOf(mode))}`} deadline={run.deal?.deadline ?? null}
@@ -160,23 +162,32 @@ export function LiveTable({ view, clockOffset, send, onLeave, onAskLeave = onLea
       {(shown === 'showdown' || shown === 'standings' || shown === 'watching') && <MenuKey onOpen={() => setMenu(true)} />}
       {/* These say who is away by themselves. */}
       <SignalNews view={view} clockOffset={clockOffset} silent={shown === 'arrange' || shown === 'stopped'} />
-      <CalledOff view={view} />
+      <NewDeal view={view} />
       {menu && <GameMenu heading={text.menus.game.round(round, settings.rounds)} deadline={phase === 'arranging' && !hand ? null : local(view.deadline)} leave={text.menus.game.leave} onLeave={leaveFromMenu} onClose={() => setMenu(false)} />}
     </div>
   );
 }
 
-/** New cards in the middle of a round: it was cut short, and someone was already on their way back, so the next one started at once. */
-function CalledOff({ view: { phase, round, hand } }: { view: TableView }) {
-  const deal = phase === 'arranging' && hand ? `${round} ${hand.dealt.join('')}` : null, before = useRef(deal);
-  const [shown, setShown] = useState(false);
+/**
+ * What is different about a new deal.
+ *  - New cards in the middle of a round: it was cut short, and someone was already on their way back, so the next one started at once.
+ *  - More or fewer cards than last time, because the number of players changed.
+ */
+function NewDeal({ view: { phase, round, hand, seats } }: { view: TableView }) {
+  const t = text.menus.game, deal = phase === 'arranging' && hand ? hand.dealt.join('') : null, each = hand?.dealt.length ?? 0;
+  const last = useRef<{ round: number; deal: string | null; each: number } | null>(deal ? { round, deal, each } : null);
+  const [says, setSays] = useState('');
   useEffect(() => {
-    const was = before.current;
-    before.current = deal;
-    if (!deal || !was || was === deal || was.split(' ')[0] !== String(round)) return;
-    setShown(true);
-    const timer = setTimeout(() => setShown(false), 4000);
-    return () => { clearTimeout(timer); setShown(false); };
-  }, [deal]);
-  return <div className="news" role="status">{shown && <p>{text.menus.game.calledOff}</p>}</div>;
+    const was = last.current;
+    if (phase === 'waiting' || phase === 'finished') last.current = null; // the next match starts afresh
+    if (!deal) { if (last.current) last.current.deal = null; return; }
+    last.current = { round, deal, each };
+    if (!was || was.deal === deal) return;
+    const news = [was.deal && was.round === round && t.calledOff, was.each !== each && t.cardsNow(each, seats.filter((s) => !s.away).length)].filter(Boolean).join(' ');
+    if (!news) return;
+    setSays(news);
+    const timer = setTimeout(() => setSays(''), 4000);
+    return () => { clearTimeout(timer); setSays(''); };
+  }, [deal, phase]);
+  return <div className="news" role="status">{says && <p>{says}</p>}</div>;
 }

@@ -43,6 +43,7 @@ export interface SeatView {
 
 /** What you know that nobody else does. */
 export interface MyHand {
+  /** 13 or more. Only 13 can be placed. */
   dealt: Card[];
   /** Your last arrangement the server has, so you can come back to it. */
   spots: Spots;
@@ -52,7 +53,7 @@ export interface MyHand {
 export interface Showdown {
   /** Seats in the same order as `result.players` and both sides of `result.pairs`. */
   seats: SeatIndex[];
-  /** null for a player whose cards were not all placed. */
+  /** The 13 placed. null for a player who did not fill every spot. */
   rows: (Rows | null)[];
   result: RoundResult;
   /** Match points before this round, same order. */

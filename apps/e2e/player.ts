@@ -1,6 +1,6 @@
 import { expect, type Browser, type BrowserContextOptions, type Page } from '@playwright/test';
 import type { SeatView, ServerMessage, Showdown, TableView } from '@scoop/protocol';
-import { emptySpots, type Spots } from '@scoop/rules';
+import { emptySpots, SPOT_COUNT, type Spots } from '@scoop/rules';
 import { suitOf, valueOf, type Card } from 'poker-hands';
 import { legalHand } from '../../packages/engine/test/legal.ts';
 import { en } from '../web/src/text/en.ts';
@@ -45,6 +45,10 @@ export class Player {
       if (others.length) this.problems.push(`was sent cards that are not theirs: ${others.join(' ')}`);
     }
     if (message.type !== 'table') return;
+    // Afterwards only what was placed is shown. Nobody hears what the others left out.
+    const placed = message.view.showdown?.rows.flatMap((rows) => rows?.flat() ?? []) ?? [];
+    const shown = new Set(text.match(/\b[2-9TJQKA][shdc]\b/g) ?? []);
+    if (!secret && [...shown].some((card) => !placed.includes(card as Card))) this.problems.push(`was sent cards nobody placed, in ${message.view.phase}`);
     if (secret) this.checked.add(message.view.round);
     const { phase, round, showdown, facts } = message.view;
     if (facts && phase !== 'finished') this.problems.push(`was told the match facts in ${phase}, round ${round}`);
@@ -64,6 +68,12 @@ export class Player {
   }
   async nameYourself(): Promise<void> {
     await this.page.getByLabel(en.menus.who.name).fill(this.name);
+  }
+
+  /** How many cards everyone in this round got. Read from what they were sent and from the screen. */
+  async wasDealt(each: number): Promise<void> {
+    expect(this.view.hand!.dealt).toHaveLength(each);
+    await expect(this.page.locator('.tb-key[data-id^="h"]')).toHaveCount(each);
   }
 
   // ---- Arranging
@@ -87,12 +97,13 @@ export class Player {
   }
   /** Pick each card, then its spot, for a hand that is not a foul. Returns where they went. */
   async placeWell(): Promise<Spots> {
-    const goal = legalHand(this.view.hand!.dealt);
+    const { dealt } = this.view.hand!, goal = legalHand(dealt);
     for (const [spot, card] of goal.entries()) {
       await this.page.locator(`.tb-key[data-id^="h"][aria-label="${spoken(card!)}"]`).press('Enter');
       await this.key(`b0-${spot}`).press('Enter');
     }
-    await expect(this.page.locator('.tb-key[data-id^="h"]')).toHaveCount(0);
+    await expect(this.page.locator('.tb-key[data-id^="h"]')).toHaveCount(dealt.length - SPOT_COUNT);
+    await expect(this.button(en.arrange.set)).toBeEnabled(); // with cards left over or not
     return goal;
   }
   /** Through the menu, which asks. */

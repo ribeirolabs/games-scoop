@@ -1,6 +1,6 @@
 import { CODE_ALPHABET, PROTOCOL_VERSION, type ClientMessage, type ErrorCode, type Face, type Phase, type SeatIndex, type Showdown } from '@scoop/protocol';
 import {
-  emptySpots, isLegalPlacement, MIN_PLAYERS, placedCount, rowsFromSpots, SEAT_HELD_SECONDS, settle, SHOWDOWN_SECONDS, SPOT_COUNT,
+  CARDS_BEFORE, cardsEach, emptySpots, isLegalPlacement, MIN_PLAYERS, placedCount, rowsFromSpots, SEAT_HELD_SECONDS, settle, SHOWDOWN_SECONDS, SPOT_COUNT,
   STANDINGS_SECONDS, type Entry, type Spots, type TableSettings,
 } from '@scoop/rules';
 import { DECK, shuffle, type Card, type RandomInt } from 'poker-hands';
@@ -36,7 +36,7 @@ export interface Seat {
   total: number;
   /** For the facts at the end. Set when a match starts, so a table stored before this existed has none until its next match. */
   tally?: Tally;
-  /** Cards this round. null when not dealt in. */
+  /** Cards this round. null when not dealt in. The ones not placed never leave the server, except to their owner. */
   hand: Hand | null;
 }
 
@@ -87,8 +87,15 @@ export function createTable(code: string, settings: TableSettings, { now }: Pick
   return { v: TABLE_VERSION, code, phase: 'waiting', settings, round: 0, owner: null, deadline: null, seats: [], showdown: null, expiresAt: now + EMPTY_TABLE_MS };
 }
 
-/** A stored table, or null when there is none or an older version of the game wrote it. */
-export const restoreTable = (stored: unknown): Table | null => ((stored as Table | null)?.v === TABLE_VERSION ? (stored as Table) : null);
+/**
+ * A stored table, or null when there is none or an older version of the game wrote it.
+ * One from before the choice of cards was dealing 13, and goes on doing so. No new TABLE_VERSION for that: it would end every match being played.
+ */
+export function restoreTable(stored: unknown): Table | null {
+  const t = stored as Table | null;
+  if (t?.v !== TABLE_VERSION) return null;
+  return t.settings.cards ? t : { ...t, settings: { ...t.settings, cards: CARDS_BEFORE } };
+}
 
 /** When to send the next `wake`. */
 export function wakeAt(t: Table): number {
@@ -278,7 +285,10 @@ function deal(t: Table, { now, randomInt }: Env): void {
   for (const s of t.seats) {
     s.ready = false;
     if (s.returning) Object.assign(s, { away: false, returning: false });
-    s.hand = s.away ? null : { dealt: deck.splice(0, SPOT_COUNT), spots: emptySpots(), set: false };
+  }
+  const each = cardsEach(t.settings, t.seats.filter((s) => !s.away).length);
+  for (const s of t.seats) {
+    s.hand = s.away ? null : { dealt: deck.splice(0, each), spots: emptySpots(), set: false };
   }
   checkHost(t);
 }
@@ -333,7 +343,7 @@ function canDeal(t: Table): boolean {
   return able.length >= MIN_PLAYERS && able.some((s) => s.connected);
 }
 
-/** A hand that is finished: set, or left behind with every card placed. */
+/** A hand that is finished: set, or left behind with every spot filled. */
 const isDone = ({ hand, away }: Seat): boolean => !!hand && (hand.set || (away && placedCount(hand.spots) === SPOT_COUNT));
 
 /**
