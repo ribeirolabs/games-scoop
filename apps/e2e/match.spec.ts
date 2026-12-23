@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { devices, expect, test } from '@playwright/test';
 import { createTestHarness } from 'wrangler';
 import { en } from '../web/src/text/en.ts';
+import type { Showdown } from '@scoop/protocol';
 import { Player } from './player.ts';
 import { wire, type Wire } from './wire.ts';
 
@@ -27,6 +28,23 @@ test.afterEach(async ({}, info) => {
     await p.page.screenshot({ path: info.outputPath(`${p.name}.png`) }).catch(() => {});
   }
 });
+
+/** The match facts, added up again from what every round showed. */
+function factsFrom(rounds: Showdown[]) {
+  const best = [0, 0, 0, 0], bonus = [0, 0, 0, 0], fouls = [0, 0, 0, 0];
+  for (const { seats, result } of rounds)
+    seats.forEach((seat, i) => {
+      const { points, bonuses, status } = result.players[i]!;
+      best[seat] = Math.max(best[seat]!, points);
+      bonus[seat]! += bonuses.reduce((a, b) => a + b);
+      if (status === 'foul' || status === 'out-of-time') fouls[seat]!++;
+    });
+  const most = (values: number[]) => {
+    const value = Math.max(...values);
+    return value ? { seats: [0, 1, 2, 3].filter((seat) => values[seat] === value), value } : null;
+  };
+  return { bestRound: most(best), mostBonus: most(bonus), mostFouls: most(fouls) };
+}
 
 test('four players finish a match, through lost signal, a missed clock and a reload', async ({ browser }) => {
   players = await Promise.all([
@@ -97,6 +115,7 @@ test('four players finish a match, through lost signal, a missed clock and a rel
     await marina.place(8);
     await marina.setHand();
     await everyone(playHand(1), [igor, bia, teo]);
+    await igor.lookAtHands();
     await everyone((p) => p.next(1));
   });
 
@@ -159,12 +178,24 @@ test('four players finish a match, through lost signal, a missed clock and a rel
   });
 
   await test.step('round 5, then the podium with the same numbers for everyone', async () => {
-    await everyone(playHand(5));
+    // Bia reloads the moment her last card is down, before the client would have sent it.
+    await bia.canArrange(5);
+    const goal = await bia.placeWell();
+    await bia.page.reload();
+    await bia.canArrange(5);
+    expect(bia.view.hand!.spots).toEqual(goal);
+    expect(await bia.onBoard()).toEqual(goal);
+    await bia.setHand();
+    await everyone(playHand(5), [igor, marina, teo]);
     await everyone((p) => p.next(5));
     await everyone((p) => p.sees('the end', (v) => v.phase === 'finished'));
     const totals = Object.fromEntries(igor.view.seats.map((s) => [s.name, s.total]));
     expect(Object.values(totals).reduce((a, b) => a + b)).toBe(0);
     expect(Object.values(totals).some((n) => n !== 0)).toBe(true);
+    expect([...igor.shown.keys()]).toEqual([1, 2, 3, 4, 5]);
+    const facts = factsFrom([...igor.shown.values()]);
+    expect(facts.mostFouls).not.toBeNull(); // Marina ran out of time in round 3
+    for (const p of players) expect(p.view.facts, p.name).toEqual(facts);
     await igor.watchUntil(en.standings.playAgain);
     for (const p of players) expect(await p.finalTotals(), p.name).toEqual(totals);
   });
