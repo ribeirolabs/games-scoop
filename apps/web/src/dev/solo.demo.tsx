@@ -66,7 +66,7 @@ export default function SoloDemo() {
   const go = (name: string) => { location.hash = `#/dev/solo/${name}`; setTurn(turn + 1); };
   const { lessMotion } = useSettings();
   const home = () => go('');
-  if (at === 'play-one' || at === 'play-two') return <SoloGame key={turn} mode={at === 'play-one' ? 'one' : 'two'} onHome={home} onPointsGuide={() => alert('Points guide')} />;
+  if (at === 'play-one' || at === 'play-two') return <SoloGame key={turn} mode={at === 'play-one' ? 'one' : 'two'} onHome={home} onMenu={() => alert('Menu')} />;
   if (RESULTS[at]) return <Fixed key={turn} make={RESULTS[at]}>{(s) => <ResultScreen {...s} onNext={home} onHome={home} />}</Fixed>;
   if (at === 'unsure' || at === 'two-unsure') {
     const make = RESULTS[at === 'unsure' ? 'plain' : 'two']!;

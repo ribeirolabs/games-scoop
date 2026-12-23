@@ -49,10 +49,11 @@ export interface Table {
   round: number;
   /** Whose table it is. While their seat is held someone else acts as host: see `hostOf`. null while nobody is seated. */
   owner: SeatIndex | null;
-  /** null in `standings` means paused: too few players to deal. */
+  /** null in `standings` means the match has stopped: too few players to deal. No clock runs. */
   deadline: number | null;
   /** In seat order. */
   seats: Seat[];
+  /** null in `standings` when the match stopped in a round that was called off. */
   showdown: Showdown | null;
   expiresAt: number;
 }
@@ -174,9 +175,15 @@ function receive(t: Table, from: SeatIndex | null, m: ClientMessage | null, env:
 
     case 'back':
       if (!me.away) return;
-      // No next round to wait for.
-      if (t.phase === 'finished' || t.phase === 'waiting') me.away = false;
+      // No round going on to wait for.
+      if (t.phase === 'finished' || t.phase === 'waiting' || isStopped(t)) me.away = false;
       else me.returning = true;
+      break;
+
+    case 'end':
+      // Someone came back just before this arrived: the match goes on.
+      if (!isStopped(t) || me.away || ableToPlay(t).length >= MIN_PLAYERS) return;
+      finish(t);
       break;
 
     case 'leave':
@@ -280,9 +287,15 @@ function deal(t: Table, { now, randomInt }: Env): void {
 function advance(t: Table, env: Env): void {
   checkHost(t);
   if (t.phase === 'arranging') {
-    // A dropped player is waited for while their seat is held.
-    if (t.seats.every((s) => !s.hand || s.hand.set || s.away)) reveal(t, env.now);
-  } else if (t.phase === 'standings' && t.deadline === null) {
+    const dealt = t.seats.filter((s) => s.hand);
+    // Nobody plays on alone. A dropped player is still here while their seat is held.
+    if (dealt.filter((s) => !s.away).length < MIN_PLAYERS) cutShort(t, env.now);
+    else if (dealt.every((s) => s.hand!.set || s.away)) reveal(t, env.now);
+  }
+  // After the last round there is nothing left to play, so that one runs on to the podium.
+  if ((t.phase === 'showdown' || t.phase === 'standings') && t.round < t.settings.rounds && ableToPlay(t).length < MIN_PLAYERS) stop(t);
+
+  if (isStopped(t)) {
     if (canDeal(t)) deal(t, env);
   } else if (t.phase === 'showdown' || t.phase === 'standings') {
     const here = t.seats.filter((s) => s.connected && !s.away);
@@ -297,20 +310,48 @@ function nextPhase(t: Table, env: Env): void {
     t.deadline = env.now + STANDINGS_SECONDS * SECOND;
   } else if (t.round >= t.settings.rounds) finish(t);
   else if (canDeal(t)) deal(t, env);
-  else t.deadline = null;
+  else stop(t);
 }
+
+const isStopped = (t: Table): boolean => t.phase === 'standings' && t.deadline === null;
+
+/** No clock, no deal. Goes on by itself once there are enough players: see `advance`. */
+function stop(t: Table): void {
+  t.phase = 'standings';
+  t.deadline = null;
+  // No round to wait for, so whoever said they are back is back.
+  for (const s of t.seats) if (s.returning) Object.assign(s, { away: false, returning: false });
+  checkHost(t);
+}
+
+/** Everyone the next round would be dealt to. */
+const ableToPlay = (t: Table): Seat[] => t.seats.filter((s) => !s.away || s.returning);
 
 /** Enough players, and at least one of them with signal. */
 function canDeal(t: Table): boolean {
-  const able = t.seats.filter((s) => !s.away || s.returning);
+  const able = ableToPlay(t);
   return able.length >= MIN_PLAYERS && able.some((s) => s.connected);
 }
 
-function reveal(t: Table, now: number): void {
+/** A hand that is finished: set, or left behind with every card placed. */
+const isDone = ({ hand, away }: Seat): boolean => !!hand && (hand.set || (away && placedCount(hand.spots) === SPOT_COUNT));
+
+/**
+ * One player is left in the round, or none. With two finished hands it counts, and whoever was still arranging sits it out.
+ * Otherwise it is called off: no points, and its number is dealt again.
+ */
+function cutShort(t: Table, now: number): void {
+  if (t.seats.filter(isDone).length >= MIN_PLAYERS) return reveal(t, now, true);
+  t.round--;
+  for (const s of t.seats) Object.assign(s, { hand: null, ready: false });
+  stop(t);
+}
+
+function reveal(t: Table, now: number, short = false): void {
   const dealt = t.seats.filter((s) => s.hand);
   const entries = dealt.map((s): Entry => {
-    const rows = rowsFromSpots(s.hand!.spots);
-    return rows ? { status: 'played', rows } : { status: s.connected && !s.away ? 'out-of-time' : 'sat-out' };
+    const rows = short && !isDone(s) ? null : rowsFromSpots(s.hand!.spots);
+    return rows ? { status: 'played', rows } : { status: s.connected && !s.away && !short ? 'out-of-time' : 'sat-out' };
   });
   const result = settle(entries, { bonuses: t.settings.bonuses });
   t.showdown = {

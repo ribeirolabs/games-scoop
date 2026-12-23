@@ -39,8 +39,6 @@ export const en = {
     hintFill: { tap: 'Double tap your hand to fill the rest', click: 'Double click your hand to fill the rest' },
     hintReset: { tap: 'Double tap the table to reset', click: 'Double click the table to reset' },
     fill: 'Fill the rest',
-    guide: 'Points guide',
-    guideShort: 'Points',
     hint: 'Drag the cards up, or tap them',
     setTag: 'Set',
     away: 'Away',
@@ -173,7 +171,6 @@ export const en = {
     waitingForMany: (n: number) => `Waiting for ${n} players`,
     waitingForYou: 'Waiting for you',
     everyoneReady: 'Everyone is ready',
-    paused: 'Paused. Waiting for someone to come back',
     youAreAway: 'You are away',
     youAreReturning: 'You are in from the next round',
 
@@ -280,8 +277,14 @@ export const en = {
       lessMotion: ['Less motion', 'No card flips or flicker'], fourColours: ['Four colours', 'A colour for each suit'],
       back: 'Card back', backs: { lattice: 'Keyhole', moon: 'Moonlit', palm: 'Palm court' },
     },
-    leave: { title: 'Leave the table?', waiting: 'Your seat goes to whoever sits down next.', playing: 'The game goes on without you. The same link brings you back.', stay: 'Stay', go: 'Leave' },
-    game: { round: (round: number, rounds: number) => `Round ${round} of ${rounds}`, sittingDown: 'Sitting down' },
+    leave: { title: 'Leave the table?', waiting: 'Your seat goes to whoever sits down next.', playing: 'The game goes on without you. The same link brings you back.',
+      /** You are one of the last two, or the last one. */
+      lastTwo: 'That leaves one player, so the game stops. The same link brings you back.', stopped: 'The same link brings you back.', stay: 'Stay', go: 'Leave' },
+    game: { round: (round: number, rounds: number) => `Round ${round} of ${rounds}`, sittingDown: 'Sitting down',
+      menu: 'Menu', goOn: 'Go on', clockGoesOn: 'The clock keeps going', leave: 'Leave the table', home: 'Home',
+      soloKept: 'The run is kept. A hand on the table keeps its clock going.',
+      calledOff: 'That round is called off. New cards.',
+    },
   },
 
   /** Lost signal and errors. */
@@ -289,8 +292,16 @@ export const en = {
     lost: (name: string) => `${name} lost signal`, back: (name: string) => `${name} is back`, held: 'Seat held', heldFor: 'Seat held for',
     you: 'You lost signal', safe: 'Your cards are safe and your seat is held for', seat: 'Your seat is held for', late: 'You are away now, and the table goes on. You can still come back.',
     trying: 'Trying again', now: 'Try now', leave: 'Leave',
-    away: (name: string) => `${name} is away`, goesOn: 'The game goes on.', returning: (name: string) => `${name} is in from the next round`,
+    away: (name: string) => `${name} is away`, goesOn: 'The game goes on.', stops: 'The game stops.', returning: (name: string) => `${name} is in from the next round`,
     youAway: 'You are away', tableGoesOn: 'The table goes on without you. Your points stay as they are.', imBack: 'I’m back', nextRound: 'You are in from the next round',
+    /** Too few players to go on. */
+    stopped: {
+      title: 'Only you are left',
+      off: 'This round is called off. No points for anyone.',
+      wait: 'Wait here, and the next round starts when someone is back. Or end the match.',
+      end: 'End the match', waitingFor: (names: string) => `Waiting for ${names}`,
+      theyWait: (name: string) => `${name} is waiting. The next round starts when you are back.`, nobody: 'Nobody is playing. The match waits.',
+    },
     seats: { set: 'Set', placed: (cards: number) => `${cards} of 13`, away: 'Away', returning: 'Next round', lost: 'No signal' },
     home: 'Home', again: 'Try again', reload: 'Reload', here: 'Play here', otherCode: 'Try another code', newTable: 'Open a new table', alone: 'Play alone',
     /** By the code in `TableState.error` or `NetError.code`. */

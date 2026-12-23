@@ -43,7 +43,8 @@ export interface ArrangeProps {
   onSet(boards: Spots[]): void;
   /** Leave out when a set hand cannot be taken back. */
   onEdit?(): void;
-  onPointsGuide(): void;
+  /** The menu: points guide, settings, the way out. Goes over the game, which does not stop for it. */
+  onMenu(): void;
 }
 
 /** src/show/ShowdownScreen.tsx: rows turning, bonuses, scoop, scooped, whole table, foul. Always ends on the server's numbers. */
@@ -81,7 +82,8 @@ export interface MatchEndProps {
 export interface SoloProps {
   mode: 'one' | 'two';
   onHome(): void;
-  onPointsGuide(): void;
+  /** The menu: points guide, settings, the way out. Goes over the game, which does not stop for it. */
+  onMenu(): void;
 }
 
 /** src/net/client.ts: one table, over one socket that reconnects by itself. */

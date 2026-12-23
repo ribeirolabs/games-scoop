@@ -1,30 +1,37 @@
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import type { ClientMessage, ErrorCode, TableView } from '@scoop/protocol';
 import { MatchEndScreen } from '../show/MatchEndScreen.tsx';
 import { ShowdownScreen } from '../show/ShowdownScreen.tsx';
-import { isPaused } from '../show/standings/words.ts';
 import { StandingsScreen } from '../show/StandingsScreen.tsx';
+import { onSolo, readRun } from '../solo/records.ts';
 import { SoloGame } from '../solo/SoloGame.tsx';
+import { lengthOf } from '../solo/run.ts';
 import { ArrangeScreen } from '../table/ArrangeScreen.tsx';
 import { text } from '../text/index.ts';
 import { Button, Dialog, useLanding } from '../ui/index.ts';
-import { othersAfter, screenFor } from './flow.ts';
+import { isIn, isStopped, othersAfter, screenFor } from './flow.ts';
+import { Clock, GameMenu, MenuKey } from './GameMenu.tsx';
 import { Invite } from './Join.tsx';
 import { Lobby } from './Lobby.tsx';
 import { ErrorPage, MessagePage, Notice, SoloOnly } from './Notices.tsx';
 import { forgetTable, hasSeatAt, rememberTable, usePlayer, type Player } from './player.ts';
 import { useNet } from './net.ts';
-import { PointsDialog } from './Points.tsx';
 import { go, setGuard } from './router.ts';
-import { AwayBar, Offline, SignalNews, Watching } from './Signal.tsx';
+import { AwayBar, Offline, SignalNews, Stopped, Watching } from './Signal.tsx';
 import { useTable } from './useTable.ts';
 
 export function Solo({ mode }: { mode: 'one' | 'two' }) {
-  const [points, setPoints] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const run = useSyncExternalStore(onSolo, () => readRun(mode)), home = () => go('#/');
   return (
     <>
-      <div className="fill"><SoloGame mode={mode} onHome={() => go('#/')} onPointsGuide={() => setPoints(true)} /></div>
-      {points && <PointsDialog onClose={() => setPoints(false)} />}
+      <div className="fill"><SoloGame mode={mode} onHome={home} onMenu={() => setMenu(true)} /></div>
+      {menu && run && (
+        <GameMenu
+          heading={`${text.menus.alone[mode]}. ${text.solo.heading[mode](Math.max(1, run.done.length + (run.deal ? 1 : 0)), lengthOf(mode))}`} deadline={run.deal?.deadline ?? null}
+          leave={text.menus.game.home} leaveSay={text.menus.game.soloKept} onLeave={home} onClose={() => setMenu(false)}
+        />
+      )}
     </>
   );
 }
@@ -73,20 +80,22 @@ function SeatedTable({ code, me, onLost }: { code: string; me: Player; onLost():
   if (!view) return <MessagePage title={text.menus.game.sittingDown} say={text.menus.join.table(code)}><Button onClick={() => leave()}>{text.signal.leave}</Button></MessagePage>;
   return (
     <>
-      <div className="fill" inert={table.heldUntil !== null}><LiveTable view={view} clockOffset={table.clockOffset} send={table.send} onLeave={() => leave()} /></div>
+      <div className="fill" inert={table.heldUntil !== null}><LiveTable view={view} clockOffset={table.clockOffset} send={table.send} onLeave={() => leave()} onAskLeave={() => setWanted('#/')} /></div>
       {error && link === 'open' && <Passing key={error} error={error} />}
       {table.heldUntil !== null && <Offline heldUntil={table.heldUntil} arranging={view.phase === 'arranging' && !!view.hand} onLeave={() => leave()} onRetry={table.retry} />}
-      {wanted !== null && <LeaveDialog playing={view.phase !== 'waiting'} onStay={() => setWanted(null)} onLeave={() => leave(wanted)} />}
+      {wanted !== null && <LeaveDialog view={view} clockOffset={table.clockOffset} onStay={() => setWanted(null)} onLeave={() => leave(wanted)} />}
     </>
   );
 }
 
-function LeaveDialog({ playing, onStay, onLeave }: { playing: boolean; onStay(): void; onLeave(): void }) {
-  const t = text.menus.leave;
+function LeaveDialog({ view, clockOffset, onStay, onLeave }: { view: TableView; clockOffset: number; onStay(): void; onLeave(): void }) {
+  const t = text.menus.leave, me = view.seats.find((s) => s.seat === view.you), others = othersAfter(view).filter(isIn).length;
+  const say = view.phase === 'waiting' ? t.waiting : isStopped(view) ? t.stopped : me && isIn(me) && others < 2 ? t.lastTwo : t.playing;
   return (
     <Dialog label={t.title} onClose={onStay}>
+      {view.hand && view.deadline !== null && <Clock deadline={view.deadline + clockOffset} />}
       <h2 className="title">{t.title}</h2>
-      <p className="quiet">{playing ? t.playing : t.waiting}</p>
+      <p className="quiet">{say}</p>
       <div className="buttons"><Button onClick={onLeave}>{t.go}</Button><Button look="gold" data-first onClick={onStay}>{t.stay}</Button></div>
     </Dialog>
   );
@@ -102,12 +111,12 @@ function Passing({ error }: { error: ErrorCode }) {
 }
 
 /** Picks the screen for the table's phase and works out its props. */
-export function LiveTable({ view, clockOffset, send, onLeave }: { view: TableView; clockOffset: number; send(message: ClientMessage): void; onLeave(): void }) {
+export function LiveTable({ view, clockOffset, send, onLeave, onAskLeave = onLeave }: { view: TableView; clockOffset: number; send(message: ClientMessage): void; onLeave(): void; onAskLeave?(): void }) {
   const { round, you, seats, settings, hand, showdown, phase } = view;
   // Coming back between rounds goes to the standings, not through the showdown again.
   const [watched, setWatched] = useState(() => (phase === 'standings' || phase === 'finished' ? round : 0));
   const [wantsNext, setWantsNext] = useState(false);
-  const [points, setPoints] = useState(false);
+  const [menu, setMenu] = useState(false);
   if ((phase === 'waiting' || phase === 'arranging') && (watched || wantsNext)) { setWatched(0); setWantsNext(false); }
 
   // The standings open here as soon as you have watched. A tap on Next before the server gets there is held until it does.
@@ -116,6 +125,10 @@ export function LiveTable({ view, clockOffset, send, onLeave }: { view: TableVie
   const me = seats.find((s) => s.seat === you)!, shown = screenFor(view, watched === round);
   const landing = useLanding(`${shown} ${me.returning}`);
   const back = () => send({ type: 'back' });
+  // The end of the match, being the only one left and losing your own signal are said on the screen below, with their own way out.
+  if (menu && (shown === 'stopped' || shown === 'lobby' || shown === 'match-end' || !me.connected)) setMenu(false);
+  // The way out asks only when there is something to lose.
+  const leaveFromMenu = () => { setMenu(false); (isIn(me) && phase !== 'finished' && !isStopped(view) ? onAskLeave : onLeave)(); };
 
   const screen = () => {
     switch (shown) {
@@ -130,11 +143,12 @@ export function LiveTable({ view, clockOffset, send, onLeave }: { view: TableVie
             me={{ name: me.name, face: me.face, total: me.total }} others={othersAfter(view).map((s) => ({ ...s, heldUntil: local(s.heldUntil) }))}
             heading={text.menus.game.round(round, settings.rounds)}
             onArrange={([spots]) => send({ type: 'arrange', round, spots: spots! })} onSet={([spots]) => send({ type: 'set', round, spots: spots! })}
-            onEdit={() => send({ type: 'edit', round })} onPointsGuide={() => setPoints(true)}
+            onEdit={() => send({ type: 'edit', round })} onMenu={() => setMenu(true)}
           />
         );
       case 'showdown': return <ShowdownScreen showdown={showdown!} seats={seats} you={you} onDone={() => { setWatched(round); if (phase === 'showdown') send({ type: 'next', round }); }} />;
       case 'standings': return showdown && <StandingsScreen showdown={showdown} seats={seats} you={you} round={round} rounds={settings.rounds} deadline={phase === 'standings' ? local(view.deadline) : null} onNext={() => setWantsNext(true)} />;
+      case 'stopped': return <Stopped view={view} onEnd={() => send({ type: 'end' })} onBack={back} onLeave={onLeave} />;
       case 'match-end': return <MatchEndScreen seats={seats} you={you} facts={view.facts ?? null} onPlayAgain={you === view.host ? () => send({ type: 'start' }) : undefined} onHome={onLeave} />;
     }
   };
@@ -142,12 +156,27 @@ export function LiveTable({ view, clockOffset, send, onLeave }: { view: TableVie
     <div className="live">
       <div className="live-screen" ref={landing as RefObject<HTMLDivElement | null>} tabIndex={-1}>{screen()}</div>
       {/* Watching and the waiting room have their own buttons. The standings say the words themselves. */}
-      {shown !== 'watching' && shown !== 'lobby' && (
-        <AwayBar seat={me} words={shown !== 'standings'} canLeave={shown === 'standings' && phase === 'standings' && isPaused(seats, view.deadline)} onBack={back} onLeave={onLeave} />
-      )}
-      {/* The arranging screen says who is away by itself. */}
-      <SignalNews view={view} clockOffset={clockOffset} silent={shown === 'arrange'} />
-      {points && <PointsDialog onClose={() => setPoints(false)} />}
+      {shown !== 'watching' && shown !== 'lobby' && shown !== 'stopped' && <AwayBar seat={me} words={shown !== 'standings'} onBack={back} />}
+      {(shown === 'showdown' || shown === 'standings' || shown === 'watching') && <MenuKey onOpen={() => setMenu(true)} />}
+      {/* These say who is away by themselves. */}
+      <SignalNews view={view} clockOffset={clockOffset} silent={shown === 'arrange' || shown === 'stopped'} />
+      <CalledOff view={view} />
+      {menu && <GameMenu heading={text.menus.game.round(round, settings.rounds)} deadline={phase === 'arranging' && !hand ? null : local(view.deadline)} leave={text.menus.game.leave} onLeave={leaveFromMenu} onClose={() => setMenu(false)} />}
     </div>
   );
+}
+
+/** New cards in the middle of a round: it was cut short, and someone was already on their way back, so the next one started at once. */
+function CalledOff({ view: { phase, round, hand } }: { view: TableView }) {
+  const deal = phase === 'arranging' && hand ? `${round} ${hand.dealt.join('')}` : null, before = useRef(deal);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const was = before.current;
+    before.current = deal;
+    if (!deal || !was || was === deal || was.split(' ')[0] !== String(round)) return;
+    setShown(true);
+    const timer = setTimeout(() => setShown(false), 4000);
+    return () => { clearTimeout(timer); setShown(false); };
+  }, [deal]);
+  return <div className="news" role="status">{shown && <p>{text.menus.game.calledOff}</p>}</div>;
 }

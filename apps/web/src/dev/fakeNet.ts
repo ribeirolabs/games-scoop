@@ -90,6 +90,11 @@ function sit(from: TableView, me: { name: string; face: Face }, keep: (view: Tab
       later(4000 + i * 1500, () => { if (view.round === round && view.phase === 'arranging') { change(f.seat, { placed: 13, set: true }); settleIfReady(); } });
     });
   };
+  /** Nobody plays on alone. */
+  const stopIfAlone = () => {
+    if (view.phase === 'waiting' || view.phase === 'finished' || view.seats.filter((s) => !s.away).length > 1) return;
+    show({ phase: 'standings', deadline: null, hand: null, ...(view.phase === 'arranging' ? { round: view.round - 1, showdown: null } : {}) });
+  };
   const settleIfReady = () => { if (view.phase === 'arranging' && view.seats.every((s) => s.set || s.away)) reveal(); };
   const reveal = () => {
     const playing = view.seats.filter((s) => !s.away);
@@ -141,6 +146,7 @@ function sit(from: TableView, me: { name: string; face: Face }, keep: (view: Tab
         later(2500, () => view.phase === phase && advance());
         break;
       }
+      case 'end': show({ phase: 'finished', deadline: null }); break;
       case 'back':
         if (view.phase === 'waiting' || view.phase === 'finished') change(view.you, { away: false });
         else change(view.you, { returning: true });
@@ -165,9 +171,9 @@ function sit(from: TableView, me: { name: string; face: Face }, keep: (view: Tab
         change(who.seat, { connected: false, heldUntil: Date.now() + 60_000 });
         later(9000, () => change(who.seat, { connected: true, heldUntil: null }));
       },
-      friendAway: () => { const who = friends().at(-1); if (who) { change(who.seat, { connected: false, away: true, heldUntil: null }); settleIfReady(); } },
+      friendAway: () => { const who = friends().at(-1); if (who) { change(who.seat, { connected: false, away: true, heldUntil: null }); stopIfAlone(); settleIfReady(); } },
       friendsBack: () => { show({ seats: view.seats.map((s) => (s.away && s.seat !== view.you ? { ...s, connected: true, returning: true } : s)) }); if (view.phase === 'standings' && view.deadline === null) later(1500, deal); },
-      meAway: () => { change(view.you, { away: true, returning: false, set: false }); if (view.phase === 'arranging') { show({ hand: null }); settleIfReady(); } },
+      meAway: () => { change(view.you, { away: true, returning: false, set: false }); if (view.phase === 'arranging') { stopIfAlone(); show({ hand: null }); settleIfReady(); } },
       nextPhase: advance,
       error: (code) => emit({ error: code }),
     },

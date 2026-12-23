@@ -6,7 +6,7 @@ import { App } from '../App.tsx';
 import { LiveTable, TableRoute } from '../screens/Game.tsx';
 import { ErrorPage, type Problem } from '../screens/Notices.tsx';
 import { NetContext } from '../screens/net.ts';
-import { PointsDialog } from '../screens/Points.tsx';
+import { GameMenu } from '../screens/GameMenu.tsx';
 import { useHash } from '../screens/router.ts';
 import { LostLine, Offline } from '../screens/Signal.tsx';
 import { WhoDialog, WhoPage } from '../screens/Who.tsx';
@@ -69,9 +69,12 @@ const STATES: Record<string, () => ReactNode> = {
   'away-showdown-returning': live(between({ phase: 'showdown', seats: all([{ ...meAway, returning: true }]) })),
   'away-standings': live(between({ deadline: Date.now() + 25_000, seats: all([meAway]) })),
   'friend-away-standings': live(between({ deadline: Date.now() + 25_000, seats: all([{}, {}, {}, away]) })),
-  paused: live(between({ seats: all([{}, away, away, away]) })),
-  'paused-and-away': live(between({ seats: all([meAway, {}, away, away]) })),
-  'points-over-game': () => <>{live(arranging)()}<PointsDialog onClose={nothing} /></>,
+  stopped: live(between({ seats: all([{}, away, away, away]) })),
+  'stopped-called-off': live(between({ showdown: null, seats: all([{}, away]).slice(0, 2) })),
+  'stopped-and-away': live(between({ seats: all([meAway, {}, away, away]) })),
+  'stopped-nobody': live(between({ seats: all([meAway, away, away, away]) })),
+  'finished-at-zero': live(between({ phase: 'finished', round: 0, showdown: null, facts: { bestRound: null, mostBonus: null, mostFouls: null }, seats: all([{ total: 0 }, { ...away, total: 0 }]).slice(0, 2) })),
+  'menu-over-game': () => <>{live(arranging)()}<GameMenu heading="Round 4 of 10" deadline={arranging.deadline} leave="Leave the table" onLeave={nothing} onClose={nothing} /></>,
   'no-table': error('no-table'), full: error('full'), started: error('started'), 'too-many-tries': error('too-many-tries'), 'old-version': error('old-version'),
   'bad-message': error('bad-message'), 'not-allowed': error('not-allowed'), 'no-signal': error('no-signal'), elsewhere: error('elsewhere'),
 };

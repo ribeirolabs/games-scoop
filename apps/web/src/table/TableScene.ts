@@ -9,7 +9,7 @@ import { handXY, inside, layoutTable, spotXY, zoneAt, type Layout } from './layo
 import { drawOval, makeOval, type Oval } from './oval.ts';
 import { blend, clockText, drawPanel, frame, panelShape, type Seat } from './panel.ts';
 
-export type TableProps = Omit<ArrangeProps, 'heading' | 'run' | 'onPointsGuide'>;
+export type TableProps = Omit<ArrangeProps, 'heading' | 'run' | 'onMenu'>;
 /** `over`: the clock ran out. Nothing moves until the server says what happens. */
 export type TablePhase = 'deal' | 'play' | 'wait' | 'over';
 /** What React needs to draw the buttons and the spoken layer. A new object on every change. */
