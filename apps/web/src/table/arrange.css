@@ -15,6 +15,21 @@
 .tb-set:enabled { background: var(--gold); color: var(--ink); box-shadow: 0 -4px 0 var(--gold), 0 4px 0 var(--gold-shade); }
 .tb-set:active:enabled { box-shadow: 0 -4px 0 var(--gold); }
 .tb-edit { background: #4c3b5e; box-shadow: 0 -4px 0 #4c3b5e, 0 4px 0 var(--panel-low); }
+/* On trial: the bars with "Fill the rest". */
+.tb-fill { background: #4c3b5e; box-shadow: 0 -4px 0 #4c3b5e, 0 4px 0 var(--panel-low); }
+.tb-fill:active:enabled { box-shadow: 0 -4px 0 #4c3b5e; }
+[data-kind=tall] [data-trial=a] .tb-fill { flex: 2; font-size: 1.2em; }
+[data-kind=tall] [data-trial=a] .tb-set { flex: 2.4; }
+[data-kind=tall] [data-trial=b] .tb-fill { flex: 2.3; font-size: 1.2em; }
+[data-kind=tall] [data-trial=c] .tb-button { padding: 0; }
+[data-kind=tall] [data-trial=c] .tb-fill { flex: 1.5; }
+[data-kind=tall] [data-trial=c] .tb-set, [data-kind=tall] [data-trial=c] .tb-edit { flex: 1.9; }
+[data-kind=tall] .tb-sorts .tb-button { flex: 0 0 5em; }
+[data-kind=tall] .tb-sorts .tb-plain { margin-left: auto; }
+[data-kind=wide] .tb-sorts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+[data-kind=wide] .tb-sorts[data-pile] { grid-auto-flow: row; grid-auto-rows: 1fr; gap: 14px; }
+[data-kind=wide] .tb-sorts .tb-button.tb-button { width: auto; padding: 0; }
+[data-kind=wide] [data-trial] .tb-fill:not(:last-child) { width: var(--fill); padding: 0; }
 .tb-guide, .tb-guide:active:enabled { box-shadow: none; }
 
 .tb-bar { display: flex; gap: 8px; }

@@ -4,7 +4,7 @@ import { StageView, wake } from '../kit/index.ts';
 import { signed, text } from '../text/index.ts';
 import './arrange.css';
 import { placed } from './arrangement.ts';
-import type { Rect } from './layout.ts';
+import type { Bar, Rect } from './layout.ts';
 import { RunBoard } from './RunBoard.tsx';
 import { clockText } from './panel.ts';
 import { Spoken } from './Spoken.tsx';
@@ -13,8 +13,8 @@ import { TableScene, type TableView } from './TableScene.ts';
 const t = text.arrange;
 
 /** The canvas draws the table and moves the cards. This adds the buttons, the words and the spoken layer. */
-export function ArrangeScreen(props: ArrangeProps) {
-  const { dealId, others, me, heading, run, onEdit, onPointsGuide } = props;
+export function ArrangeScreen(props: ArrangeProps & { /** Dev only: a layout with "Fill the rest", and another name for it. */ trial?: Bar | undefined; fillName?: string | undefined }) {
+  const { trial, fillName, dealId, others, me, heading, run, onEdit, onPointsGuide } = props;
   const scene = useMemo(() => new TableScene(props), [dealId]); // the scene owns the arrangement until the next deal
   useLayoutEffect(() => scene.sync(props));
   const view = useSyncExternalStore(scene.subscribe, scene.snapshot);
@@ -25,11 +25,16 @@ export function ArrangeScreen(props: ArrangeProps) {
   const main = phase === 'wait' ? (
     onEdit && others.length > 0 && <button type="button" className="tb-button tb-edit" disabled={!slow.length} onClick={scene.editHand}>{t.edit}</button>
   ) : (
-    <button type="button" className="tb-button tb-set" disabled={!free || !view.complete} onClick={scene.setHand}>{two ? t.setBoth : t.set}</button>
+    <button type="button" className="tb-button tb-set" disabled={!free || !view.complete || view.filling} onClick={scene.setHand}>{!two ? t.set : trial === 'c' && !wide ? t.setBothShort : t.setBoth}</button>
   );
-  const tools = (phase !== 'wait' || wide) && (['rank', 'suit'] as const).map((by) => (
-    <button key={by} type="button" className="tb-button" aria-pressed={view.sort === by} aria-label={by === 'rank' ? t.byRank : t.bySuit} disabled={!free || !view.cards.hand.length} onClick={() => scene.sortBy(by)}>
-      {wide ? (by === 'rank' ? t.byRank : t.bySuit) : by === 'rank' ? t.byRankShort : t.bySuitShort}
+  const fill = trial && (phase !== 'wait' || wide) && (
+    <button type="button" className="tb-button tb-fill" disabled={!free || !view.cards.hand.length} onClick={scene.fill}>{fillName ?? (trial === 'c' && !wide ? t.fillShort : t.fill)}</button>
+  );
+  // One button for both jobs: Set hand only shows up once the last card has landed.
+  const both = trial === 'b' && phase !== 'wait' && (view.cards.hand.length > 0 || view.filling);
+  const tools = (phase !== 'wait' || wide) && (trial === 'c' ? [view.sort === 'rank' ? 'suit' as const : 'rank' as const] : (['rank', 'suit'] as const)).map((by) => (
+    <button key={trial === 'c' ? 'sort' : by} type="button" className="tb-button" aria-pressed={trial === 'c' ? undefined : view.sort === by} aria-label={by === 'rank' ? t.byRank : t.bySuit} disabled={!free || !view.cards.hand.length} onClick={() => scene.sortBy(by)}>
+      {wide && trial !== 'a' ? (by === 'rank' ? t.byRank : t.bySuit) : by === 'rank' ? t.byRankShort : t.bySuitShort}
     </button>
   ));
   const clear = (phase !== 'wait' || wide) && (
@@ -41,7 +46,7 @@ export function ArrangeScreen(props: ArrangeProps) {
       <div className="tb-inner">
         <div aria-hidden="true"><StageView scene={scene} label="" /></div>
         {at && (
-          <div className="tb-over" style={{ '--u': `${scale}px`, '--set': `${at.setWidth * scale}px` } as CSSProperties} data-kind={at.kind}>
+          <div className="tb-over" style={{ '--u': `${scale}px`, '--set': `${at.setWidth * scale}px`, '--fill': `${at.fillWidth * scale}px` } as CSSProperties} data-kind={at.kind}>
             {wide && run ? <RunBoard run={run} two={two} style={box(at.you)} /> : (
               <div className="tb-you" style={box(at.you)} data-two={(run && two) || undefined} data-face={(wide && others.length > 0) || undefined}>
                 {run && two && <p className="tb-title">{t.run.twoHands}</p>}
@@ -64,11 +69,13 @@ export function ArrangeScreen(props: ArrangeProps) {
                 {onEdit && slow.length > 0 && <p>{t.canChange(t.and(slow.map((o) => o.name)), slow.length > 1)}</p>}
               </div>
             )}
-            <div className="tb-bar" style={box(at.bar)}>
-              {tools}{clear}
+            {at.sorts && tools && <div className="tb-bar tb-sorts" data-pile={(wide && at.sorts.h * scale > 88) || undefined} style={box(at.sorts)}>{tools}{!wide && clear}</div>}
+            <div className="tb-bar" data-trial={trial} style={box(at.bar)}>
+              {trial ? (trial !== 'a' || wide) && clear : tools}{trial ? trial !== 'a' && tools : clear}
               {wide && <div className="tb-status"><Status view={view} others={others} /></div>}
               {at.clock.box && <span style={{ flex: 'none', width: (at.clock.box.w + 4) * scale }} />}
-              {main || (wide && <span />)}
+              {trial !== 'b' && fill}
+              {(both ? fill : main) || (wide && <span />)}
             </div>
           </div>
         )}

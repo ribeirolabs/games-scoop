@@ -3,7 +3,7 @@ import { DECK, shuffle, valueOf, type Card } from 'poker-hands';
 import type { SeatView } from '@scoop/protocol';
 import { emptySpots, SPOT_COUNT, type Spots } from '@scoop/rules';
 import type { Stage } from '../src/kit/index.ts';
-import { arrange, cardAt, clearBoards, isComplete, nextFree, place, sortHand, spotOf, toHand, type Arrangement } from '../src/table/arrangement.ts';
+import { arrange, cardAt, clearBoards, fillRest, isComplete, nextFree, place, sortHand, spotOf, toHand, type Arrangement } from '../src/table/arrangement.ts';
 import { handXY, layoutTable, spotXY, type Rect } from '../src/table/layout.ts';
 import { TableScene, type TableProps } from '../src/table/TableScene.ts';
 
@@ -92,6 +92,23 @@ describe('arrangement', () => {
   });
 });
 
+describe('fill the rest', () => {
+  it.each([1, 2])('puts the hand, left to right, where taps would have put it, and moves nothing else: %i board(s)', (n) => {
+    for (let game = 0; game < 200; game++) {
+      const roll = dice(game + n * 1000), dealt = shuffle(DECK, roll).slice(0, n * 13);
+      let a = arrange(dealt, boardsOf(n));
+      for (let i = roll(n * 13 + 1); i > 0; i--) a = place(a, dealt[roll(dealt.length)]!, { board: roll(n), spot: roll(13) });
+      if (roll(2)) a = sortHand(a, roll(2) ? 'rank' : 'suit');
+      const board = roll(n), full = fillRest(a, board);
+      let taps = a, on = board;
+      for (const card of a.hand) { const to = nextFree(taps, on, [0, 1])!; taps = place(taps, card, to); on = to.board; }
+      expect(full).toEqual(taps);
+      expect(isComplete(full)).toBe(true);
+      a.boards.forEach((b, i) => b.forEach((card, spot) => { if (card) expect(full.boards[i]![spot]).toBe(card); }));
+    }
+  });
+});
+
 const SIZES = [[320, 480], [375, 548], [390, 664], [390, 844], [430, 932], [820, 1180], [768, 1024], [600, 700], [1024, 768], [1180, 820], [1280, 800], [1366, 650], [844, 390], [667, 375], [1920, 1080], [2560, 1440]] as const;
 /** The stage's own arithmetic. */
 function units(w: number, h: number) {
@@ -100,15 +117,15 @@ function units(w: number, h: number) {
 }
 
 describe('layout', () => {
-  const cases = SIZES.flatMap(([w, h]) => [[1, 0], [1, 1], [1, 2], [1, 3], [2, 0]].flatMap(([b, o]) => [false, true].map((waiting) => [w, h, b, o, waiting] as const)));
-  it.each(cases)('%i by %i, %i board(s), %i others, waiting %s: all on screen, nothing on top of anything', (w, h, boards, others, waiting) => {
-    const u = units(w, h), at = layoutTable({ ...u, boards: boards as 1 | 2, others: others!, waiting });
+  const cases = SIZES.flatMap(([w, h]) => [[1, 0], [1, 1], [1, 2], [1, 3], [2, 0]].flatMap(([b, o]) => [false, true].flatMap((waiting) => ([undefined, 'a', 'b', 'c'] as const).map((trial) => [w, h, b, o, waiting, trial] as const))));
+  it.each(cases)('%i by %i, %i board(s), %i others, waiting %s, bar %s: all on screen, nothing on top of anything', (w, h, boards, others, waiting, trial) => {
+    const u = units(w, h), at = layoutTable({ ...u, boards: boards as 1 | 2, others: others!, waiting, trial });
     const around = (x: number, y: number, k: number): Rect => ({ x: x - 29 * k, y: y - 43 * k, w: 58 * k, h: 86 * k });
     const hits = (a: Rect, b: Rect) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
     const spots = Array.from({ length: at.tabs ? 1 : boards! }, (_, b) => Array.from({ length: 13 }, (_, s) => around(...spotXY(at, b, s), at.boardScale))).flat();
     const away = waiting && others! > 0 && at.kind === 'tall', count = boards! * 13;
     const hand = away ? [] : Array.from({ length: count }, (_, i) => { const [x, y] = handXY(at, i, count); return around(x, y, at.handScale); });
-    const fixed = [at.guide, at.bar, ...at.panels, ...(at.tabs ?? []), ...(at.status ? [at.status] : []), ...(at.shelf ? [at.shelf] : [])];
+    const fixed = [at.guide, at.bar, ...at.panels, ...(at.tabs ?? []), ...(at.status ? [at.status] : []), ...(at.shelf ? [at.shelf] : []), ...(at.sorts ? [at.sorts] : [])];
     for (const r of [...spots, ...hand, ...fixed, at.you]) {
       expect(r.x).toBeGreaterThanOrEqual(-0.5);
       expect(r.y).toBeGreaterThanOrEqual(-0.5);
@@ -122,7 +139,7 @@ describe('layout', () => {
     if (at.shelf) for (const r of [at.you, at.tables[0]!]) expect(hits(r, at.shelf)).toBe(false);
     if (boards === 1 && !others && at.kind === 'wide' && h >= 390) expect(at.shelf).not.toBeNull();
     // Buttons stay big enough to touch.
-    for (const r of [at.guide, at.bar, ...(at.tabs ?? [])]) expect(r.h * u.scale).toBeGreaterThanOrEqual(43.9);
+    for (const r of [at.guide, at.bar, ...(at.tabs ?? []), ...(at.sorts ? [at.sorts] : [])]) expect(r.h * u.scale).toBeGreaterThanOrEqual(43.9);
   });
 });
 
@@ -163,6 +180,7 @@ describe('the table', () => {
       else if (kind < 95) scene.putDown();
       else if (kind < 96) scene.show(roll(2));
       else if (kind < 97 && roll(4) === 0) scene.clear();
+      else if (kind < 97 && roll(6) === 0) scene.fill();
       else if (kind < 98) scene.setHand();
       else if (kind < 99) scene.editHand();
       else scene.layout();
@@ -175,6 +193,29 @@ describe('the table', () => {
   });
 
   const fill = (scene: TableScene, n = 13) => { for (let i = 0; i < n; i++) { scene.press({ hand: 0 }); scene.press({ hand: 0 }); } };
+
+  it.each(['fingers', 'time'])('filling hands over every card at once, holds Set hand back until they land, and survives %s', async (what) => {
+    vi.useFakeTimers();
+    const { scene, props, stage } = setUp(2, 0, { trial: 'b', deadline: Date.now() + 5000 }), waits: (() => void)[] = [];
+    stage.wait = () => new Promise((ok) => waits.push(ok));
+    fill(scene, 3);
+    const kept = [8, 9, 10].map((spot) => scene.snapshot().cards.boards[0]![spot]);
+    scene.fill();
+    expect(scene.snapshot()).toMatchObject({ filling: true, complete: true });
+    expect(isComplete({ hand: [], boards: vi.mocked(props.onArrange).mock.lastCall![0] })).toBe(true);
+    expect([8, 9, 10].map((spot) => scene.snapshot().cards.boards[0]![spot])).toEqual(kept);
+    scene.setHand();
+    expect(props.onSet).not.toHaveBeenCalled();
+    if (what === 'time') { vi.advanceTimersByTime(5001); scene.step(1 / 120); expect(scene.snapshot().phase).toBe('over'); }
+    else {
+      for (let i = 0; i < 40; i++) { waits.splice(0).forEach((ok) => ok()); await Promise.resolve(); await Promise.resolve(); }
+      expect(scene.snapshot()).toMatchObject({ filling: false, phase: 'play', board: 1 });
+      scene.setHand();
+      expect(props.onSet).toHaveBeenCalledTimes(1);
+    }
+    expectAllThere(scene.snapshot().cards, props.dealt);
+    vi.useRealTimers();
+  });
 
   it('sets only a full hand, and once', () => {
     const { scene, props } = setUp(1, 2, { deadline: Date.now() + 40_000 });

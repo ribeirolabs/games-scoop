@@ -3,13 +3,13 @@ import { ROW_INDEXES, rowOfSpot, SPOT_COUNT, type Spots } from '@scoop/rules';
 import type { ArrangeProps } from '../contracts.ts';
 import { buzz, CH, COL, CW, drawCard, feel, hiss, newCard, px, S, stepCard, still, wake, type CardBody, type Scene, type Stage } from '../kit/index.ts';
 import { text } from '../text/index.ts';
-import { arrange, cardAt, clearBoards, isComplete, nextFree, place, sortHand, spotOf, toHand, type Arrangement, type Sort, type Spot } from './arrangement.ts';
+import { arrange, cardAt, clearBoards, fillRest, isComplete, nextFree, place, sortHand, spotOf, toHand, type Arrangement, type Sort, type Spot } from './arrangement.ts';
 import { drawLamp, drawShelf } from './corner.ts';
-import { handXY, inside, layoutTable, spotXY, type Layout } from './layout.ts';
+import { handXY, inside, layoutTable, spotXY, type Bar, type Layout } from './layout.ts';
 import { drawOval, makeOval, type Oval } from './oval.ts';
 import { blend, clockText, drawPanel, frame, panelShape, type Seat } from './panel.ts';
 
-export type TableProps = Omit<ArrangeProps, 'heading' | 'run' | 'onPointsGuide'>;
+export type TableProps = Omit<ArrangeProps, 'heading' | 'run' | 'onPointsGuide'> & { /** Dev only. */ trial?: Bar | undefined };
 /** `over`: the clock ran out. Nothing moves until the server says what happens. */
 export type TablePhase = 'deal' | 'play' | 'wait' | 'over';
 /** What React needs to draw the buttons and the spoken layer. A new object on every change. */
@@ -18,6 +18,8 @@ export interface TableView {
   cards: Arrangement;
   complete: boolean;
   dragging: boolean;
+  /** "Fill the rest" is still laying cards down. Set hand waits, so a double tap cannot set by accident. */
+  filling: boolean;
   /** Picked up with the keyboard. */
   picked: Card | null;
   sort: Sort | null;
@@ -57,6 +59,8 @@ export class TableScene implements Scene {
   private drag: Drag | null = null;
   private hover: Spot | null = null;
   private gap = -1;
+  /** Already placed, but still on their way from the hand. null when nothing is being filled. */
+  private late: Set<Card> | null = null;
   private picked: Card | null = null;
   private sort: Sort | null = null;
   private board = 0;
@@ -93,7 +97,7 @@ export class TableScene implements Scene {
   snapshot = (): TableView => this.view;
   private look(): TableView {
     return {
-      phase: this.phase, cards: this.cards, complete: isComplete(this.cards), dragging: !!this.drag, picked: this.picked, sort: this.sort, board: this.board,
+      phase: this.phase, cards: this.cards, complete: isComplete(this.cards), dragging: !!this.drag, filling: !!this.late, picked: this.picked, sort: this.sort, board: this.board,
       layout: this.at, scale: this.stage && this.at ? this.pixels() : 1, hot: this.left <= 10, said: this.said,
     };
   }
@@ -118,7 +122,7 @@ export class TableScene implements Scene {
     const was = this.props;
     if (props === was) return;
     this.props = props;
-    let changed = false;
+    let changed = props.trial !== was.trial;
     if (props.deadline !== was.deadline) {
       this.left = this.timeLeft();
       if (this.over && this.left > 0) { this.over = false; changed = true; }
@@ -152,6 +156,7 @@ export class TableScene implements Scene {
   private become(set: boolean): void {
     this.isSet = set;
     if (!set) return;
+    this.hurryFill();
     this.letGo();
     if (this.dealing) this.endDeal();
   }
@@ -165,6 +170,7 @@ export class TableScene implements Scene {
     else if (this.dealing) void this.deal();
   }
   leave(): void {
+    this.late = null;
     this.letGo();
     this.stage = null;
   }
@@ -173,7 +179,7 @@ export class TableScene implements Scene {
     if (!stage) return;
     const { props } = this, boards = props.boards.length === 2 ? 2 : 1, first = !this.at || !this.seats.length;
     const was = this.at, scale = this.pixels();
-    const at = (this.at = layoutTable({ W: stage.W, H: stage.H, scale, boards, others: props.others.length, waiting: this.isSet }));
+    const at = (this.at = layoutTable({ W: stage.W, H: stage.H, scale, boards, others: props.others.length, waiting: this.isSet, trial: props.trial }));
     const target = at.tables[0]!, resized = first || !was || was.kind !== at.kind || was.bar.y !== at.bar.y || was.tables[0]!.w !== target.w;
     if (this.seats.length !== props.others.length) this.seats = props.others.map((view, i) => ({ view, shape: panelShape(at.panels[i]!), hop: 0, v: 0, setAt: -9 }));
     if (resized || still) {
@@ -199,7 +205,7 @@ export class TableScene implements Scene {
       Object.assign(this.bodies.get(card)!, { tx: x, ty: y, tr: r, ts: at.handScale, z: 10 + j });
     });
     cards.boards.forEach((spots, board) => spots.forEach((card, spot) => {
-      if (!card || card === drag?.card) return;
+      if (!card || card === drag?.card || this.late?.has(card)) return;
       const [x, y] = spotXY(at, board, spot);
       Object.assign(this.bodies.get(card)!, { tx: x + this.aside(board), ty: y, tr: 0, ts: at.boardScale * (this.isSet ? 0.93 : 1), z: 5 });
     }));
@@ -319,7 +325,7 @@ export class TableScene implements Scene {
   }
   setHand = (): void => {
     wake();
-    if (!this.free || !isComplete(this.cards)) return;
+    if (!this.free || this.late || !isComplete(this.cards)) return;
     this.picked = null;
     this.isSet = true;
     this.doubtAt = Date.now() + DOUBT;
@@ -351,9 +357,54 @@ export class TableScene implements Scene {
     this.speak(say.sorted[by]);
     this.done();
   };
+  /** Everything left in the hand goes down, like quick taps in a row. The cards are placed at once; only the flight takes time. */
+  fill = (): void => {
+    wake();
+    const cards = this.cards.hand, stage = this.stage;
+    if (!this.free || this.late || !cards.length || !stage) return;
+    this.picked = null;
+    this.settle();
+    this.change(fillRest(this.cards, this.board));
+    this.speak(say.filled(cards.length));
+    const late = (this.late = new Set(cards));
+    this.tell();
+    void this.layDown(stage, cards, late);
+  };
+  private async layDown(stage: Stage, cards: readonly Card[], late: Set<Card>): Promise<void> {
+    const together = !feel().shake, gap = cards.length > 13 ? 32 : 52; // less motion: one move, one sound
+    for (let i = 0; i < cards.length; i++) {
+      const card = cards[i]!, c = this.bodies.get(card)!, to = spotOf(this.cards, card);
+      if (this.late !== late) return;
+      late.delete(card);
+      if (to && to.board !== this.board) { this.board = to.board; this.tell(); } // a phone turns to the hand being filled
+      c.vs += 2;
+      if (together) continue;
+      this.settle();
+      S.deal(i % 13);
+      if (i % 3 === 0) buzz(5);
+      await stage.wait(gap);
+    }
+    this.settle();
+    await stage.wait(120);
+    if (this.late !== late) return;
+    S.drop();
+    buzz(10);
+    for (const card of cards) this.bodies.get(card)!.vs -= 1.2;
+    await stage.wait(300);
+    if (this.late !== late) return;
+    this.late = null;
+    this.done();
+  }
+  /** Something else is happening: the cards still in the air go straight to their spots. */
+  private hurryFill(): void {
+    if (!this.late) return;
+    this.late = null;
+    this.settle();
+  }
   clear = (): void => {
     wake();
     if (!this.free || !this.cards.boards.flat().some(Boolean)) return;
+    this.hurryFill();
     this.picked = null;
     this.change(clearBoards(this.cards));
     hiss(1500, 0.16, 0.3, 700);
@@ -363,6 +414,7 @@ export class TableScene implements Scene {
   show = (board: number): void => {
     wake();
     if (board === this.board || !(board in this.cards.boards)) return;
+    this.hurryFill();
     this.board = board;
     S.over();
     this.done();
@@ -371,6 +423,7 @@ export class TableScene implements Scene {
   press = (target: Spot | { hand: number }): void => {
     wake();
     if (!this.free) return;
+    this.hurryFill();
     const card = 'hand' in target ? this.cards.hand[target.hand] : cardAt(this.cards, target), { picked } = this;
     if (!picked) {
       if (!card) return;
@@ -402,6 +455,7 @@ export class TableScene implements Scene {
   down(x: number, y: number, e: PointerEvent): boolean {
     wake();
     if (this.phase !== 'play' || e.button > 0 || (this.drag && !e.isPrimary)) return false;
+    this.hurryFill();
     if (this.drag) this.letGo(); // its "up" never came
     let hit: [Card, CardBody] | null = null;
     for (const [card, c] of this.bodies) {
@@ -513,6 +567,7 @@ export class TableScene implements Scene {
   }
   /** Freezes with the cards where they are, silently: the showdown says who ran out of time. A card in the air goes back first. */
   private timeUp(): void {
+    this.hurryFill();
     this.letGo();
     if (this.dealing) { this.endDeal(); this.settle(); }
     this.over = true;
