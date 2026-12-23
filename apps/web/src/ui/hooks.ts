@@ -12,6 +12,15 @@ export function useMedia(query: string): boolean {
 export const useWide = (): boolean => useMedia('(min-width: 900px)');
 export const usePhone = (): boolean => useMedia('(max-width: 599px)');
 
+/** Takes the keyboard when a new screen appears and whatever had it is gone. Otherwise Tab would start from nowhere. */
+export function useLanding(when: unknown = null): RefObject<HTMLElement | null> {
+  const box = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!document.activeElement || document.activeElement === document.body) box.current?.focus({ preventScroll: true });
+  }, [when]);
+  return box;
+}
+
 /** An element's size, in CSS pixels. null until it is on screen. */
 export function useSize<T extends Element>(): [RefObject<T | null>, { w: number; h: number } | null] {
   const box = useRef<T>(null);
