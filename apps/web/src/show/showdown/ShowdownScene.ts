@@ -58,6 +58,8 @@ export class ShowdownScene implements Scene {
   private stage!: Stage;
   private readonly me: number;
   private readonly names: string[];
+  /** Your match points before this round. */
+  private readonly match: number | undefined;
   readonly steps: Step[];
   /** You were dealt in. If not, you only watch. */
   private readonly playing: boolean;
@@ -84,6 +86,8 @@ export class ShowdownScene implements Scene {
     this.me = showdown.seats.indexOf(o.you);
     this.names = namesOf(showdown, o.seats, this.me);
     this.playing = this.me >= 0 && showdown.result.players[this.me]!.status !== 'sat-out';
+    // not dealt in means no points this round, so the seat's total has not moved
+    this.match = this.me >= 0 ? showdown.before[this.me] : o.seats.find((s) => s.seat === o.you)?.total;
     this.hasMine = this.playing && !!showdown.rows[this.me];
     this.steps = makeScript(showdown.result, this.me, showdown.rows.map(Boolean));
   }
@@ -622,7 +626,7 @@ export class ShowdownScene implements Scene {
     const { stage, playing } = this, { g } = stage, x = stage.ox - 178, hop = this.scoreHop;
     stage.drawBits(true);
     stage.text(text.common.you, x, 18, 20, COL.lilac, { align: 'left' });
-    if (this.me >= 0) stage.text(text.showdown.match(signed(this.o.showdown.before[this.me]!)), x + 38, 18, 20, COL.lilac, { align: 'left' });
+    if (this.match !== undefined) stage.text(text.showdown.match(signed(this.match)), x + 38, 18, 20, COL.lilac, { align: 'left' });
     if (!playing) return stage.text(text.showdown.satOut, x, 50, 34, COL.cream, { align: 'left' });
     const k = 1 + hop * 0.35 * (feel().shake ? 1 : 0.4);
     g.save();

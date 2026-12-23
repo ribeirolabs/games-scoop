@@ -6,7 +6,7 @@ import { wake } from '../kit/index.ts';
 import { changeSettings, useSettings } from '../settings.ts';
 import { ShowdownScreen } from '../show/ShowdownScreen.tsx';
 
-/** '#/dev/showdown/<key>' opens one moment. Hands are yours, Bia's, Marina's and Teo's: rows, 'late' or 'away'. */
+/** '#/dev/showdown/<key>' opens one moment. Hands are yours, Bia's, Marina's and Teo's: rows, 'late', 'out' (sat out) or 'away' (not dealt in). */
 interface Moment { name: string; hands: string[]; before?: number[]; bonuses?: boolean }
 
 const MY_FOUL = 'Qs Qd 4c | Ah Jh 8h 6h 3h | 9d 8c 7s 6d 5c';
@@ -40,11 +40,14 @@ const MOMENTS: Record<string, Moment> = {
   late1: { name: 'Time ran out, 2 players', hands: ['late', RICH] },
   theyfoul: { name: 'They foul, 2 players', hands: [PLAIN, RICH_FOUL] },
   theylate: { name: 'They run out of time', hands: [WIN[0]!, 'late'] },
-  mixed: { name: 'One fouls, one late, one away', hands: [PLAIN, RICH_FOUL, 'late', 'away'] },
+  mixed: { name: 'One fouls, one late, one sat out', hands: [PLAIN, RICH_FOUL, 'late', 'out'] },
   allfoul: { name: 'Both foul', hands: [MY_FOUL, RICH_FOUL] },
-  watch: { name: 'You sat out', hands: ['away', ...TABLE.slice(1)] },
-  watch2: { name: 'You sat out, one fouls', hands: ['away', RICH_FOUL, PLAIN] },
-  away: { name: 'Someone sat out', hands: [WIN[0]!, 'away', WIN[1]!] },
+  watch: { name: 'You sat out', hands: ['out', ...TABLE.slice(1)] },
+  watch2: { name: 'You sat out, one fouls', hands: ['out', RICH_FOUL, PLAIN] },
+  away: { name: 'Someone sat out', hands: [WIN[0]!, 'out', WIN[1]!] },
+  gone: { name: 'Someone is away', hands: [WIN[0]!, 'away', WIN[1]!] },
+  iamaway: { name: 'You are away', before: [12, 0, 0, 0], hands: ['away', ...TABLE.slice(1)] },
+  iamaway3: { name: 'You are away, 3 players', before: [12, 0, 0], hands: ['away', RICH, PLAIN] },
   nobonus: { name: 'Bonuses off', hands: [PLAIN, RICH], bonuses: false },
 };
 
@@ -52,13 +55,14 @@ const PEOPLE: [string, Face][] = [['You', 'you'], ['Bia', 'bia'], ['Marina', 'ma
 const parse = (hand: string): Rows => hand.split(' | ').map((row) => row.split(' ') as Card[]) as Rows;
 
 function make({ hands, before, bonuses = true }: Moment): { showdown: Showdown; seats: SeatView[] } {
-  const entries = hands.map((h): Entry => (h === 'late' ? { status: 'out-of-time' } : h === 'away' ? { status: 'sat-out' } : { status: 'played', rows: parse(h) }));
+  const dealt = hands.map((_, seat) => seat).filter((seat) => hands[seat] !== 'away');
+  const entries = dealt.map((seat) => hands[seat]!).map((h): Entry => (h === 'late' ? { status: 'out-of-time' } : h === 'out' ? { status: 'sat-out' } : { status: 'played', rows: parse(h) }));
   const result = settle(entries, { bonuses }), start = before ?? hands.map(() => 0);
   return {
-    showdown: { seats: hands.map((_, i) => i), rows: entries.map((e) => (e.status === 'played' ? e.rows : null)), result, before: start },
+    showdown: { seats: dealt, rows: entries.map((e) => (e.status === 'played' ? e.rows : null)), result, before: dealt.map((seat) => start[seat]!) },
     seats: hands.map((h, seat) => ({
-      seat, name: PEOPLE[seat]![0], face: PEOPLE[seat]![1], connected: h !== 'away', heldUntil: null, gone: false, bot: false, ready: false, set: true, placed: 13,
-      total: start[seat]! + result.players[seat]!.points,
+      seat, name: PEOPLE[seat]![0], face: PEOPLE[seat]![1], connected: h !== 'away' && h !== 'out', heldUntil: null, away: h === 'away', returning: false, ready: false, set: true, placed: 13,
+      total: start[seat]! + (result.players[dealt.indexOf(seat)]?.points ?? 0),
     })),
   };
 }
@@ -81,7 +85,7 @@ export default function ShowdownDemo() {
       </div>
       <div style={{ display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))' }}>
         {Object.entries(MOMENTS).map(([key, m]) => {
-          const points = make(m).showdown.result.players[0]!.points;
+          const { seats } = make(m), points = seats[0]!.total - (m.before?.[0] ?? 0);
           return <button key={key} style={look} onClick={() => start(key)}>{m.name} <span style={{ color: 'var(--gold-lit)' }}>{points}</span></button>;
         })}
       </div>
