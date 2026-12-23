@@ -1,7 +1,7 @@
 /* Shared pieces. Everything sits on a 4px grid. `--edge` and `--edge-low` colour the stepped corners. */
 :root { --violet: #4a3560; --line: #4c3764; --pink: #e6c6cc; --open: #a8505f; --pit: #0c0812; }
 
-.step, .btn, .panel, .rim, .input, .switch, .dialog, .seat, .mode, .how-picture, .points-rules, .lost-seat, .new-seat, .left-options label {
+.step, .btn, .panel, .rim, .input, .switch, .dialog, .seat, .mode, .how-picture, .points-rules, .new-seat, .left-options label {
   box-shadow: 4px 0 0 var(--edge), -4px 0 0 var(--edge), 0 -4px 0 var(--edge), 0 4px 0 var(--edge-low, var(--edge));
 }
 .quiet { color: var(--quiet); }

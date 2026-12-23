@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SeatView, TableView } from '@scoop/protocol';
-import { Signal, SignalLost } from '../art/icons.tsx';
+import { SignalLost } from '../art/icons.tsx';
 import { text } from '../text/index.ts';
 import { Button, clockText, FaceImg, Page, useSecondsLeft } from '../ui/index.ts';
 import { othersAfter } from './flow.ts';
@@ -11,18 +11,6 @@ const useHeld = (seat: SeatView, clockOffset: number) => useSecondsLeft(seat.hel
 /** What a seat's owner is up to, for the words and the colour. */
 export type Whereabouts = 'here' | 'lost' | 'away' | 'returning';
 export const whereabouts = (s: SeatView): Whereabouts => (s.away ? (s.returning ? 'returning' : 'away') : s.connected ? 'here' : 'lost');
-
-/** A friend's place at the table while they are gone: PixelDrop for the first minute, then plainly away. `clockOffset` turns server time into this device's. */
-export function LostSeat({ seat, clockOffset, small = false }: { seat: SeatView; clockOffset: number; small?: boolean }) {
-  const left = useHeld(seat, clockOffset), where = whereabouts(seat), Icon = where === 'here' || where === 'returning' ? Signal : SignalLost;
-  return (
-    <div className={`lost-seat ${where}${small ? ' small' : ''}`}>
-      <FaceImg face={seat.face} size={small ? 2 : 4} gone={where === 'lost' || where === 'away'} />
-      <div><span>{seat.name}</span><Icon pixel={small ? 2 : 3} /></div>
-      {where !== 'here' && <b>{where === 'lost' ? clockText(left) : where === 'away' ? t.seats.away : t.seats.returning}</b>}
-    </div>
-  );
-}
 
 /** "Teo lost signal  Seat held for 0:48", then "Teo is away  The game goes on." */
 export function LostLine({ seat, clockOffset }: { seat: SeatView; clockOffset: number }) {

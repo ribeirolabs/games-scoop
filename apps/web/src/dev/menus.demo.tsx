@@ -8,7 +8,7 @@ import { ErrorPage, type Problem } from '../screens/Notices.tsx';
 import { NetContext, RecordsContext, type SoloRecords } from '../screens/plugs.ts';
 import { PointsDialog } from '../screens/Points.tsx';
 import { useHash } from '../screens/router.ts';
-import { LostLine, LostSeat, Offline } from '../screens/Signal.tsx';
+import { LostLine, Offline } from '../screens/Signal.tsx';
 import { WhoDialog, WhoPage } from '../screens/Who.tsx';
 import { makeFakeNet, seat } from './fakeNet.ts';
 
@@ -40,8 +40,6 @@ function Dropped() {
   const states = [{ connected: false, heldUntil: until }, { connected: false, away: true }, { away: true, returning: true }, {}].map((more) => seat(3, 'Teo', 'teo', more));
   return (
     <main className="page"><div style={{ display: 'flex', flexWrap: 'wrap', gap: 32 }}>
-      {states.map((s, i) => <LostSeat key={i} seat={s} clockOffset={0} />)}
-      {states.map((s, i) => <LostSeat key={i} small seat={s} clockOffset={0} />)}
       {states.map((s, i) => <LostLine key={i} seat={s} clockOffset={0} />)}
     </div></main>
   );

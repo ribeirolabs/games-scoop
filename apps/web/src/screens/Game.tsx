@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import type { ClientMessage, ErrorCode, TableView } from '@scoop/protocol';
 import { SOLO_CLOCK } from '@scoop/rules';
-import type { ArrangeProps, SoloProps } from '../contracts.ts';
+import type { SoloProps } from '../contracts.ts';
 import { MatchEndScreen } from '../show/MatchEndScreen.tsx';
 import { ShowdownScreen } from '../show/ShowdownScreen.tsx';
 import { isPaused } from '../show/standings/words.ts';
 import { StandingsScreen } from '../show/StandingsScreen.tsx';
+import { ArrangeScreen } from '../table/ArrangeScreen.tsx';
 import { text } from '../text/index.ts';
 import { Button, Page } from '../ui/index.ts';
 import { othersAfter, screenFor } from './flow.ts';
@@ -20,27 +21,15 @@ import { AwayBar, Offline, SignalNews, Watching } from './Signal.tsx';
 import { useTable } from './useTable.ts';
 
 /* ------------------------------------------------------------------------------------------------
- * PLUG IN: two screens made by other sessions. Delete a stand-in and import the real one:
- *   ArrangeScreen    src/table/ArrangeScreen.tsx
- *   SoloGame         src/solo/SoloGame.tsx
- * The props below are already worked out from the table.
+ * PLUG IN: src/solo/SoloGame.tsx, made by another session. Delete this stand-in and import the real one.
  * ---------------------------------------------------------------------------------------------- */
-function ArrangeScreen(p: ArrangeProps) {
-  const all = () => p.onSet([[...p.dealt.slice(0, 13)]]);
-  return (
-    <StandIn name="ArrangeScreen" lines={[p.heading, `${p.me.name} ${p.me.total}`, `Cards: ${p.dealt.join(' ')}`, ...p.others.map((o) => `${o.name}: ${o.placed} placed${o.set ? ', set' : ''}${o.connected ? '' : ', away'}`)]}>
-      {p.isSet ? <Button onClick={p.onEdit}>Edit hand</Button> : <Button look="gold" onClick={all}>Set hand</Button>}
-      <Button onClick={p.onPointsGuide}>Points guide</Button>
-    </StandIn>
-  );
-}
 function SoloGame(p: SoloProps) {
   return <StandIn name="SoloGame" lines={[`Mode: ${p.mode}`, `Clock: ${SOLO_CLOCK[p.mode]} s`]}><Button onClick={p.onHome}>Home</Button><Button onClick={p.onPointsGuide}>Points guide</Button></StandIn>;
 }
 function StandIn({ name, lines, children }: { name: string; lines: string[]; children: React.ReactNode }) {
   return <Page className="message"><div className="column"><h1>{name}</h1><p className="quiet">Stand-in. Made by another session.</p>{lines.map((l) => <p key={l}>{l}</p>)}<div className="buttons">{children}</div></div></Page>;
 }
-/* ---------------------------------------------------------------------------- end of stand-ins -- */
+/* ---------------------------------------------------------------------------- end of the stand-in -- */
 
 export function Solo({ mode }: { mode: 'one' | 'two' }) {
   const [points, setPoints] = useState(false);
