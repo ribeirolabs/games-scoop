@@ -169,7 +169,7 @@ export class PodiumScene implements Scene {
     stage.box(x + w / 2 - 8, y + 8, 8, h, shade);
     stage.text(String(b.place), x - 4, y + (first ? 34 : out ? 24 : 28), first ? 48 : 34, first ? COL.ink : COL.lilac);
     stage.box(x - fw / 2 - 4, y - fh - 4, fw + 8, fh + 4, first ? COL.lit : '#8a6aa6');
-    g.drawImage(faceSprite(b.face, b.shocked && b.seat !== this.you), x - fw / 2, y - fh, fw, fh);
+    g.drawImage(faceSprite(b.face, b.shocked), x - fw / 2, y - fh, fw, fh);
     if (out) {
       g.globalAlpha = 0.6;
       stage.box(x - fw / 2, y - fh, fw, fh, COL.panel);
