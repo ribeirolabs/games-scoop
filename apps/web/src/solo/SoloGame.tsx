@@ -9,7 +9,7 @@ import { lengthOf, totalOf } from './run.ts';
 import { RunEndScreen } from './RunEndScreen.tsx';
 
 /** A solo run from its first deal to its last. Coming back finds it where it was, clock included. */
-export function SoloGame({ mode, onHome, onPointsGuide }: SoloProps) {
+export function SoloGame({ mode, onHome, onMenu }: SoloProps) {
   const run = useSyncExternalStore(onSolo, () => readRun(mode));
   const records = useRecords();
   useEffect(() => openRun(mode), [mode]);
@@ -49,7 +49,7 @@ export function SoloGame({ mode, onHome, onPointsGuide }: SoloProps) {
         }}
         onArrange={(boards) => moveCards(mode, deal.id, boards)}
         onSet={(boards) => setHand(mode, deal.id, boards)}
-        onPointsGuide={onPointsGuide}
+        onMenu={onMenu}
       />
     );
   }

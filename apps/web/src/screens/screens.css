@@ -358,3 +358,36 @@
   .new-table-shape { display: none; }
   .new-table { grid-template-columns: 504px; justify-content: center; padding-right: 32px; }
 }
+
+/* The menu of a game: a key at the top right, where the arranging screen has its own. */
+.menu-key { position: absolute; z-index: 5; top: max(3px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); margin: 0; min-width: 66px; padding: 0 12px; --edge: transparent; --edge-low: transparent; }
+.menu-clock { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: -24px -24px 0; padding: 10px 24px; background: var(--panel); color: var(--quiet); }
+.menu-clock b { font-weight: 400; font-size: 32px; line-height: 32px; color: var(--gold-lit); }
+.menu-clock.warn, .menu-clock.warn b { color: var(--coral); }
+.dialog.menu { width: min(380px, calc(100vw - 32px)); }
+.menu .dialog-body { gap: 16px; }
+.menu h2 { text-align: center; }
+.menu-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+@media (max-width: 599px) { .menu-clock { margin: -20px -16px 0; padding: 10px 16px; } }
+/* The hands fill the screen to its edges, and closing them is one press. */
+.live:has(.st-hands) .menu-key { display: none; }
+@media (min-width: 600px) and (max-height: 500px) {
+  .dialog.menu { width: 480px; }
+  .menu .dialog-body { display: grid; grid-template-columns: 1fr 1fr; }
+  .menu .dialog-body > :not(.key) { grid-column: 1 / -1; }
+}
+
+/* Only one player left. */
+.stopped-words { display: flex; flex-direction: column; gap: 12px; line-height: 26px; padding: 4px; }
+.stopped .title { margin: 0; }
+.stopped .violet { flex: 1.6; }
+.stopped .trying { display: flex; align-items: center; }
+.stopped .watching-seats .seat { min-height: 68px; padding-block: 4px; }
+.stopped .seat-face { width: 48px; height: 56px; } .stopped .seat-face img { margin: 0; }
+.seat-total { flex: none; min-width: 56px; text-align: right; font-size: 32px; line-height: 32px; }
+@media (max-width: 599px) and (max-height: 700px) { .stopped .column { gap: 14px; } .stopped .watching-seats { gap: 10px; } .stopped .watching-seats .seat { min-height: 60px; padding-block: 0; } .stopped-words { gap: 8px; line-height: 24px; } }
+@media (min-width: 600px) and (max-height: 500px) {
+  .stopped .column { display: grid; grid-template: "words seats" 1fr "buttons seats" auto / 1fr 1fr; max-width: 800px; gap: 20px 32px; }
+  .stopped-words { grid-area: words; } .stopped .buttons { grid-area: buttons; }
+  .stopped .watching-seats { grid-area: seats; justify-content: center; }
+}

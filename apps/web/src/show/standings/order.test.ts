@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { cases, seat, ends } from './samples.ts';
 import { againstYou, applyPass, crownMoves, leaders, passes, places, podium, reveals, standings } from './order.ts';
 import { boardLayout, shownHands } from './hands.ts';
-import { againstLine, factNames, isPaused, noteFor, winnerTitle } from './words.ts';
+import { againstLine, factNames, noteFor, winnerTitle } from './words.ts';
 
 const run = (values: number[]) => {
   const order = [...values];
@@ -104,13 +104,6 @@ describe('away players', () => {
     const { showdown, seats, you } = cases['Bia is away, Teo is coming back']!;
     expect(standings(showdown, seats).filter((r) => r.seat > 1).map((r) => [r.add, r.was, r.total])).toEqual([[null, -20, -20], [null, -32, -32]]);
     expect(againstYou(showdown, you, showdown.seats).map((a) => a.seat)).toEqual([1]);
-  });
-  it('pause the match only when fewer than 2 can play and the clock is off', () => {
-    const table = (...more: Partial<SeatView>[]) => more.map((m, i) => seat(i, 'A', 'teo', 0, m));
-    expect(isPaused(table({}, { away: true }), null)).toBe(true);
-    expect(isPaused(table({}, { away: true }), 5)).toBe(false);
-    expect(isPaused(table({}, { away: true, returning: true }), null)).toBe(false);
-    expect(isPaused(table({}, { connected: false }), null)).toBe(false);
   });
 });
 

@@ -9,7 +9,7 @@ import { againstYou, applyPass, passes, places, standings, type Standing } from 
 import './standings/standings.css';
 import { StandingsScene } from './standings/StandingsScene.ts';
 import { useSeats } from './standings/useSeats.ts';
-import { againstLine, isPaused, nameOf, noteFor } from './standings/words.ts';
+import { againstLine, nameOf, noteFor } from './standings/words.ts';
 
 /** Between rounds: the points land, players pass each other, then how your round went. */
 export function StandingsScreen({ showdown, seats: live, you, round, rounds, deadline, onNext }: StandingsProps) {
@@ -109,7 +109,7 @@ function Footer({ done, seats, you, deadline, label, onNext, children }: { done:
   const who = slow.length === 1 ? t.waitingFor(slow[0]!.name) : slow.length ? t.waitingForMany(slow.length) : pressed ? t.everyoneReady : t.waitingForYou;
   if (!done) return <footer className="st-foot"><p className="st-hold">{t.hold}</p></footer>;
   // Coming back is the Menus part's button. Here there is nothing to press.
-  const idle = isPaused(seats, deadline) ? t.paused : me?.away ? (me.returning ? t.youAreReturning : t.youAreAway) : null;
+  const idle = me?.away ? (me.returning ? t.youAreReturning : t.youAreAway) : null;
   if (idle) return <footer className="st-foot st-round-foot"><p className="st-wait" role="status">{idle}</p><div className="st-buttons">{children}</div></footer>;
   return (
     <footer className="st-foot st-round-foot">

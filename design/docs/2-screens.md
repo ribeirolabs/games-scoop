@@ -33,6 +33,8 @@ Home ─┬─ Play with friends → New table → Waiting room ─┐
 | A friend loses signal | PixelDrop | PixelDropPhone |
 | You lose signal | PixelOffline | PixelOfflinePhone |
 | You are away: the "I'm back" button | not drawn; PixelLeft shows the old host's choice, which was dropped | PixelLeftPhone, same |
+| The menu in a game | not drawn: "Menu" sits where the pictures show "Points" | same |
+| Only you are left | not drawn | same |
 | Play alone | PixelAlone | PixelAlonePhone |
 | Solo, one hand | PixelSolo, PixelSoloResult | use the phone table |
 | Solo, two hands | PixelTwoHands | PixelTwoHandsPhone |
@@ -50,6 +52,9 @@ Where a still picture and the feel test disagree, the feel test wins: it is newe
 - **Sort by rank / Sort by suit** is one button that switches. It only reorders the hand. It is not help.
 - **Other players while arranging:** show how many cards they have placed, never which.
 - **Waiting room:** the start button stays off until everyone seated is ready. 2 players are enough.
+- **Menu:** top right while arranging, at the showdown, in the standings and while away, and in solo while arranging. Go on, points guide, settings, leave. The clock does not stop for it, so it shows on every page of it. Leaving a game in progress asks first and says the same link brings you back. In solo it goes home at once: the run is kept, and a hand on the table keeps its clock going. The other screens have their own way out.
+- **Only you are left:** nobody plays on alone. When only one player is not away, the match stops at that moment, with no clock and nothing dealt. That player waits, ends the match (the podium, with the points so far) or leaves. When someone is back the next round starts by itself. Host or not makes no difference. A showdown that is running is watched to its end first. After the last round there is nothing to stop.
+- **A round cut short** counts when two hands were finished: set, or left behind with all 13 placed. Whoever was still arranging sits it out. Otherwise it is called off, no points either way, and the same round number is dealt again.
 - **Two hands:** hand names and points on the boards stay hidden until both hands are set.
 - **Four colours:** spades dark, hearts red, diamonds blue, clubs green. A setting returns to two colours.
 

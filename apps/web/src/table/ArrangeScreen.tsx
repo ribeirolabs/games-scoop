@@ -15,7 +15,7 @@ const t = text.arrange;
 
 /** The canvas draws the table and moves the cards. This adds the buttons, the words and the spoken layer. */
 export function ArrangeScreen(props: ArrangeProps) {
-  const { dealId, others, me, heading, run, onEdit, onPointsGuide } = props;
+  const { dealId, others, me, heading, run, onEdit, onMenu } = props;
   const scene = useMemo(() => new TableScene(props), [dealId]); // the scene owns the arrangement until the next deal
   useLayoutEffect(() => scene.sync(props));
   const view = useSyncExternalStore(scene.subscribe, scene.snapshot);
@@ -57,7 +57,7 @@ export function ArrangeScreen(props: ArrangeProps) {
                 {others.length > 0 && <p className="tb-total">{text.common.you} <b data-low={me.total < 0 || undefined}>{signed(me.total)}</b></p>}
               </div>
             )}
-            <button type="button" className="tb-button tb-guide" style={box(at.guide)} aria-label={t.guide} onClick={onPointsGuide}>{wide ? t.guide : t.guideShort}</button>
+            <button type="button" className="tb-button tb-guide" style={box(at.guide)} data-menu onClick={onMenu}>{text.menus.game.menu}</button>
             {at.tabs?.map((r, board) => (
               <button key={board} type="button" className="tb-tab" style={box(r)} aria-pressed={view.board === board} onClick={() => scene.show(board)}>
                 <span>{t.hand(board + 1)}</span> <small>{t.placed(placed(view.cards, board))}</small>
