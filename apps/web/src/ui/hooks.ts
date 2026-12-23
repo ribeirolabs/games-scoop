@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 
 export function useMedia(query: string): boolean {
   const listen = useCallback((tell: () => void) => {
@@ -11,6 +11,20 @@ export function useMedia(query: string): boolean {
 /** Below this, screens stack. Keep in step with ui.css. */
 export const useWide = (): boolean => useMedia('(min-width: 900px)');
 export const usePhone = (): boolean => useMedia('(max-width: 599px)');
+
+/** An element's size, in CSS pixels. null until it is on screen. */
+export function useSize<T extends Element>(): [RefObject<T | null>, { w: number; h: number } | null] {
+  const box = useRef<T>(null);
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  useLayoutEffect(() => {
+    const read = () => setSize((old) => { const { width: w, height: h } = box.current!.getBoundingClientRect(); return old?.w === w && old.h === h ? old : { w, h }; });
+    read();
+    const watch = new ResizeObserver(read);
+    watch.observe(box.current!);
+    return () => watch.disconnect();
+  }, []);
+  return [box, size];
+}
 
 /** Whole seconds until a time on this device's clock, never below 0. */
 export function useSecondsLeft(until: number | null): number {

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ClientMessage, SeatView, TableView } from '@scoop/protocol';
 import { text } from '../text/index.ts';
-import { BackIcon, Button, clockText, FaceImg, PlusIcon, TableShape, useWide } from '../ui/index.ts';
+import { Back, Plus } from '../art/icons.tsx';
+import { Button, clockText, FaceImg, TableShape, useWide } from '../ui/index.ts';
 import { inviteLink } from './router.ts';
 import { TableSettingsDialog } from './TableForm.tsx';
 
@@ -16,21 +17,17 @@ export function Lobby({ view, onSend, onLeave }: { view: TableView; onSend(messa
   const [changing, setChanging] = useState(false);
   const me = view.seats.find((s) => s.seat === view.you)!, host = view.seats.find((s) => s.seat === view.host);
   const hosting = view.you === view.host;
-  const others = view.seats.filter((s) => s !== me);
+  const others = view.seats.filter((s) => s !== me && !s.away);
   const waitingFor = others.filter((s) => !s.ready && s !== host);
   const canStart = others.length > 0 && waitingFor.length === 0;
 
-  const start = () => {
-    if (!me.ready) onSend({ type: 'ready', ready: true });
-    onSend({ type: 'start' });
-  };
   const seats = seatsAround(view).map((seat, i) => (
     <Seat key={seat ? `s${seat.seat}` : `o${i}`} seat={seat} you={seat === me} host={seat !== null && seat === host} place={PLACES[settings.seats]![i]!} wide={wide} />
   ));
   const waiting = others.length === 0 ? t.waitingForAnyone : waitingFor.length > 1 ? t.waitingForMany(waitingFor.length) : t.waitingFor(waitingFor[0]?.name ?? '');
   const say = others.length === 0 ? t.nobody : waitingFor.length > 1 ? `${waiting}.` : waitingFor[0] ? (waitingFor[0] === me ? t.sayReady : t.notReady(waitingFor[0].name)) : hosting || !host ? t.everyone : t.hostStarts(host.name);
   const main = hosting
-    ? canStart ? <Button look="gold" className="lobby-go" onClick={start}>{t.start}</Button> : <Button look="low" className="lobby-go" disabled>{waiting}</Button>
+    ? canStart ? <Button look="gold" className="lobby-go" onClick={() => onSend({ type: 'start' })}>{t.start}</Button> : <Button look="low" className="lobby-go" disabled>{waiting}</Button>
     : me.ready ? <Button className="lobby-go" onClick={() => onSend({ type: 'ready', ready: false })}>{t.wait}</Button>
     : <Button look="gold" className="lobby-go" onClick={() => onSend({ type: 'ready', ready: true })}>{t.imReady}</Button>;
   const line = hosting || me.ready ? say : t.sayReady;
@@ -39,7 +36,7 @@ export function Lobby({ view, onSend, onLeave }: { view: TableView; onSend(messa
     <main className="page lobby">
       <h1 className="unseen">{t.title}</h1>
       <header className="page-head lobby-head">
-        <button type="button" className="back" onClick={onLeave}><BackIcon />{t.leave}</button>
+        <button type="button" className="back" onClick={onLeave}><Back />{t.leave}</button>
         <div className="side quiet">
           {wide ? <>{t.rounds(settings.rounds, clockText(settings.clock))}<br />{t.bonuses(settings.bonuses)}</>
             : <span>{t.roundsShort(settings.rounds, clockText(settings.clock))}</span>}
@@ -69,12 +66,13 @@ export function Lobby({ view, onSend, onLeave }: { view: TableView; onSend(messa
 
 function Seat({ seat, you, host, place, wide }: { seat: SeatView | null; you: boolean; host: boolean; place: string; wide: boolean }) {
   const t = text.menus.lobby;
-  if (!seat) return <li className={`seat open at-${place}`}>{wide && <span className="seat-plus"><PlusIcon /></span>}<span>{t.openSeat}</span></li>;
+  if (!seat) return <li className={`seat open at-${place}`}>{wide && <span className="seat-plus"><Plus /></span>}<span>{t.openSeat}</span></li>;
   const ready = seat.ready || host;
-  const state = !seat.connected ? t.lost : !ready ? t.getting : !host || !wide ? t.ready : you ? t.hostReady : t.host;
+  const out = !seat.connected || seat.away;
+  const state = seat.away ? text.signal.seats.away : !seat.connected ? t.lost : !ready ? t.getting : !host || !wide ? t.ready : you ? t.hostReady : t.host;
   return (
-    <li className={`seat at-${place}${seat.connected ? (ready ? ' ready' : '') : ' lost'}`}>
-      <span className="seat-face"><FaceImg face={seat.face} size={3} gone={!seat.connected} /></span>
+    <li className={`seat at-${place}${out ? ' lost' : ready ? ' ready' : ''}`}>
+      <span className="seat-face"><FaceImg face={seat.face} size={3} gone={out} /></span>
       <span className="seat-text"><span className="seat-name">{you ? text.common.you : seat.name}</span><span className="seat-state">{state}</span></span>
     </li>
   );

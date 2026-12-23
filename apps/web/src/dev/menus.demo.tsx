@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react';
-import type { ErrorCode, SeatView, TableView } from '@scoop/protocol';
-import { DEFAULT_SETTINGS, settle } from '@scoop/rules';
+import type { SeatView, TableView } from '@scoop/protocol';
+import { DEFAULT_SETTINGS, settle, type Rows } from '@scoop/rules';
 import { parseCards } from 'poker-hands';
 import { App } from '../App.tsx';
 import { LiveTable, TableRoute } from '../screens/Game.tsx';
-import { ErrorPage } from '../screens/Notices.tsx';
+import { ErrorPage, type Problem } from '../screens/Notices.tsx';
 import { NetContext, RecordsContext, type SoloRecords } from '../screens/plugs.ts';
 import { PointsDialog } from '../screens/Points.tsx';
 import { useHash } from '../screens/router.ts';
@@ -23,28 +23,30 @@ const lobby = (more: Partial<TableView> = {}): TableView => ({
 });
 const all = (more: Partial<SeatView>[] = []) => [seat(0, 'Igor', 'you', { ready: true, total: 14, ...more[0] }), seat(1, 'Bia', 'bia', { ready: true, total: -5, ...more[1] }), seat(2, 'Marina', 'marina', { ready: true, total: 22, ...more[2] }), seat(3, 'Teo', 'teo', { ready: true, total: -31, ...more[3] })];
 const dealt = parseCards('Qs Qd 4c 9d 8c 7s 6d 5c Ah Jh 8h 6h 3h');
-const between = (more: Partial<TableView>): TableView => lobby({ phase: 'standings', round: 4, seats: all(), showdown: { seats: [0, 1, 2, 3], rows: [null, null, null, null], result: settle(Array(4).fill({ status: 'sat-out' })), before: [14, -5, 22, -31] }, ...more });
+const boards: Rows[] = ['Qs Qd 4c|9d 8c 7s 6d 5c|Ah Jh 8h 6h 3h', 'As 9c 4s|Js Jd 5s 5d Tc|Kc Ks Kd 2s 2d', 'Ac 7h 2h|Th 9h 6s 6c 3c|Qh Qc 8s 8d 4d', 'Kh Td 5h|Jc 9s 7d 4h 3d|Ad Ts 7c 3s 2c'].map((b) => b.split('|').map(parseCards) as Rows);
+const between = (more: Partial<TableView>): TableView => lobby({ phase: 'standings', round: 4, seats: all(), showdown: { seats: [0, 1, 2, 3], rows: boards, result: settle(boards.map((rows) => ({ status: 'played', rows }))), before: [14, -5, 22, -31] }, ...more });
 const arranging = lobby({ phase: 'arranging', round: 4, seats: all([{}, { set: true, placed: 13 }, { placed: 8 }]), hand: { dealt, spots: Array(13).fill(null) }, deadline: Date.now() + 72_000 });
-const gone = { gone: true, connected: false, ready: false };
+const away = { away: true, connected: false, ready: false }, meAway = { away: true, ready: false };
 const live = (view: TableView) => () => <LiveTable view={view} clockOffset={0} send={(m) => console.log('send', m)} onLeave={() => console.log('leave')} />;
-const away = () => Date.now() + 48_000;
+const soon = () => Date.now() + 48_000;
 const nothing = () => {};
 
 function Lost() {
-  const [until] = useState(away);
+  const [until] = useState(soon);
   return <><div className="fill" inert>{live(arranging)()}</div><Offline heldUntil={until} arranging onLeave={nothing} onRetry={nothing} /></>;
 }
 function Dropped() {
-  const [until] = useState(away);
-  const teo = seat(3, 'Teo', 'teo', { connected: false, heldUntil: until }), back = seat(3, 'Teo', 'teo');
+  const [until] = useState(soon);
+  const states = [{ connected: false, heldUntil: until }, { connected: false, away: true }, { away: true, returning: true }, {}].map((more) => seat(3, 'Teo', 'teo', more));
   return (
     <main className="page"><div style={{ display: 'flex', flexWrap: 'wrap', gap: 32 }}>
-      <LostSeat seat={teo} clockOffset={0} /><LostSeat seat={back} clockOffset={0} /><LostSeat small seat={teo} clockOffset={0} /><LostSeat small seat={back} clockOffset={0} />
-      <LostLine seat={teo} clockOffset={0} /><LostLine seat={back} clockOffset={0} />
+      {states.map((s, i) => <LostSeat key={i} seat={s} clockOffset={0} />)}
+      {states.map((s, i) => <LostSeat key={i} small seat={s} clockOffset={0} />)}
+      {states.map((s, i) => <LostLine key={i} seat={s} clockOffset={0} />)}
     </div></main>
   );
 }
-const error = (why: ErrorCode | 'unreachable' | 'closed') => () => <ErrorPage why={why} onAgain={nothing} />;
+const error = (why: Problem | 'elsewhere') => () => <ErrorPage why={why} onAgain={nothing} />;
 
 /** Every state that is hard to reach by hand. The rest is the real app on a pretend server. */
 const STATES: Record<string, () => ReactNode> = {
@@ -60,17 +62,21 @@ const STATES: Record<string, () => ReactNode> = {
   'lobby-three': live(lobby({ settings: { ...DEFAULT_SETTINGS, seats: 3 } })),
   'lobby-two': live(lobby({ settings: { ...DEFAULT_SETTINGS, seats: 2 }, seats: [seat(0, 'Igor', 'you', { ready: true }), seat(1, 'Bia', 'bia', { connected: false, heldUntil: Date.now() + 60_000 })] })),
   arranging: live(arranging),
-  'sit-out': live({ ...arranging, hand: null }),
   standings: live(between({})),
   finished: live(between({ phase: 'finished' })),
   'friend-dropped': () => <Dropped />,
   'you-lost-signal': () => <Lost />,
-  'someone-left': live(between({ seats: all([{}, {}, {}, gone]) })),
-  'someone-left-two-players': live(between({ seats: all([{}, gone]).slice(0, 2) })),
-  'someone-left-guest': live(between({ you: 1, seats: all([{}, {}, {}, gone]) })),
+  'away-arranging': live({ ...arranging, hand: null, seats: all([meAway, { set: true, placed: 13 }, { placed: 8 }, away]) }),
+  'away-arranging-returning': live({ ...arranging, hand: null, seats: all([{ ...meAway, returning: true }, { set: true, placed: 13 }, { placed: 8 }]) }),
+  'away-showdown': live(between({ phase: 'showdown', seats: all([meAway]) })),
+  'away-showdown-returning': live(between({ phase: 'showdown', seats: all([{ ...meAway, returning: true }]) })),
+  'away-standings': live(between({ deadline: Date.now() + 25_000, seats: all([meAway]) })),
+  'friend-away-standings': live(between({ deadline: Date.now() + 25_000, seats: all([{}, {}, {}, away]) })),
+  paused: live(between({ seats: all([{}, away, away, away]) })),
+  'paused-and-away': live(between({ seats: all([meAway, {}, away, away]) })),
   'points-over-game': () => <>{live(arranging)()}<PointsDialog onClose={nothing} /></>,
   'no-table': error('no-table'), full: error('full'), started: error('started'), 'too-many-tries': error('too-many-tries'), 'old-version': error('old-version'),
-  'bad-message': error('bad-message'), 'not-allowed': error('not-allowed'), unreachable: error('unreachable'), closed: error('closed'),
+  'bad-message': error('bad-message'), 'not-allowed': error('not-allowed'), 'no-signal': error('no-signal'), elsewhere: error('elsewhere'),
 };
 const PAGES: [string, string][] = [['#/', 'home'], ['#/new', 'new table, then a whole match'], ['#/join', 'join by code: K7Q2, or FULL, PLAY, DEAD, anything else'], ['#/t/K7Q2', 'invite link'], ['#/alone', 'play alone'], ['#/how', 'how to play'], ['#/points', 'points'], ['#/settings', 'settings']];
 
@@ -97,7 +103,7 @@ function Bar() {
   return (
     <div className="dev-bar" style={{ position: 'fixed', right: 0, bottom: 0, zIndex: 90, display: 'flex', flexWrap: 'wrap', gap: 4, fontSize: 16, opacity: 0.8 }}>
       {open && [
-        trick('lose my signal, 8 s', () => net.tricks?.loseMySignal(8)), trick('drop a friend', () => net.tricks?.dropFriend()), trick('a friend leaves', () => net.tricks?.friendLeaves()),
+        trick('lose my signal, 8 s', () => net.tricks?.loseMySignal(8)), trick('drop a friend', () => net.tricks?.dropFriend()), trick('a friend is away', () => net.tricks?.friendAway()), trick('friends come back', () => net.tricks?.friendsBack()), trick('I am away', () => net.tricks?.meAway()),
         trick('next phase', () => net.tricks?.nextPhase()), trick('small error', () => net.tricks?.error('not-allowed')), trick('big error', () => net.tricks?.error('old-version')), trick('all demos', () => { location.hash = '#/dev/menus'; }),
       ]}
       {trick(open ? 'x' : 'dev', () => setOpen(!open))}

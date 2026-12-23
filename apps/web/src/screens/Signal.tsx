@@ -1,67 +1,77 @@
 import { useEffect, useRef, useState } from 'react';
-import type { HostChoice, SeatView, TableView } from '@scoop/protocol';
+import type { SeatView, TableView } from '@scoop/protocol';
+import { Signal, SignalLost } from '../art/icons.tsx';
 import { text } from '../text/index.ts';
-import { Button, clockText, FaceImg, SignalIcon, useSecondsLeft, useWide } from '../ui/index.ts';
+import { Button, clockText, FaceImg, Page, useSecondsLeft } from '../ui/index.ts';
+import { othersAfter } from './flow.ts';
 
 const t = text.signal;
+const useHeld = (seat: SeatView, clockOffset: number) => useSecondsLeft(seat.heldUntil === null ? null : seat.heldUntil + clockOffset);
 
-/** A friend's place at the table while they are away: PixelDrop. `clockOffset` turns server time into this device's. */
+/** What a seat's owner is up to, for the words and the colour. */
+export type Whereabouts = 'here' | 'lost' | 'away' | 'returning';
+export const whereabouts = (s: SeatView): Whereabouts => (s.away ? (s.returning ? 'returning' : 'away') : s.connected ? 'here' : 'lost');
+
+/** A friend's place at the table while they are gone: PixelDrop for the first minute, then plainly away. `clockOffset` turns server time into this device's. */
 export function LostSeat({ seat, clockOffset, small = false }: { seat: SeatView; clockOffset: number; small?: boolean }) {
-  const left = useSecondsLeft(seat.heldUntil === null ? null : seat.heldUntil + clockOffset);
+  const left = useHeld(seat, clockOffset), where = whereabouts(seat), Icon = where === 'here' || where === 'returning' ? Signal : SignalLost;
   return (
-    <div className={`lost-seat${small ? ' small' : ''}${seat.connected ? ' back-again' : ''}`}>
-      <FaceImg face={seat.face} size={small ? 2 : 4} gone={!seat.connected} />
-      <div><span>{seat.name}</span><SignalIcon lit={seat.connected} small={small} /></div>
-      {!seat.connected && <b>{clockText(left)}</b>}
+    <div className={`lost-seat ${where}${small ? ' small' : ''}`}>
+      <FaceImg face={seat.face} size={small ? 2 : 4} gone={where === 'lost' || where === 'away'} />
+      <div><span>{seat.name}</span><Icon pixel={small ? 2 : 3} /></div>
+      {where !== 'here' && <b>{where === 'lost' ? clockText(left) : where === 'away' ? t.seats.away : t.seats.returning}</b>}
     </div>
   );
 }
 
-/** "Teo lost signal  Seat held for 0:48" */
+/** "Teo lost signal  Seat held for 0:48", then "Teo is away  The game goes on." */
 export function LostLine({ seat, clockOffset }: { seat: SeatView; clockOffset: number }) {
-  const left = useSecondsLeft(seat.heldUntil === null ? null : seat.heldUntil + clockOffset);
+  const left = useHeld(seat, clockOffset), where = whereabouts(seat);
   return (
     <p className="lost-line">
-      {seat.connected ? <span className="gold-text">{t.back(seat.name)}</span> : <><span className="warn">{t.lost(seat.name)}</span> {left > 0 && <span className="quiet">{t.heldFor} {clockText(left)}</span>}</>}
+      {where === 'here' ? <span className="gold-text">{t.back(seat.name)}</span>
+        : where === 'returning' ? <span className="gold-text">{t.returning(seat.name)}</span>
+        : where === 'away' ? <><span className="warn">{t.away(seat.name)}</span> <span className="quiet">{t.goesOn}</span></>
+        : <><span className="warn">{t.lost(seat.name)}</span> {left > 0 && <span className="quiet">{t.heldFor} {clockText(left)}</span>}</>}
     </p>
   );
 }
 
 const SAID_FOR = 5000;
-/** Says when a friend drops or comes back, for a few seconds, over whatever is showing. `quiet` only tells screen readers. */
-export function SignalNews({ view, clockOffset, quiet = false }: { view: TableView; clockOffset: number; quiet?: boolean }) {
-  const before = useRef(new Map(view.seats.map((s) => [s.seat, s.connected])));
-  const [seat, setSeat] = useState<number | null>(null);
+/** Says when a friend drops, is away or comes back. A few seconds, over whatever is showing, and it never takes a tap. */
+export function SignalNews({ view, clockOffset, silent }: { view: TableView; clockOffset: number; silent: boolean }) {
+  const before = useRef(new Map(view.seats.map((s) => [s.seat, whereabouts(s)])));
+  const [news, setNews] = useState<{ seat: number; where: Whereabouts } | null>(null);
   useEffect(() => {
-    const changed = view.seats.find((s) => s.seat !== view.you && !s.gone && before.current.has(s.seat) && before.current.get(s.seat) !== s.connected);
-    before.current = new Map(view.seats.map((s) => [s.seat, s.connected]));
-    if (changed) setSeat(changed.seat);
+    const changed = view.seats.find((s) => s.seat !== view.you && before.current.has(s.seat) && before.current.get(s.seat) !== whereabouts(s));
+    before.current = new Map(view.seats.map((s) => [s.seat, whereabouts(s)]));
+    if (changed) setNews({ seat: changed.seat, where: whereabouts(changed) });
   }, [view]);
-  const shown = view.seats.find((s) => s.seat === seat && !s.gone);
-  const connected = shown?.connected;
   useEffect(() => {
-    if (seat === null) return;
-    const timer = setTimeout(() => setSeat(null), SAID_FOR);
+    if (!news) return;
+    const timer = setTimeout(() => setNews(null), SAID_FOR);
     return () => clearTimeout(timer);
-  }, [seat, connected]);
+  }, [news]);
+  const seat = view.seats.find((s) => s.seat === news?.seat), where = seat && whereabouts(seat);
+  const said = !seat || silent ? '' : where === 'here' ? t.back(seat.name) : where === 'returning' ? t.returning(seat.name) : where === 'away' ? `${t.away(seat.name)}. ${t.goesOn}` : t.lost(seat.name);
   return (
     <>
-      <div className="unseen" role="status">{shown && (shown.connected ? t.back(shown.name) : t.lost(shown.name))}</div>
-      {shown && !quiet && <div className="news" aria-hidden><LostLine seat={shown} clockOffset={clockOffset} /></div>}
+      <div className="unseen" role="status">{said}</div>
+      {seat && !silent && <div className="news" aria-hidden><LostLine seat={seat} clockOffset={clockOffset} /></div>}
     </>
   );
 }
 
-/** PixelOffline. `heldUntil` is this device's own guess, since the server cannot tell us while we are away. */
+/** PixelOffline: your own signal is gone. After the held minute the words change, and it keeps trying. */
 export function Offline({ heldUntil, arranging, onLeave, onRetry }: { heldUntil: number; arranging: boolean; onLeave(): void; onRetry(): void }) {
   const left = useSecondsLeft(heldUntil);
-  const retry = useRef<HTMLDivElement>(null);
+  const band = useRef<HTMLDivElement>(null);
   // Whatever had the keyboard is covered now.
-  useEffect(() => retry.current?.focus(), []);
+  useEffect(() => band.current?.focus(), []);
   return (
     <div className="offline">
-      <div className="offline-band" role="alertdialog" aria-modal aria-labelledby="offline-title" aria-describedby="offline-say" tabIndex={-1} ref={retry}>
-        <SignalIcon />
+      <div className="offline-band" role="alertdialog" aria-modal aria-labelledby="offline-title" aria-describedby="offline-say" tabIndex={-1} ref={band}>
+        <SignalLost pixel={5} />
         <h2 className="title" id="offline-title">{t.you}</h2>
         <p className="quiet" id="offline-say">{left > 0 ? <>{arranging ? t.safe : t.seat} <span className="gold-text" aria-hidden>{clockText(left)}</span></> : t.late}</p>
         <p className="gold-text trying">{t.trying}<span aria-hidden><i /><i /><i /></span></p>
@@ -71,37 +81,50 @@ export function Offline({ heldUntil, arranging, onLeave, onRetry }: { heldUntil:
   );
 }
 
-/** Players left once this seat stops counting. */
-const staying = (view: TableView) => view.seats.filter((s) => !s.gone || s.bot).length;
-
-/** PixelLeft: the host chooses what happens to an empty seat. */
-export function SomeoneLeft({ view, seat, onChoose }: { view: TableView; seat: SeatView; onChoose(choice: HostChoice): void }) {
-  const wide = useWide(), count = staying(view);
-  const options: { choice: HostChoice; name: string; say: string; go: string }[] = [
-    // One player cannot play on.
-    ...(count >= 2 ? [{ choice: 'play-on' as const, name: t.playOn(count), say: t.playOnSay(seat.name), go: t.playOn(count) }] : []),
-    { choice: 'computer', name: t.computer, say: t.computerSay(seat.name), go: t.computerGo },
-    { choice: 'end-match', name: t.end, say: t.endSay, go: t.endGo },
-  ];
-  const [picked, setPicked] = useState(0);
-  const now = options[Math.min(picked, options.length - 1)]!;
+/** Under the screen that is showing, never over it: the way back in for someone away, and the way out of a paused match. */
+export function AwayBar({ seat, words, canLeave, onBack, onLeave }: { seat: SeatView; words: boolean; canLeave: boolean; onBack(): void; onLeave(): void }) {
+  const where = whereabouts(seat), out = where === 'away';
+  if (!out && !canLeave && !(words && where === 'returning')) return null;
   return (
-    <main className="page left">
+    <aside className="away-bar">
+      {words && seat.away && <p role="status" className={out ? 'warn' : 'gold-text'}>{out ? t.youAway : t.nextRound}</p>}
+      {(out || canLeave) && (
+        <div className="buttons">
+          {canLeave && <Button onClick={onLeave}>{t.leave}</Button>}
+          {out && <Button look="gold" onClick={onBack}>{t.imBack}</Button>}
+        </div>
+      )}
+    </aside>
+  );
+}
+
+/** A round you were not dealt into. The others are playing: this shows how far they are, as they see each other. */
+export function Watching({ view, onBack, onLeave }: { view: TableView; onBack(): void; onLeave(): void }) {
+  const me = view.seats.find((s) => s.seat === view.you)!, out = whereabouts(me) === 'away';
+  return (
+    <Page className="watching">
       <div className="column">
-        <header><span className="rim grey"><FaceImg face={seat.face} size={wide ? 4 : 3} gone /></span>
-          <div><h1>{t.left(seat.name)}</h1><p className="quiet">{wide ? t.choose(view.round + 1) : t.chooseShort}</p></div></header>
-        <fieldset className="left-options">
-          <legend className="unseen">{t.left(seat.name)}</legend>
-          {options.map(({ choice, name, say }, i) => (
-            <label key={choice}>
-              <input type="radio" name="left" checked={now.choice === choice} onChange={() => setPicked(i)} />
-              <span className="mark" aria-hidden />
-              <span>{name}<span className="quiet">{say}</span></span>
-            </label>
-          ))}
-        </fieldset>
-        <Button look="gold" height={60} onClick={() => onChoose(now.choice)}>{now.go}</Button>
+        <header>
+          <span className={`rim ${out ? 'grey' : 'gold'}`}><FaceImg face={me.face} size={4} gone={out} /></span>
+          <div>
+            <p className="quiet">{text.menus.game.round(view.round, view.settings.rounds)}</p>
+            <h1 className="title">{out ? t.youAway : t.nextRound}</h1>
+          </div>
+        </header>
+        <p className="quiet" role="status">{t.tableGoesOn}</p>
+        <ul className="watching-seats">
+          {othersAfter(view).map((s) => {
+            const where = whereabouts(s), gone = where === 'lost' || where === 'away';
+            return (
+              <li key={s.seat} className={`seat${gone ? ' lost' : s.set ? ' ready' : ''}`}>
+                <span className="seat-face"><FaceImg face={s.face} size={3} gone={gone} /></span>
+                <span className="seat-text"><span className="seat-name">{s.name}</span><span className="seat-state">{where === 'here' ? (s.set ? t.seats.set : t.seats.placed(s.placed)) : t.seats[where]}</span></span>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="buttons"><Button height={60} onClick={onLeave}>{t.leave}</Button>{out && <Button look="gold" height={60} onClick={onBack}>{t.imBack}</Button>}</div>
       </div>
-    </main>
+    </Page>
   );
 }

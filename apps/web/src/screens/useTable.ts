@@ -26,13 +26,19 @@ export function useTable(net: Net, code: string, me: Player) {
   const away = view !== null && !state.error && state.link !== 'open' && state.link !== 'closed';
   const [awaySince, setAwaySince] = useState<number | null>(null);
   if (away !== (awaySince !== null)) setAwaySince(away ? Date.now() : null);
+  const held = view?.seats.find((s) => s.seat === view.you)?.heldUntil ?? null;
 
   return {
     link: state.link, error: state.error, view, clockOffset,
-    /** When our own seat stops being held, as far as we can tell. null while connected. */
-    heldUntil: awaySince === null ? null : awaySince + SEAT_HELD_SECONDS * 1000,
+    /** When our own seat stops being held. null while connected. The client says; failing that, a minute from when it went. */
+    heldUntil: awaySince === null ? null : held !== null ? held + clockOffset : awaySince + SEAT_HELD_SECONDS * 1000,
     send: useCallback((message: ClientMessage) => client?.send(message), [client]),
-    /** Drops the old socket and asks for the same seat straight away. */
-    retry: useCallback(() => setTries((n) => n + 1), []),
+    /** Asks for the same seat straight away. A client that has stopped for good is replaced. */
+    retry: useCallback(() => {
+      const { retry } = (client ?? {}) as { retry?(): void };
+      if (retry && client!.state().link !== 'closed') return retry.call(client);
+      setLast(STARTING);
+      setTries((n) => n + 1);
+    }, [client]),
   };
 }

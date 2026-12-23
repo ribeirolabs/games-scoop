@@ -1,26 +1,27 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ClientMessage, ErrorCode, TableView } from '@scoop/protocol';
 import { SOLO_CLOCK } from '@scoop/rules';
-import type { ArrangeProps, MatchEndProps, ShowdownProps, SoloProps, StandingsProps } from '../contracts.ts';
+import type { ArrangeProps, SoloProps } from '../contracts.ts';
+import { MatchEndScreen } from '../show/MatchEndScreen.tsx';
+import { ShowdownScreen } from '../show/ShowdownScreen.tsx';
+import { isPaused } from '../show/standings/words.ts';
+import { StandingsScreen } from '../show/StandingsScreen.tsx';
 import { text } from '../text/index.ts';
 import { Button, Page } from '../ui/index.ts';
-import { othersAfter, screenFor, seatToDecide } from './flow.ts';
+import { othersAfter, screenFor } from './flow.ts';
 import { Invite } from './Join.tsx';
 import { Lobby } from './Lobby.tsx';
 import { ErrorPage, MessagePage, Notice, SoloOnly } from './Notices.tsx';
-import { lastTable, rememberTable, usePlayer, type Player } from './player.ts';
+import { forgetTable, hasSeatAt, rememberTable, usePlayer, type Player } from './player.ts';
 import { useNet } from './plugs.ts';
 import { PointsDialog } from './Points.tsx';
 import { go } from './router.ts';
-import { Offline, SignalNews, SomeoneLeft } from './Signal.tsx';
+import { AwayBar, Offline, SignalNews, Watching } from './Signal.tsx';
 import { useTable } from './useTable.ts';
 
 /* ------------------------------------------------------------------------------------------------
- * PLUG IN: five screens made by other sessions. Delete a stand-in and import the real one:
+ * PLUG IN: two screens made by other sessions. Delete a stand-in and import the real one:
  *   ArrangeScreen    src/table/ArrangeScreen.tsx
- *   ShowdownScreen   src/show/ShowdownScreen.tsx
- *   StandingsScreen  src/show/StandingsScreen.tsx
- *   MatchEndScreen   src/show/MatchEndScreen.tsx
  *   SoloGame         src/solo/SoloGame.tsx
  * The props below are already worked out from the table.
  * ---------------------------------------------------------------------------------------------- */
@@ -32,15 +33,6 @@ function ArrangeScreen(p: ArrangeProps) {
       <Button onClick={p.onPointsGuide}>Points guide</Button>
     </StandIn>
   );
-}
-function ShowdownScreen(p: ShowdownProps) {
-  return <StandIn name="ShowdownScreen" lines={p.showdown.seats.map((s, i) => `Seat ${s}: ${p.showdown.result.players[i]!.points}`)}><Button look="gold" onClick={p.onDone}>Done watching</Button></StandIn>;
-}
-function StandingsScreen(p: StandingsProps) {
-  return <StandIn name="StandingsScreen" lines={[`Round ${p.round} of ${p.rounds}`, ...p.seats.map((s) => `${s.name} ${s.total}${s.ready ? ', ready' : ''}`)]}><Button look="gold" onClick={p.onNext}>Next round</Button></StandIn>;
-}
-function MatchEndScreen(p: MatchEndProps) {
-  return <StandIn name="MatchEndScreen" lines={p.seats.map((s) => `${s.name} ${s.total}`)}><Button onClick={p.onHome}>Home</Button>{p.onPlayAgain && <Button look="gold" onClick={p.onPlayAgain}>Play again</Button>}</StandIn>;
 }
 function SoloGame(p: SoloProps) {
   return <StandIn name="SoloGame" lines={[`Mode: ${p.mode}`, `Clock: ${SOLO_CLOCK[p.mode]} s`]}><Button onClick={p.onHome}>Home</Button><Button onClick={p.onPointsGuide}>Points guide</Button></StandIn>;
@@ -63,7 +55,7 @@ export function Solo({ mode }: { mode: 'one' | 'two' }) {
 /** #/t/CODE. Sits you down, asking who you are unless this device already has a seat there. */
 export function TableRoute({ code }: { code: string }) {
   const net = useNet(), me = usePlayer();
-  const [seated, setSeated] = useState(() => lastTable() === code && !!me.name);
+  const [seated, setSeated] = useState(() => hasSeatAt(code) && !!me.name);
   if (!net.online) return <SoloOnly code={code} />;
   if (seated) return <SeatedTable code={code} me={me} onLost={() => setSeated(false)} />;
   return <Invite code={code} onSit={() => { rememberTable(code); setSeated(true); }} />;
@@ -75,24 +67,28 @@ const passing = (error: ErrorCode) => error === 'bad-message' || error === 'not-
 function SeatedTable({ code, me, onLost }: { code: string; me: Player; onLost(): void }) {
   const table = useTable(useNet(), code, me);
   const { view, error, link } = table;
+  const [leaving, setLeaving] = useState(false);
   const leave = () => {
+    setLeaving(true);
     table.send({ type: 'leave' });
-    rememberTable(null);
+    // In the middle of a match the seat stays yours, away, and the same link brings you back.
+    if (!view || view.phase === 'waiting' || view.phase === 'finished') forgetTable(code);
     go('#/');
   };
   // The seat is no longer ours, so a second visit should ask again instead of failing the same way.
   const refused = error === 'no-table' || error === 'full' || error === 'started';
-  useEffect(() => { if (refused) rememberTable(null); }, [refused]);
+  useEffect(() => { if (refused) forgetTable(code); }, [refused, code]);
 
+  if (leaving) return null;
   if (error && !passing(error)) return <ErrorPage why={error} onAgain={refused ? onLost : table.retry} />;
-  if (link === 'closed') return <ErrorPage why="closed" onAgain={table.retry} />;
-  if (!view && link === 'lost') return <ErrorPage why="unreachable" onAgain={table.retry} />;
+  if (link === 'closed') return <ErrorPage why="elsewhere" onAgain={table.retry} />;
+  if (!view && link === 'lost') return <ErrorPage why="no-signal" onAgain={table.retry} />;
   if (!view) return <MessagePage title={text.menus.game.sittingDown} say={text.menus.join.table(code)}><Button onClick={leave}>{text.signal.leave}</Button></MessagePage>;
   return (
     <>
       <div className="fill" inert={table.heldUntil !== null}><LiveTable view={view} clockOffset={table.clockOffset} send={table.send} onLeave={leave} /></div>
       {error && link === 'open' && <Passing key={error} error={error} />}
-      {table.heldUntil !== null && <Offline heldUntil={table.heldUntil} arranging={view.phase === 'arranging'} onLeave={leave} onRetry={table.retry} />}
+      {table.heldUntil !== null && <Offline heldUntil={table.heldUntil} arranging={view.phase === 'arranging' && !!view.hand} onLeave={leave} onRetry={table.retry} />}
     </>
   );
 }
@@ -108,52 +104,50 @@ function Passing({ error }: { error: ErrorCode }) {
 
 /** Picks the screen for the table's phase and works out its props. */
 export function LiveTable({ view, clockOffset, send, onLeave }: { view: TableView; clockOffset: number; send(message: ClientMessage): void; onLeave(): void }) {
-  const { round, you, seats, settings, hand, showdown } = view;
+  const { round, you, seats, settings, hand, showdown, phase } = view;
   // Coming back between rounds goes to the standings, not through the showdown again.
-  const [watched, setWatched] = useState(() => (view.phase === 'standings' || view.phase === 'finished' ? round : 0));
+  const [watched, setWatched] = useState(() => (phase === 'standings' || phase === 'finished' ? round : 0));
   const [wantsNext, setWantsNext] = useState(false);
-  const [decided, setDecided] = useState<number[]>([]);
   const [points, setPoints] = useState(false);
-  const { phase } = view;
   if ((phase === 'waiting' || phase === 'arranging') && (watched || wantsNext)) { setWatched(0); setWantsNext(false); }
 
-  // Tapped Next while others still watch the showdown: it counts once the server gets to the standings.
+  // The standings open here as soon as you have watched. A tap on Next before the server gets there is held until it does.
   useEffect(() => { if (wantsNext && phase === 'standings') send({ type: 'next', round }); }, [wantsNext, phase, round, send]);
   const local = (time: number | null) => (time === null ? null : time + clockOffset);
-  const openPoints = useCallback(() => setPoints(true), []);
+  const me = seats.find((s) => s.seat === you)!, shown = screenFor(view, watched === round);
+  const back = () => send({ type: 'back' });
 
   const screen = () => {
-    const shown = screenFor(view, watched === round);
-    const empty = shown === 'standings' ? seatToDecide(view, decided) : null;
-    if (empty && you === view.host) return <SomeoneLeft key={empty.seat} view={view} seat={empty} onChoose={(choice) => { setDecided([...decided, empty.seat]); send({ type: 'choose', seat: empty.seat, choice }); }} />;
     switch (shown) {
       case 'lobby': return <Lobby view={view} onSend={send} onLeave={onLeave} />;
-      case 'sit-out': return <MessagePage title={text.menus.game.sitOut} say={text.menus.game.sitOutSay}><Button onClick={onLeave}>{text.signal.leave}</Button></MessagePage>;
-      case 'arrange': {
-        const me = seats.find((s) => s.seat === you)!;
+      case 'watching': return <Watching view={view} onBack={back} onLeave={onLeave} />;
+      case 'arrange':
         return (
           <ArrangeScreen
+            // The cards tell one match's round 3 from the next one's.
             dealId={`${view.code}-${round}-${hand!.dealt.join('')}`} dealt={hand!.dealt} boards={[hand!.spots]}
             deadline={local(view.deadline) ?? Date.now() + settings.clock * 1000} clock={settings.clock} isSet={me.set}
-            me={{ name: me.name, face: me.face, total: me.total }} others={othersAfter(view)} heading={text.menus.game.round(round, settings.rounds)}
+            me={{ name: me.name, face: me.face, total: me.total }} others={othersAfter(view).map((s) => ({ ...s, heldUntil: local(s.heldUntil) }))}
+            heading={text.menus.game.round(round, settings.rounds)}
             onArrange={([spots]) => send({ type: 'arrange', round, spots: spots! })} onSet={([spots]) => send({ type: 'set', round, spots: spots! })}
-            onEdit={() => send({ type: 'edit', round })} onPointsGuide={openPoints}
+            onEdit={() => send({ type: 'edit', round })} onPointsGuide={() => setPoints(true)}
           />
         );
-      }
       case 'showdown': return <ShowdownScreen showdown={showdown!} seats={seats} you={you} onDone={() => { setWatched(round); if (phase === 'showdown') send({ type: 'next', round }); }} />;
       case 'standings': return showdown && <StandingsScreen showdown={showdown} seats={seats} you={you} round={round} rounds={settings.rounds} deadline={phase === 'standings' ? local(view.deadline) : null} onNext={() => setWantsNext(true)} />;
       case 'match-end': return <MatchEndScreen seats={seats} you={you} onPlayAgain={you === view.host ? () => send({ type: 'start' }) : undefined} onHome={onLeave} />;
     }
   };
-  const waitingOnHost = you !== view.host ? seatToDecide(view, []) : null, host = seats.find((s) => s.seat === view.host);
   return (
-    <>
-      {screen()}
-      {/* The arranging screen shows who is away in its own seats. */}
-      <SignalNews view={view} clockOffset={clockOffset} quiet={phase === 'arranging'} />
-      {waitingOnHost && host && watched === round && <div className="news" role="status"><p><span className="warn">{text.signal.left(waitingOnHost.name)}</span> <span className="quiet">{text.signal.others(host.name)}</span></p></div>}
+    <div className="live">
+      <div className="live-screen">{screen()}</div>
+      {/* Watching has its own buttons, and after the last round there is nothing to come back to. The standings say the words themselves. */}
+      {shown !== 'watching' && shown !== 'match-end' && (
+        <AwayBar seat={me} words={shown !== 'standings'} canLeave={shown === 'standings' && phase === 'standings' && isPaused(seats, view.deadline)} onBack={back} onLeave={onLeave} />
+      )}
+      {/* The arranging screen says who is away by itself. */}
+      <SignalNews view={view} clockOffset={clockOffset} silent={shown === 'arrange'} />
       {points && <PointsDialog onClose={() => setPoints(false)} />}
-    </>
+    </div>
   );
 }

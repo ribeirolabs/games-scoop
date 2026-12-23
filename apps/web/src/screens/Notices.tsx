@@ -3,6 +3,13 @@ import type { ErrorCode } from '@scoop/protocol';
 import { text } from '../text/index.ts';
 import { Button, ButtonLink } from '../ui/index.ts';
 
+export type Problem = ErrorCode | 'no-signal';
+/** What went wrong with a call to the server. Net errors carry a `code`; anything else is no answer at all. */
+export function problemOf(error: unknown): Problem {
+  const code = (error as { code?: unknown } | null)?.code;
+  return typeof code === 'string' && code in text.signal.errors ? (code as Problem) : 'no-signal';
+}
+
 /** A problem, said in place. */
 export const Notice = ({ title, say }: { title: string; say?: string }) => <p className="notice" role="alert"><span className="warn">{title}</span>{say && <> {say}</>}</p>;
 
@@ -31,13 +38,13 @@ export function SoloOnly({ code }: { code?: string }) {
 }
 
 /** Anything that keeps you from the table. */
-export function ErrorPage({ why, onAgain }: { why: ErrorCode | 'unreachable' | 'closed'; onAgain(): void }) {
+export function ErrorPage({ why, onAgain }: { why: Problem | 'elsewhere'; onAgain(): void }) {
   const t = text.signal;
-  const { title, say } = why === 'unreachable' ? t.unreachable : why === 'closed' ? t.closed : t.errors[why];
+  const { title, say } = why === 'elsewhere' ? t.elsewhere : t.errors[why];
   const next =
     why === 'no-table' ? <ButtonLink to="#/join" look="gold">{t.otherCode}</ButtonLink>
-    : why === 'full' || why === 'closed' ? <ButtonLink to="#/new" look="gold">{t.newTable}</ButtonLink>
+    : why === 'full' ? <ButtonLink to="#/new" look="gold">{t.newTable}</ButtonLink>
     : why === 'old-version' ? <Button look="gold" onClick={() => location.reload()}>{t.reload}</Button>
-    : <Button look="gold" onClick={onAgain}>{t.again}</Button>;
+    : <Button look="gold" onClick={onAgain}>{why === 'elsewhere' ? t.here : t.again}</Button>;
   return <MessagePage title={title} say={say}><ButtonLink to="#/">{t.home}</ButtonLink>{next}</MessagePage>;
 }

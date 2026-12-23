@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { TableView } from '@scoop/protocol';
 import { DEFAULT_SETTINGS } from '@scoop/rules';
 import { seat } from '../src/dev/fakeNet.ts';
-import { othersAfter, screenFor, seatToDecide } from '../src/screens/flow.ts';
+import { othersAfter, screenFor } from '../src/screens/flow.ts';
 import { cleanCode, isCode, parseRoute } from '../src/screens/router.ts';
 
 const view = (more: Partial<TableView>): TableView => ({
@@ -38,13 +38,6 @@ describe('which screen a table shows', () => {
     expect(screenFor(view({ phase: 'showdown', showdown }), true)).toBe('standings');
     expect(screenFor(view({ phase: 'finished', showdown }), true)).toBe('match-end');
   });
-  it('has a place for someone who was not dealt in', () => expect(screenFor(view({ phase: 'arranging' }), false)).toBe('sit-out'));
+  it('has a place for someone who was not dealt in', () => expect(screenFor(view({ phase: 'arranging' }), false)).toBe('watching'));
   it('lists the others in turn order after you', () => expect(othersAfter(view({ you: 1 })).map((s) => s.name)).toEqual(['D', 'A']));
-  it('asks about an empty seat between rounds only', () => {
-    const seats = [seat(0, 'A', 'you'), seat(1, 'B', 'bia', { gone: true })];
-    expect(seatToDecide(view({ phase: 'arranging', seats }), [])).toBeNull();
-    expect(seatToDecide(view({ phase: 'standings', seats }), [])?.name).toBe('B');
-    expect(seatToDecide(view({ phase: 'standings', seats }), [1])).toBeNull();
-    expect(seatToDecide(view({ phase: 'standings', seats: [seats[0]!, { ...seats[1]!, bot: true }] }), [])).toBeNull();
-  });
 });

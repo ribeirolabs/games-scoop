@@ -8,7 +8,7 @@ export interface Player { name: string; face: Face }
 /** As laid out in the design. */
 export const FACE_ORDER: readonly Face[] = ['kenji', 'nina', 'rafa', 'dona', 'teo', 'marina', 'bia', 'you'];
 
-const KEY = 'scoop.player', SEAT = 'scoop.seat';
+const KEY = 'scoop.player', SEATS = 'scoop.tables';
 export const cleanName = (name: string): string => name.replace(/\s+/g, ' ').trim().slice(0, NAME_MAX).trim();
 
 function read(): Player {
@@ -30,6 +30,12 @@ const listen = (tell: () => void) => {
 };
 export const usePlayer = (): Player => useSyncExternalStore(listen, player);
 
-/** The table this device last sat at, so coming back goes straight to the seat. The seat's token belongs to the net client. */
-export const lastTable = (): string | null => readJson<string>(SEAT);
-export const rememberTable = (code: string | null): void => writeJson(SEAT, code);
+/**
+ * Tables this device has a seat at, newest first. Someone who is away comes back through the same link or code,
+ * when the table no longer takes anyone new. The seat's token belongs to the net client.
+ */
+const MOST = 8;
+const seats = (): string[] => { const kept = readJson<unknown>(SEATS); return Array.isArray(kept) ? kept.filter((c) => typeof c === 'string') : []; };
+export const hasSeatAt = (code: string): boolean => seats().includes(code);
+export const rememberTable = (code: string): void => writeJson(SEATS, [code, ...seats().filter((c) => c !== code)].slice(0, MOST));
+export const forgetTable = (code: string): void => writeJson(SEATS, seats().filter((c) => c !== code));

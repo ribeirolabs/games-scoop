@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import type { Face } from '@scoop/protocol';
+import { Back } from '../art/icons.tsx';
 import { S, wake } from '../kit/sound.ts';
 import { text } from '../text/index.ts';
-import { BackIcon } from './art.tsx';
 import { FaceImg } from './Pictures.tsx';
 
 type Look = 'gold' | 'violet' | 'dark' | 'low' | 'cream';
@@ -18,7 +18,7 @@ export function ButtonLink({ to, look, height, className, children }: Shape & { 
   return <a href={to} className={classes({ look, height, className })} onClick={tap}>{children}</a>;
 }
 export function BackLink({ to = '#/', children = text.common.back }: { to?: string; children?: ReactNode }) {
-  return <a href={to} className="back" onClick={tap}><BackIcon />{children}</a>;
+  return <a href={to} className="back" onClick={tap}><Back />{children}</a>;
 }
 
 /** One of a few, side by side. Real radio buttons underneath, so arrow keys work. */

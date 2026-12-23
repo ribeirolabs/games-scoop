@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { DEFAULT_SETTINGS } from '@scoop/rules';
 import { text } from '../text/index.ts';
 import { BackLink, Button, FaceImg, Page, TableShape } from '../ui/index.ts';
-import { Notice, SoloOnly } from './Notices.tsx';
+import { Notice, problemOf, SoloOnly, type Problem } from './Notices.tsx';
 import { rememberTable, usePlayer } from './player.ts';
 import { useNet } from './plugs.ts';
 import { go, tablePath } from './router.ts';
@@ -14,19 +14,19 @@ export function NewTable() {
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [asking, setAsking] = useState(!me.name);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<Problem | null>(null);
   if (!net.online) return <SoloOnly />;
   if (asking) return <WhoPage onDone={() => setAsking(false)} />;
 
   const create = async () => {
     setBusy(true);
-    setFailed(false);
+    setFailed(null);
     try {
       const code = await net.createTable(settings);
       rememberTable(code);
       go(tablePath(code));
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      setFailed(problemOf(error));
       setBusy(false);
     }
   };
@@ -43,7 +43,7 @@ export function NewTable() {
       <div className="column">
         <h1 className="title">{t.fresh}</h1>
         <TableForm value={settings} onChange={setSettings} />
-        {failed && <Notice {...text.signal.unreachable} />}
+        {failed && <Notice {...text.signal.errors[failed]} />}
         <div className="foot new-foot">
           <Button look="gold" height={60} disabled={busy} onClick={create}>{busy ? t.creating : t.create}</Button>
           <p className="quiet centre">{about(settings)}</p>

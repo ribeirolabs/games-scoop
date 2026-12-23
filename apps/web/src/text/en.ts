@@ -198,22 +198,18 @@ export const en = {
       lessMotion: ['Less motion', 'No card flips or flicker'], fourColours: ['Four colours', 'A colour for each suit'],
       back: 'Card back', backs: { lattice: 'Keyhole', moon: 'Moonlit', palm: 'Palm court' },
     },
-    game: { round: (round: number, rounds: number) => `Round ${round} of ${rounds}`, sitOut: 'You sit this round out', sitOutSay: 'No points either way. You are dealt in next round.', sittingDown: 'Sitting down' },
+    game: { round: (round: number, rounds: number) => `Round ${round} of ${rounds}`, sittingDown: 'Sitting down' },
   },
 
   /** Lost signal and errors. */
   signal: {
     lost: (name: string) => `${name} lost signal`, back: (name: string) => `${name} is back`, held: 'Seat held', heldFor: 'Seat held for',
-    you: 'You lost signal', safe: 'Your cards are safe and your seat is held for', seat: 'Your seat is held for', late: 'Your seat was held for a minute. Still trying to get you back.',
+    you: 'You lost signal', safe: 'Your cards are safe and your seat is held for', seat: 'Your seat is held for', late: 'You are away now, and the table goes on. You can still come back.',
     trying: 'Trying again', now: 'Try now', leave: 'Leave',
-    left: (name: string) => `${name} left the table`,
-    choose: (round: number) => `You opened the table, so you choose what happens next. Round ${round} waits for you.`, chooseShort: 'You opened the table, so you choose.',
-    chooseInherited: 'You are the host now, so you choose what happens next.',
-    others: (name: string) => `${name} chooses what happens next.`,
-    playOn: (count: number) => `Play on with ${['none', 'one', 'two', 'three', 'four'][count] ?? count}`, playOnSay: (name: string) => `${name}’s points stay as they are.`,
-    computer: 'The computer takes the seat', computerSay: (name: string) => `It plays for ${name} until the end.`, computerGo: 'Deal the computer in',
-    end: 'End the match here', endSay: 'The standings now are final.', endGo: 'End the match',
-    home: 'Home', again: 'Try again', reload: 'Reload', otherCode: 'Try another code', newTable: 'Open a new table', alone: 'Play alone',
+    away: (name: string) => `${name} is away`, goesOn: 'The game goes on.', returning: (name: string) => `${name} is in from the next round`,
+    youAway: 'You are away', tableGoesOn: 'The table goes on without you. Your points stay as they are.', imBack: 'I’m back', nextRound: 'You are in from the next round',
+    seats: { set: 'Set', placed: (cards: number) => `${cards} of 13`, away: 'Away', returning: 'Next round', lost: 'No signal' },
+    home: 'Home', again: 'Try again', reload: 'Reload', here: 'Play here', otherCode: 'Try another code', newTable: 'Open a new table', alone: 'Play alone',
     errors: {
       'no-table': { title: 'No such table', say: 'Check the code. Tables close when everyone has gone.' },
       full: { title: 'The table is full', say: 'Every seat is taken.' },
@@ -222,9 +218,10 @@ export const en = {
       'not-allowed': { title: 'Not now', say: 'You can’t do that at the moment.' },
       'too-many-tries': { title: 'Too many tries', say: 'Wait a minute, then try again.' },
       'old-version': { title: 'There is a newer version', say: 'Reload the page to get it.' },
+      'no-signal': { title: 'No answer', say: 'The server did not reply. Check your signal and try again.' },
     },
-    unreachable: { title: 'No answer', say: 'The server did not reply. Check your signal and try again.' },
-    closed: { title: 'The table closed', say: 'Nobody is sitting there any more.' },
+    /** The link closed with no error, and the player did not leave. */
+    elsewhere: { title: 'Your seat is open on another screen', say: 'Carry on there, or bring it here.' },
     soloOnly: { title: 'This copy plays solo only', sayPlain: 'Playing with friends needs the online version.', say: (code: string) => `Table ${code} is somewhere else. Ask your friend for the link to the online version.` },
   },
 

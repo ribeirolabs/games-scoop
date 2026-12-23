@@ -1,24 +1,22 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { CODE_LENGTH, type ErrorCode, type TablePeek } from '@scoop/protocol';
+import type { TablePeek } from '@scoop/protocol';
 import { text } from '../text/index.ts';
 import { BackLink, Button, FaceImg, usePhone } from '../ui/index.ts';
-import { ErrorPage, Notice, SoloOnly } from './Notices.tsx';
-import { rememberTable, type Player } from './player.ts';
+import { ErrorPage, Notice, problemOf, SoloOnly, type Problem } from './Notices.tsx';
+import { hasSeatAt, rememberTable, type Player } from './player.ts';
 import { useNet } from './plugs.ts';
 import { cleanCode, go, isCode, tablePath } from './router.ts';
 import { useWho } from './Who.tsx';
 
-export type Refusal = ErrorCode | 'unreachable';
 /** Why someone new cannot sit here, or null when they can. */
-export const refusal = (peek: TablePeek | null): Refusal | null =>
+export const refusal = (peek: TablePeek | null): Problem | null =>
   !peek ? 'no-table' : peek.phase !== 'waiting' ? 'started' : peek.open < 1 ? 'full' : null;
-export const refusalText = (why: Refusal) => (why === 'unreachable' ? text.signal.unreachable : text.signal.errors[why]);
 
 /** Code first. A phone asks for the name on the next screen, bigger ones on the same. */
 export function Join() {
   const t = text.menus.join, net = useNet(), phone = usePhone(), who = useWho();
   const [code, setCode] = useState('');
-  const [why, setWhy] = useState<Refusal | 'short' | null>(null);
+  const [why, setWhy] = useState<Problem | 'short' | null>(null);
   const [busy, setBusy] = useState(false);
   if (!net.online) return <SoloOnly />;
 
@@ -26,6 +24,7 @@ export function Join() {
     e.preventDefault();
     if (!isCode(code)) return setWhy('short');
     if (!phone && !who.submit()) return;
+    if (hasSeatAt(code)) return go(tablePath(code));
     setBusy(true);
     try {
       const no = refusal(await net.peekTable(code));
@@ -34,12 +33,12 @@ export function Join() {
         return go(tablePath(code));
       }
       setWhy(no);
-    } catch {
-      setWhy('unreachable');
+    } catch (error) {
+      setWhy(problemOf(error));
     }
     setBusy(false);
   };
-  const problem = why === 'short' ? { title: t.shortCode } : why && refusalText(why);
+  const problem = why === 'short' ? { title: t.shortCode } : why && text.signal.errors[why];
   return (
     <main className="page join">
       <form className="split" onSubmit={submit} noValidate>
@@ -66,15 +65,15 @@ export function Join() {
 export function Invite({ code, onSit }: { code: string; onSit(me: Player): void }) {
   const t = text.menus.join, net = useNet(), who = useWho();
   const [peek, setPeek] = useState<TablePeek | null>(null);
-  const [why, setWhy] = useState<Refusal | null>(null);
+  const [why, setWhy] = useState<Problem | null>(null);
   const [tries, setTries] = useState(0);
   useEffect(() => {
     let gone = false;
     setWhy(null);
-    if (code.length !== CODE_LENGTH || !isCode(code)) return setWhy('no-table');
+    if (!isCode(code)) return setWhy('no-table');
     net.peekTable(code).then(
       (found) => { if (!gone) { setPeek(found); setWhy(refusal(found)); } },
-      () => { if (!gone) setWhy('unreachable'); },
+      (error: unknown) => { if (!gone) setWhy(problemOf(error)); },
     );
     return () => { gone = true; };
   }, [code, net, tries]);
