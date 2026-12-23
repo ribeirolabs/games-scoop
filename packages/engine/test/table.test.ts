@@ -1,7 +1,7 @@
 import type { ClientMessage, Phase } from '@scoop/protocol';
-import { emptySpots } from '@scoop/rules';
+import { DEFAULT_SETTINGS, emptySpots } from '@scoop/rules';
 import { describe, expect, test } from 'vitest';
-import { EMPTY_TABLE_MS, GRACE_MS, QUIET_TABLE_MS, wakeAt } from '../src/index.ts';
+import { EMPTY_TABLE_MS, GRACE_MS, QUIET_TABLE_MS, readSettings, wakeAt } from '../src/index.ts';
 import { cardsOf, Host } from './harness.ts';
 
 const CLOCK = 90_000;
@@ -37,6 +37,29 @@ describe('waiting room', () => {
     expect(h.table.settings.rounds).toBe(5);
   });
 
+  test('the number of cards has to be on the list, and an older client that leaves it out means 13', () => {
+    const { cards, ...older } = DEFAULT_SETTINGS;
+    expect(cards).toBe(15);
+    expect(readSettings(older)).toEqual({ ...older, cards: 13 });
+    expect(readSettings(DEFAULT_SETTINGS)).toEqual(DEFAULT_SETTINGS);
+    for (const bad of [12, 14, 16, 18, 52, 0, -13, '15', null, [15]]) expect(readSettings({ ...older, cards: bad }), String(bad)).toBeNull();
+    const h = new Host();
+    h.join();
+    expect(h.say(0, { type: 'settings', settings: { ...DEFAULT_SETTINGS, cards: 52 as never } }).error).toBe('bad-message');
+  });
+
+  test('a match stored before there was a choice goes on with 13', () => {
+    const h = new Host({ cards: 13 }).start(2), old = JSON.parse(h.stored) as { settings: { cards?: number } };
+    delete old.settings.cards;
+    h.stored = JSON.stringify(old);
+    expect(h.table.settings.cards).toBe(13);
+    h.stored = JSON.stringify(h.table);
+    h.toStandings(0, 1);
+    h.next(0, 1);
+    expect(h.table.round).toBe(2);
+    expect(cardsOf(h.table)).toHaveLength(26);
+  });
+
   test('a dropped seat is held for a minute, blocks the start, then is free', () => {
     const h = new Host();
     h.join(); h.join();
@@ -64,10 +87,46 @@ describe('waiting room', () => {
 });
 
 describe('a round', () => {
-  test('deals 13 different cards each', () => {
-    const h = new Host().start(4);
-    expect(new Set(cardsOf(h.table)).size).toBe(52);
-    expect(h.view(2).hand!.dealt).toEqual(h.seat(2).hand!.dealt);
+  test.each([[13, 2, 13], [13, 4, 13], [15, 2, 15], [15, 3, 15], [15, 4, 13], [17, 2, 17], [17, 3, 17], [17, 4, 13]] as const)('set to %i with %i players, deals %i different cards each', (cards, players, each) => {
+    const h = new Host({ cards }).start(players);
+    expect(new Set(cardsOf(h.table)).size).toBe(players * each);
+    for (let i = 0; i < players; i++) {
+      expect(h.seat(i).hand!.dealt).toHaveLength(each);
+      expect(h.view(i).hand!.dealt).toEqual(h.seat(i).hand!.dealt);
+    }
+  });
+
+  test('goes back to 15 when a fourth player leaves, and to 13 when they return', () => {
+    const h = new Host().start(4), sizes = () => h.table.seats.map((s) => s.hand?.dealt.length ?? null);
+    expect(sizes()).toEqual([13, 13, 13, 13]);
+    h.say(3, { type: 'leave' });
+    h.toStandings(0, 1, 2);
+    h.next(0, 1, 2);
+    expect(h.table.round).toBe(2);
+    expect(sizes()).toEqual([15, 15, 15, null]);
+    h.back(3);
+    h.say(3, { type: 'back' });
+    expect(sizes()).toEqual([15, 15, 15, null]);
+    h.toStandings(0, 1, 2);
+    h.next(0, 1, 2, 3);
+    expect(sizes()).toEqual([13, 13, 13, 13]);
+    expect(h.table.settings.cards).toBe(15);
+  });
+
+  test('any 13 of the cards dealt make a hand, and nobody is ever told about the rest', () => {
+    const h = new Host({ cards: 17 }).start(2);
+    const { dealt } = h.seat(0).hand!, spots = h.good(0), unused = [0, 1].map((i) => h.seat(i).hand!.dealt.filter((c) => !h.good(i).includes(c)));
+    expect(unused.map((u) => u.length)).toEqual([4, 4]);
+    const swapped = [...spots]; swapped[0] = unused[0]![0]!;
+    expect(h.say(0, { type: 'arrange', round: 1, spots: swapped }).error).toBeNull();
+    expect(h.set(0, [unused[1]![0]!, ...spots.slice(1)]).error).toBe('bad-message');
+    expect(h.set(0, [...dealt] as never).error).toBe('bad-message');
+    h.set(0, spots); h.set(1);
+    expect(h.table.phase).toBe('showdown');
+    for (const view of [h.view(0), h.view(1)]) {
+      expect(view.showdown!.result.players.map((p) => p.status)).toEqual(['played', 'played']);
+      for (const card of unused.flat()) expect(JSON.stringify(view)).not.toContain(card);
+    }
   });
 
   test('others see how many cards are placed, and only when that changes', () => {
@@ -93,7 +152,7 @@ describe('a round', () => {
     expect(h.say(0, { type: 'edit', round: 1 })).toMatchObject({ error: null, tell: false });
   });
 
-  test('setting needs all 13 cards', () => {
+  test('setting needs all 13 spots filled', () => {
     const h = new Host().start(2);
     const spots = h.good(0);
     spots[12] = null;
@@ -227,7 +286,7 @@ describe('losing signal', () => {
     h.toStandings(0, 1);
     h.next(0, 1); // nobody waits for the one returning either
     expect(h.table.round).toBe(3);
-    expect(h.view(2).hand!.dealt).toHaveLength(13);
+    expect(h.view(2).hand!.dealt).toHaveLength(15);
     expect(h.view(0).seats[2]).toMatchObject({ away: false, returning: false });
   });
 
@@ -483,7 +542,7 @@ describe('hostile messages', () => {
 
   test("other people's cards, twice the same card, and acting for others", () => {
     const h = new Host().start(3);
-    const mine = h.seat(0).hand!.dealt, theirs = h.seat(1).hand!.dealt, stored = h.stored;
+    const mine = h.seat(0).hand!.dealt.slice(0, 13), theirs = h.seat(1).hand!.dealt.slice(0, 13), stored = h.stored;
     const tries: ClientMessage[] = [
       { type: 'arrange', round: 1, spots: [theirs[0]!, ...emptySpots().slice(1)] },
       { type: 'set', round: 1, spots: [...theirs] },

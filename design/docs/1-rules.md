@@ -3,12 +3,23 @@
 `rules/rules.mjs` is the working version. `rules/vectors.json` has 200 rounds and every bonus. The expected results were checked by a second, separately written implementation, and both agree.
 
 ## A round
-1. Each player gets 13 cards from one 52-card deck. 2 to 4 players.
-2. Everyone arranges at the same time: 3 cards on top, 5 in the middle, 5 at the bottom.
+1. Each player gets 15 cards from one 52-card deck (13 and 17 are options). 2 to 4 players. See "How many cards" below.
+2. Everyone arranges 13 of them at the same time: 3 cards on top, 5 in the middle, 5 at the bottom. The rest are not used, and nobody else ever sees them.
 3. The clock is 1:30 by default (1:00 and 2:00 are options).
 4. Each row must be at least as strong as the one above it. If not, the hand is a **foul**. Equal is legal.
 5. The top row has only three kinds of hand: high card, pair, three of a kind. No straights or flushes.
-6. When the clock ends: all 13 placed means the hand counts as it is. Any card still in hand means a foul.
+6. When the clock ends: all 13 spots filled means the hand counts as it is. An empty spot means a foul. Cards left over do not matter.
+
+## How many cards
+Asked for by Igor: with a few more cards there is more often something to make. The table has a setting, 13, 15 or 17, and 15 is the default. One deck limits it, so a round deals the setting or 52 divided by the players dealt in, whichever is less:
+
+| Setting | 2 players | 3 players | 4 players |
+|---|---|---|---|
+| 13 | 13 | 13 | 13 |
+| 15 | 15 | 15 | 13 |
+| 17 | 17 | 17 | 13 |
+
+It is worked out again for every round. A table set to 15 with four players plays 13, and 15 from the next round if one is away. When the number changes, a short note says so.
 
 ## Points, for every pair of players
 | | |
@@ -53,6 +64,7 @@ Round: You +40, Bia +8, Marina −1, Teo −47. Match so far: You +54, Marina +2
 ## Solo
 Offline, against your own records. A hand scores its bonuses. A foul scores 0.
 
-- **One hand:** 13 cards, 10 hands in a run. Records: best hand, best run.
-- **Two hands:** 26 cards on two boards at once, 5 rounds in a run. Record: best round.
-- After a hand, the player can ask to see the best those cards could do. Only after, never during.
+- **Cards:** 13, 15 or 17 for each hand, 15 by default. More cards score more, so each number has its own records and its own open run. Records from before the choice are 13-card records.
+- **One hand:** 10 hands in a run. Records: best hand, best run.
+- **Two hands:** twice the cards (26, 30 or 34), two boards at once, 5 rounds in a run. Record: best round.
+- After a hand, the player can ask to see the best those cards could do, out of all that were dealt. Only after, never during.

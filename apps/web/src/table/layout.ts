@@ -7,7 +7,7 @@ import { PETS_H } from './corner.ts';
  * `scale` is how many screen pixels one unit is. Buttons need it to stay big enough to touch.
  */
 export interface Rect { x: number; y: number; w: number; h: number }
-export interface LayoutInput { W: number; H: number; scale: number; boards: 1 | 2; others: number; waiting: boolean }
+export interface LayoutInput { W: number; H: number; scale: number; boards: 1 | 2; /** Dealt, for all boards together. */ cards: number; others: number; waiting: boolean }
 export interface Layout {
   /** `wide` is the computer layout. `tall` is phones and tablets held upright. */
   kind: 'tall' | 'wide';
@@ -55,7 +55,7 @@ export function layoutTable(input: LayoutInput): Layout {
   return input.W >= WIDE_FROM ? wide(input) : tall(input);
 }
 
-function tall({ W, H, scale, boards, others, waiting }: LayoutInput): Layout {
+function tall({ W, H, scale, boards, cards, others, waiting }: LayoutInput): Layout {
   const touch = 44 / scale, guideW = Math.max(62, 66 / scale), two = boards === 2, away = waiting && others > 0;
   const head = Math.max(50, touch + 8), foot = 68 / scale, line = Math.max(20, 18 / scale), bottom = H - foot - line;
   const bar = { x: 12, y: H - foot + 8 / scale, w: W - 24, h: 48 / scale };
@@ -77,9 +77,10 @@ function tall({ W, H, scale, boards, others, waiting }: LayoutInput): Layout {
     top = head + h + 14;
   }
 
-  // The board and the hand share what is left. First the hand's two rows move closer, then all cards shrink.
+  // The board and the hand share what is left. First the hand's rows move closer, then all cards shrink.
+  // Never so close that a card hides the suit of the one behind it. More cards overlap more in the same two rows. With 34 a fourth row is easier to touch than twelve in one.
   const start = top + RIM + 4, room = bottom - start - 6, widest = Math.min(1.25, (W - 24) / FIVE);
-  const perRow = two ? 9 : 7, rows = two ? 3 : 2, hs = two ? 0.7 : 1, least = two ? 44 : 54, most = two ? 84 : 72, arc = two ? 0 : 1.6, sag = two ? 0 : 15, air = 12;
+  const rows = !two ? 2 : cards > 30 ? 4 : 3, perRow = Math.ceil(cards / rows), hs = two ? 0.7 : 1, least = two ? 58 : 54, most = two ? 84 : 72, ends = (perRow - 1) / 2, arc = two ? 0 : 14.4 / ends ** 2, sag = two ? 0 : 15, air = 12;
   const handSize = (pitch: number) => (CH + pitch * (rows - 1) + sag) * hs;
   const s = away ? Math.min(1, room / ROWS) : Math.min(widest, (room - air) / (ROWS + handSize(least)));
   const rowPitch = away ? least : clamp(((room - air) / s - ROWS - (CH + sag) * hs) / hs / (rows - 1), least, most);
@@ -93,7 +94,7 @@ function tall({ W, H, scale, boards, others, waiting }: LayoutInput): Layout {
     boardScale: s, handScale: hs * s,
     boardX: two ? [W / 2, W / 2] : [W / 2], boardY,
     // The feel test's hand: 53 apart, never wider than 320 plus a card.
-    hand: { x: W / 2, y: handY, w: Math.min(W - 16, 340 * widest + cardW), pitch: 53 * (two ? 0.8 : 1) * s, rowPitch: rowPitch * hs * s, arc: arc * s, turn: two ? 0 : 0.022, perRow, middle: 0 },
+    hand: { x: W / 2, y: handY, w: Math.min(W - 16, 340 * widest + cardW), pitch: 53 * (two ? 0.8 : 1) * s, rowPitch: rowPitch * hs * s, arc: arc * s, turn: two ? 0 : 0.066 / ends, perRow, middle: 0 },
     clock: { x: others ? W / 2 + 8 : W - 12 - guideW - 48, y: head / 2 + 2, box: null },
     labels: W / 2 - (FIVE / 2) * s > 66 ? { x: -(FIVE / 2) * s - 14, size: 20 } : null,
     you: { x: 14, y: 4, w: others ? W / 2 - 50 : W - guideW - 116, h: head - 6 },
@@ -102,7 +103,7 @@ function tall({ W, H, scale, boards, others, waiting }: LayoutInput): Layout {
   };
 }
 
-function wide({ W, H, scale, boards, others }: LayoutInput): Layout {
+function wide({ W, H, scale, boards, cards, others }: LayoutInput): Layout {
   const touch = 44 / scale, guideW = Math.max(96, 100 / scale), two = boards === 2, barH = Math.max(34, touch), grow = clamp(H / 560, 1, 1.25);
   const handScale = two ? 0.76 * grow : grow, trayH = (two ? CH + 72 : CH + 12) * handScale;
   const tray = { x: 20, y: H - 8 - trayH, w: W - 40, h: trayH }, bar = { x: 20, y: tray.y - 8 - barH, w: W - 40, h: barH };
@@ -125,7 +126,7 @@ function wide({ W, H, scale, boards, others }: LayoutInput): Layout {
   return {
     kind: 'wide', tabs: null, oval: !two, tables, tray, bar, setWidth, status: null,
     boardScale: s, handScale, boardX, boardY: top + Math.max(0, room - ROWS * s) / 2 + (CH / 2) * s,
-    hand: { x: W / 2, y: tray.y + 6 + (CH / 2) * handScale, w: tray.w - 20, pitch: PITCH_X * handScale, rowPitch: 62 * handScale, arc: 0, turn: 0, perRow: 13, middle: two ? 2 : 0 },
+    hand: { x: W / 2, y: tray.y + 6 + (CH / 2) * handScale, w: tray.w - 20, pitch: PITCH_X * handScale, rowPitch: 62 * handScale, arc: 0, turn: 0, perRow: Math.ceil(cards / boards), middle: two ? 2 : 0 },
     panels: others === 1 ? [seat.top] : others === 2 ? [seat.left, seat.right] : others === 3 ? [seat.left, seat.top, seat.right] : [],
     clock: { x: box.x + box.w / 2, y: box.y + box.h / 2, box },
     labels: labelled ? { x: -(FIVE / 2) * s - 14, size: two || tight ? 17 : 24 } : null,

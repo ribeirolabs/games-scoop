@@ -22,6 +22,7 @@ Approved 23 December 2026. Working from a phone-first set of screens and a playa
 - **Playing:** cards go from a hand into spots on the table (3, 5, 5).
 - **On a phone:** arrange, tap **Set hand**, see the others while you wait, tap **Edit hand** to go back.
 - **Motion:** the "Punchy" setting. "Calm" became the Less motion option.
+- **Cards:** 15 dealt by default, 13 placed. 13 and 17 are options, and four players always get 13. Asked for by Igor after the pictures and the feel test were made, so those still show 13.
 - **No help** while arranging.
 
 ## Where the test and the real game differ
@@ -33,7 +34,8 @@ The feel test is a prototype of motion, so it cuts corners. The real game must n
 3. The test has a "Fill it in" button and "More moments" previews. Neither belongs in the game. The game fills the rest its own way, with a double tap: see "Behaviour worth knowing" in `docs/2-screens.md`.
 4. The test deals some picked hands, so big moments show up early.
 5. Everything runs in the browser, with no server.
-6. The test shows your score against others only. A real round also scores every other pair.
+6. The test deals 13. The game deals up to 17 and places 13: see "How many cards" in `docs/1-rules.md`.
+7. The test shows your score against others only. A real round also scores every other pair.
 
 ## Still open
 
@@ -47,6 +49,8 @@ The feel test is a prototype of motion, so it cuts corners. The real game must n
 | Is A-2-3-4-5 the lowest straight? | Yes. Some tables rank it second highest |
 | Two pairs in the middle or bottom, any bonus? | No |
 | Clock for two hands at once (solo) | 2:30. The picture shows 2:14 left, but no limit was ever chosen |
+| The cards a player left out, shown at the showdown? | No. Never sent |
+| More time with 17 cards? | No, same clocks |
 | Language | Screens are in English. Keep all text in one file so Portuguese is easy to add |
 | Which Scoop moment, A (slam) or B (rake)? | A, with the sweep from B, as in the feel test |
 | Music | Settings has a switch for "low and jazzy" music. Nothing is composed yet |

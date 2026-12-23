@@ -28,14 +28,14 @@ export function Spoken({ scene, view, others }: { scene: TableScene; view: Table
     const [x, y] = handXY(at, i, cards.hand.length);
     return { id: `h${i}`, target: { hand: i }, x, y, k: at.handScale, label: cardName(c), picked: c === view.picked };
   }) : [];
-  const all = [...boards.flat(), ...hand];
+  const all = [...boards.flat(), ...(phase === 'wait' ? [] : hand)];
   // One Tab stop for each board and one for the hand. Arrows do the rest.
   const stops = [...boards, hand].map((group) => group.find((q) => q.id === last.hand || q.id === last.board)?.id ?? group[0]?.id);
 
-  // The last card of the hand is gone: move to the one before it, or to the button that comes next.
+  // The last card of the hand is gone: move to the one before it, or with nothing left to place to the button that comes next.
   useEffect(() => {
     if (!inHand.current || document.activeElement !== document.body) return;
-    const to = hand.length ? card(hand.at(-1)!.id) : document.querySelector<HTMLElement>('.tb-set:enabled') ?? card(all[0]?.id ?? '');
+    const to = hand.length && !view.complete ? card(hand.at(-1)!.id) : document.querySelector<HTMLElement>('.tb-set:enabled') ?? card(all[0]?.id ?? '');
     to?.focus();
   });
 
@@ -72,7 +72,7 @@ export function Spoken({ scene, view, others }: { scene: TableScene; view: Table
     <section ref={root} aria-label={say.table} className="tb-spoken">
       <p id={how} className="tb-unseen">{say.how}</p>
       {boards.map((keys, i) => keys.length > 0 && group(keys, say.board(i + 1, boards.length), stops[i], `b${i}`))}
-      {phase !== 'deal' && group(hand, say.yourHand(hand.length), stops.at(-1), 'hand')}
+      {phase !== 'deal' && phase !== 'wait' && group(hand, say.yourHand(hand.length), stops.at(-1), 'hand')}
       <div className="tb-unseen">
         <TimeLeft scene={scene} />
         {others.length > 0 && (

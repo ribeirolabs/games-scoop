@@ -4,6 +4,7 @@ import { emptySpots, type Spots } from '@scoop/rules';
 import { changeSettings, useSettings } from '../settings.ts';
 import { ResultScreen } from '../solo/ResultScreen.tsx';
 import { RunEndScreen } from '../solo/RunEndScreen.tsx';
+import { readCards } from '../solo/records.ts';
 import { deal, finish, lengthOf, newRun, NO_RECORDS, type Mode, type Records, type Run } from '../solo/run.ts';
 import { SoloGame } from '../solo/SoloGame.tsx';
 
@@ -24,7 +25,7 @@ const cards = (t: string): Card[] => parseCards(t);
 const short = (t: string): Spots => cards(t).map((c, i) => (i % 5 === 1 ? null : c));
 
 function made(mode: Mode, rounds: Spots[][], start: Records): { run: Run; records: Records } {
-  let run = newRun(mode, `demo-${Math.random()}`, 0), records = start;
+  let run = newRun({ mode, cards: 13 }, `demo-${Math.random()}`, 0), records = start;
   for (const boards of rounds) {
     const filled = boards.flat().filter((c) => c !== null), rest = DECK.filter((c) => !filled.includes(c));
     run = deal(run, [...filled, ...rest], 0);
@@ -66,7 +67,7 @@ export default function SoloDemo() {
   const go = (name: string) => { location.hash = `#/dev/solo/${name}`; setTurn(turn + 1); };
   const { lessMotion } = useSettings();
   const home = () => go('');
-  if (at === 'play-one' || at === 'play-two') return <SoloGame key={turn} mode={at === 'play-one' ? 'one' : 'two'} onHome={home} onMenu={() => alert('Menu')} />;
+  if (at === 'play-one' || at === 'play-two') return <SoloGame key={turn} mode={at === 'play-one' ? 'one' : 'two'} cards={readCards()} onHome={home} onMenu={() => alert('Menu')} />;
   if (RESULTS[at]) return <Fixed key={turn} make={RESULTS[at]}>{(s) => <ResultScreen {...s} onNext={home} onHome={home} />}</Fixed>;
   if (at === 'unsure' || at === 'two-unsure') {
     const make = RESULTS[at === 'unsure' ? 'plain' : 'two']!;

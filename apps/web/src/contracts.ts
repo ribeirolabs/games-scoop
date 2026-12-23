@@ -3,7 +3,7 @@
  * Each part exports a React component that fills its parent and takes exactly these props.
  */
 import type { ClientMessage, ErrorCode, Face, MatchFacts, SeatIndex, SeatView, Showdown, TableView } from '@scoop/protocol';
-import type { Spots, TableSettings } from '@scoop/rules';
+import type { Cards, Spots, TableSettings } from '@scoop/rules';
 import type { Card } from 'poker-hands';
 
 /** A solo run so far. Finished hands only. A round of two hands counts as one. */
@@ -22,7 +22,7 @@ export interface SoloRun {
 export interface ArrangeProps {
   /** Changes for each new deal. The same id coming back means carry on without dealing again. */
   dealId: string;
-  /** 13 cards, or 26 with two boards. */
+  /** 13 cards or more, or twice that with two boards. Each board takes 13, and the others stay in the hand. */
   dealt: Card[];
   /** One board, or two for the solo mode. Read when `dealId` changes; after that the screen owns the arrangement. */
   boards: [Spots] | [Spots, Spots];
@@ -81,6 +81,8 @@ export interface MatchEndProps {
 /** src/solo/SoloGame.tsx: both solo modes, start to finish. */
 export interface SoloProps {
   mode: 'one' | 'two';
+  /** For each hand on the table. */
+  cards: Cards;
   onHome(): void;
   /** The menu: points guide, settings, the way out. Goes over the game, which does not stop for it. */
   onMenu(): void;

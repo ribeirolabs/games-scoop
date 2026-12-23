@@ -1,4 +1,4 @@
-import { CLOCK_OPTIONS, ROUNDS_OPTIONS, SEATS_OPTIONS, type TableSettings } from '@scoop/rules';
+import { CARDS_OPTIONS, cardsEach, CLOCK_OPTIONS, ROUNDS_OPTIONS, SEATS_OPTIONS, type TableSettings } from '@scoop/rules';
 import { text } from '../text/index.ts';
 import { Button, Choice, clockText, Dialog } from '../ui/index.ts';
 
@@ -11,7 +11,11 @@ export function TableForm({ value, onChange, taken = 0 }: { value: TableSettings
     <>
       <Choice label={t.rounds} value={value.rounds} options={plain(ROUNDS_OPTIONS)} onPick={(rounds) => onChange({ ...value, rounds })} />
       <Choice label={t.clock} value={value.clock} options={CLOCK_OPTIONS.map((s) => ({ value: s, label: clockText(s) }))} onPick={(clock) => onChange({ ...value, clock })} />
-      <Choice label={t.seats} value={value.seats} options={plain(SEATS_OPTIONS)} disabled={(seats) => seats < taken} onPick={(seats) => onChange({ ...value, seats })} />
+      <div className="choice-pair">
+        <Choice label={t.seats} value={value.seats} options={plain(SEATS_OPTIONS)} disabled={(seats) => seats < taken} onPick={(seats) => onChange({ ...value, seats })} />
+        <Choice label={t.cards} value={value.cards} options={plain(CARDS_OPTIONS)} onPick={(cards) => onChange({ ...value, cards })} />
+        <p className="quiet" role="status">{t.cardsSay(value.cards, value.seats, cardsEach(value, value.seats))}</p>
+      </div>
       <Choice label={t.bonuses} value={value.bonuses} options={[{ value: true, label: t.on }, { value: false, label: t.off }]} onPick={(bonuses) => onChange({ ...value, bonuses })} />
     </>
   );
