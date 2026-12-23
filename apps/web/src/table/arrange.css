@@ -55,7 +55,7 @@
 .tb-now h1 b { color: inherit; }
 .tb-board .tb-hands { grid-template-columns: repeat(5, 1fr); grid-auto-rows: calc(var(--u) * 28); }
 .tb-board hr { width: 100%; height: calc(var(--u) * 2.8); margin: 0; border: 0; background: repeating-linear-gradient(90deg, #6f867c 0 calc(var(--u) * 8.4), transparent 0 calc(var(--u) * 11.2)); }
-.tb-board > p { display: flex; justify-content: space-between; align-items: center; color: #e9efe2; }
+.tb-board > p { display: flex; white-space: nowrap; justify-content: space-between; align-items: center; color: #e9efe2; }
 .tb-board > p span { color: #a9c0b4; }
 .tb-board > p b { font-size: calc(var(--u) * 30); line-height: .8; }
 

@@ -66,7 +66,7 @@ export const en = {
       nth: (n: number, of: number) => `${n} of ${of}`,
       bestOne: { one: 'Best hand', two: 'Best round' },
       bestRun: 'Best run',
-      none: 'None yet',
+      none: 'None',
       short: (run: number, best: number | null) => (best === null ? `Run ${run}` : `Run ${run}, best ${best}`),
       finished: { one: 'Finished hands', two: 'Finished rounds' },
       points: { one: (n: number, points: number) => `Hand ${n}: ${points}`, two: (n: number, points: number) => `Round ${n}: ${points}` },
