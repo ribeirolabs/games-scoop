@@ -141,13 +141,14 @@ export class ShowdownScene implements Scene {
       else if (this.wide) { c.tx = ox + 26 + u * 52; c.ty = y; c.ts = 0.82; }
       else { c.tx = ox + 34 + u * 38; c.ty = y; c.ts = 0.58; }
     } else if (c.done) {
-      c.tx = ox + 160 + (c.i % 3) * 2;
-      c.ty = (this.duel ? 60 : y) + c.row * 3;
+      // Two at the table: both piles keep clear of the Menu key in the corner.
+      c.tx = ox + (this.duel ? 146 : 160) + (c.i % 3) * 2;
+      c.ty = this.duel ? 75 + c.row : y + c.row * 3;
       c.ts = 0.42;
       c.tr = c.i * 0.12 - 0.2;
       c.z = 2;
     } else {
-      c.tx = this.duel ? ox + 48 + c.row * 26 + c.i * 3 : ox - 116 + c.i * 2;
+      c.tx = this.duel ? ox + 50 + c.row * 18 + c.i * 3 : ox - 116 + c.i * 2;
       c.ty = (this.duel ? 54 : y) + c.row * 2;
       c.ts = 0.42;
       c.z = 3 - c.row;
