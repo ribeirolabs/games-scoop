@@ -1,0 +1,129 @@
+import { expect, type Browser, type BrowserContextOptions, type Page } from '@playwright/test';
+import type { SeatView, ServerMessage, TableView } from '@scoop/protocol';
+import { emptySpots, type Spots } from '@scoop/rules';
+import { suitOf, valueOf, type Card } from 'poker-hands';
+import { legalHand } from '../../packages/engine/test/legal.ts';
+import { en } from '../web/src/text/en.ts';
+import type { Wire } from './wire.ts';
+
+/** What the screen readers hear for a card, which is how the test finds it. */
+const spoken = (card: Card) => en.arrange.aloud.card(en.cards.rank[valueOf(card)] ?? String(valueOf(card)), en.arrange.aloud.suits[suitOf(card)]);
+
+/** One person: a browser of their own, their own wire, and someone reading over their shoulder. */
+export class Player {
+  /** The last table the server sent. */
+  view!: TableView;
+  /** Rounds in which what they were sent was checked for cards that are not theirs. */
+  checked = new Set<number>();
+  problems: string[] = [];
+  readonly name: string;
+  readonly page: Page;
+  readonly wire: Wire;
+
+  private constructor(name: string, page: Page, wire: Wire) {
+    this.name = name;
+    this.page = page;
+    this.wire = wire;
+    page.on('pageerror', (error) => this.problems.push(`page error: ${error.stack ?? error}`));
+    page.on('crash', () => this.problems.push('the page crashed'));
+    page.on('websocket', (ws) => ws.on('framereceived', ({ payload }) => this.read(String(payload))));
+  }
+  static async open(browser: Browser, name: string, wire: Wire, size: BrowserContextOptions): Promise<Player> {
+    const context = await browser.newContext(size);
+    return new Player(name, await context.newPage(), wire);
+  }
+
+  private read(text: string): void {
+    if (!text.startsWith('{')) return;
+    const message = JSON.parse(text) as ServerMessage;
+    const secret = message.type !== 'table' || message.view.phase === 'arranging';
+    if (secret) {
+      const mine: string[] = message.type === 'table' ? (message.view.hand?.dealt ?? []) : [];
+      const others = (text.match(/\b[2-9TJQKA][shdc]\b/g) ?? []).filter((card) => !mine.includes(card));
+      if (others.length) this.problems.push(`was sent cards that are not theirs: ${others.join(' ')}`);
+    }
+    if (message.type !== 'table') return;
+    if (secret) this.checked.add(message.view.round);
+    this.view = message.view;
+  }
+
+  seat(name = this.name): SeatView {
+    return this.view.seats.find((s) => s.name === name)!;
+  }
+  /** Wait for something the server says. */
+  async sees(what: string, is: (view: TableView) => boolean, timeout = 15_000): Promise<void> {
+    await expect.poll(() => !!this.view && is(this.view), { message: `${this.name} sees ${what}`, timeout }).toBe(true);
+  }
+  button(name: string) {
+    return this.page.getByRole('button', { name, exact: true });
+  }
+  async nameYourself(): Promise<void> {
+    await this.page.getByLabel(en.menus.who.name).fill(this.name);
+  }
+
+  // ---- Arranging
+
+  private key(id: string) {
+    return this.page.locator(`.tb-key[data-id="${id}"]`);
+  }
+  /** Dealt, turned over and ready to be moved. */
+  async canArrange(round: number): Promise<void> {
+    await this.sees(`round ${round}`, (v) => v.phase === 'arranging' && v.round === round, 90_000);
+    await expect(this.page.locator('.tb-key[aria-disabled="false"]').first()).toBeAttached();
+  }
+  /** Press a card twice and it goes to the next free spot. */
+  async place(count: number): Promise<void> {
+    const left = await this.page.locator('.tb-key[data-id^="h"]').count();
+    for (let i = 1; i <= count; i++) {
+      await this.key('h0').press('Enter');
+      await this.key('h0').press('Enter');
+      await expect(this.page.locator('.tb-key[data-id^="h"]')).toHaveCount(left - i);
+    }
+  }
+  /** Pick each card, then its spot, for a hand that is not a foul. */
+  async placeWell(): Promise<void> {
+    for (const [spot, card] of legalHand(this.view.hand!.dealt).entries()) {
+      await this.page.locator(`.tb-key[data-id^="h"][aria-label="${spoken(card!)}"]`).press('Enter');
+      await this.key(`b0-${spot}`).press('Enter');
+    }
+    await expect(this.page.locator('.tb-key[data-id^="h"]')).toHaveCount(0);
+  }
+  async setHand(): Promise<void> {
+    await this.button(en.arrange.set).click();
+  }
+  /** The cards on the board, read off the screen. */
+  async onBoard(): Promise<Spots> {
+    const labels = await this.page.locator('.tb-key[data-id^="b0-"]').evaluateAll((keys) => keys.map((k) => k.getAttribute('aria-label')!));
+    const spots = emptySpots();
+    labels.forEach((label, i) => { spots[i] = this.view.hand!.dealt.find((c) => label.endsWith(`, ${spoken(c)}`)) ?? null; });
+    return spots;
+  }
+
+  // ---- After the round
+
+  /** Hold the table to hurry the show along, until this can be pressed. */
+  async watchUntil(name: string): Promise<void> {
+    const { width, height } = this.page.viewportSize()!, target = this.button(name);
+    await this.page.mouse.move(width / 2, height / 3);
+    for (const end = Date.now() + 60_000; Date.now() < end && !(await target.isVisible());) {
+      // Down again each time: the next screen has a table of its own to hold.
+      await this.page.mouse.down();
+      await this.page.waitForTimeout(400);
+      await this.page.mouse.up();
+    }
+    await expect(target).toBeVisible();
+  }
+  async next(round: number): Promise<void> {
+    expect(this.problems, this.name).toEqual([]);
+    const button = round < this.view.settings.rounds ? en.standings.next(round + 1) : en.standings.toPodium;
+    await this.watchUntil(button);
+    await this.button(button).click();
+  }
+  /** The podium, read off the screen. */
+  async finalTotals(): Promise<Record<string, number>> {
+    const rows = this.page.locator('.st-end table tbody tr');
+    await expect(rows).toHaveCount(4);
+    const cells = await rows.evaluateAll((all) => all.map((row) => [row.children[1]!.textContent!, row.children[2]!.textContent!] as const));
+    return Object.fromEntries(cells.map(([name, total]) => [name === en.standings.you ? this.name : name, Number(total.replace('−', '-'))]));
+  }
+}
