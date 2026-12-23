@@ -1,32 +1,38 @@
 import { parseCards } from 'poker-hands';
-import { SOLO_RUN } from '@scoop/rules';
+import { CARDS_OPTIONS, SOLO_RUN } from '@scoop/rules';
 import type { ReactNode } from 'react';
-import { runInProgress, useRecords } from '../solo/records.ts';
+import { chooseCards, runInProgress, useCards, useRecords } from '../solo/records.ts';
+import { cardsIn } from '../solo/run.ts';
 import { text } from '../text/index.ts';
-import { BackLink, ButtonLink, CardRow, Page, useWide } from '../ui/index.ts';
+import { BackLink, ButtonLink, CardRow, Choice, Page, useWide } from '../ui/index.ts';
 
 const top = parseCards('Qs Qd 4c'), straight = parseCards('9d 8c 7s 6d 5c'), flush = parseCards('Ah Jh 8h 6h 3h');
 const board = [top, straight, flush];
 const second = [parseCards('As 9c 4s'), parseCards('Js Jd 5s 5d Tc'), parseCards('Kc Ks Kd 2s 2d')];
 
 export function Alone() {
-  const t = text.menus.alone, wide = useWide(), { one, two } = useRecords();
-  const start = (mode: 'one' | 'two') => <ButtonLink to={`#/alone/${mode}`} look="gold" height={wide ? 56 : 48}>{runInProgress(mode) ? t.carryOn : wide ? t.start : t.startShort}</ButtonLink>;
+  const t = text.menus.alone, wide = useWide(), cards = useCards(), { one, two } = useRecords(cards);
+  const open = CARDS_OPTIONS.filter((n) => n !== cards && (runInProgress({ mode: 'one', cards: n }) || runInProgress({ mode: 'two', cards: n })));
+  const start = (mode: 'one' | 'two') => <ButtonLink to={`#/alone/${mode}/${cards}`} look="gold" height={wide ? 56 : 48}>{runInProgress({ mode, cards }) ? t.carryOn : wide ? t.start : t.startShort}</ButtonLink>;
   return (
     <Page back={<BackLink />} title={t.title} className="alone">
+      <div className="alone-cards">
+        <Choice label={t.cards} value={cards} options={CARDS_OPTIONS.map((n) => ({ value: n, label: String(n) }))} onPick={chooseCards} />
+        <p className="quiet" role="status">{t.cardsSay(cards)}{open.map((n) => ` ${t.open(n)}`)}</p>
+      </div>
       <div className="modes">
         <section className="mode">
           <div className="mode-cards">
             {wide ? <><CardRow cards={top} size={1.5} gap={5} /><CardRow cards={flush} size={1.5} gap={5} /></> : <CardRow cards={parseCards('Ks Qh Jd Ac')} size={1.5} gap={6} />}
           </div>
-          <Mode name={t.one} say={wide ? t.oneSay(SOLO_RUN.one) : t.oneShort(SOLO_RUN.one)} records={wide ? [[t.bestHand, one.bestHand], [t.bestRun, one.bestRun]] : [[t.bestRun, one.bestRun]]}>{start('one')}</Mode>
+          <Mode name={t.one} say={(wide ? t.oneSay : t.oneShort)(cardsIn({ mode: 'one', cards }), SOLO_RUN.one)} records={wide ? [[t.bestHand, one.bestHand], [t.bestRun, one.bestRun]] : [[t.bestRun, one.bestRun]]}>{start('one')}</Mode>
         </section>
         <section className="mode">
           <div className="mode-cards two">
             {wide ? [board, second].map((rows, i) => <div key={i}>{rows.map((row) => <CardRow key={row[0]} cards={row} gap={2} />)}</div>)
               : <><CardRow cards={parseCards('Kc Ks Kd')} gap={4} /><CardRow cards={parseCards('9d 8c 7s')} gap={4} /></>}
           </div>
-          <Mode name={t.two} say={wide ? t.twoSay(SOLO_RUN.two) : t.twoShort(SOLO_RUN.two)} records={wide ? [[t.bestRound, two.bestRound], [t.lastRun, two.lastRun, true]] : [[t.bestRound, two.bestRound]]}>{start('two')}</Mode>
+          <Mode name={t.two} say={(wide ? t.twoSay : t.twoShort)(cardsIn({ mode: 'two', cards }), SOLO_RUN.two)} records={wide ? [[t.bestRound, two.bestRound], [t.lastRun, two.lastRun, true]] : [[t.bestRound, two.bestRound]]}>{start('two')}</Mode>
         </section>
       </div>
     </Page>

@@ -34,7 +34,7 @@ export function ResultScreen({ run, records, onNext, onHome, best: given }: Resu
   const [progress, setProgress] = useState<Progress>({ rows: 0, stage: 'reading' });
   const [open, setOpen] = useState(false);
   const scene = useMemo(() => new BoardScene(() => page.current, hand.boards, record ? t.newBest[mode] : null, setProgress), [hand.id]);
-  const found = useBest(hand.dealt), best = given ?? found;
+  const found = useBest(hand.dealt, hand.boards.length), best = given ?? found;
   const ready = typeof best === 'object' ? best : null;
   const done = progress.stage === 'done';
 

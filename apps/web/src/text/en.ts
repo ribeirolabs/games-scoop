@@ -37,6 +37,8 @@ export const en = {
     askResetBoth: 'Reset both hands?',
     keep: 'Keep',
     hintFill: { tap: 'Double tap your hand to fill the rest', click: 'Double click your hand to fill the rest' },
+    /** A card left over is picked up, with every spot filled. */
+    hintSwap: { tap: 'Tap a card on the table to swap', click: 'Click a card on the table to swap' },
     hintReset: { tap: 'Double tap the table to reset', click: 'Double click the table to reset' },
     fill: 'Fill the rest',
     hint: 'Drag the cards up, or tap them',
@@ -45,7 +47,9 @@ export const en = {
     place: ['1st', '2nd', '3rd', '4th'],
     placed: (n: number) => `${n} of 13`,
     hand: (n: number) => `Hand ${n}`,
-    left: (n: number) => (n === 0 ? 'All cards placed' : n === 1 ? '1 card left' : `${n} cards left`),
+    /** Counts empty spots, not cards in the hand: some of those are never placed. */
+    toPlace: (n: number) => (n === 1 ? '1 card to place' : `${n} cards to place`),
+    allPlaced: (leftOut: number) => (leftOut === 0 ? 'All cards placed' : `All placed, ${leftOut} left out`),
     waitingFor: (names: string) => `Waiting for ${names}`,
     waitingForYou: (one: string | null) => `${one ?? 'Everyone'} is waiting for you`,
     everyoneSet: 'Everyone is set',
@@ -89,7 +93,7 @@ export const en = {
       toHand: (card: string) => `${card} back in your hand`,
       noRoom: 'No free spot here',
       sorted: { rank: 'Sorted by rank', suit: 'Sorted by suit' },
-      filled: (n: number) => `${n} ${n === 1 ? 'card' : 'cards'} placed, your hand is empty`,
+      filled: (n: number, leftOut: number) => `${n} ${n === 1 ? 'card' : 'cards'} placed, ${leftOut ? `${leftOut} left out` : 'your hand is empty'}`,
       cleared: 'Table reset, all cards back in your hand',
       hasSet: (name: string) => `${name} is set`,
       isAway: (name: string) => `${name} is away`,
@@ -109,7 +113,7 @@ export const en = {
     satOut: 'Sat out',
     topBeatsMiddle: 'Your top beats your middle',
     middleBeatsBottom: 'Your middle beats your bottom',
-    notPlaced: 'Not every card was placed',
+    notPlaced: 'Not every spot was filled',
     /** On your label when a hand pays extra. */
     bonus: (hand: string, points: string, each: boolean) => `${hand}  ${points}${each ? ' each' : ''}`,
     scoop: 'Scoop!',
@@ -214,15 +218,17 @@ export const en = {
       friends: 'Play with friends', join: 'Join a table', alone: 'Play alone', how: 'How to play', settings: 'Settings',
       soloOnly: 'This copy plays solo only.',
       profile: 'Your name and face',
-      best: (points: number) => `Best hand ${points}`,
+      best: (points: number) => `Best hand ${points}`, bestWith: (points: number, cards: number) => `Best hand ${points}, ${cards} cards`,
     },
     table: {
       fresh: 'New table', yours: 'Your table', open: 'Open',
-      rounds: 'Rounds', clock: 'Clock for each hand', seats: 'Seats', bonuses: 'Bonus points',
+      rounds: 'Rounds', clock: 'Clock for each hand', seats: 'Seats', bonuses: 'Bonus points', cards: 'Cards each',
       on: 'On', off: 'Off',
       about: (minutes: number) => `About ${minutes} minutes at most`,
       create: 'Open the table', creating: 'Opening',
       settings: 'Table settings', done: 'Done',
+      /** Under the number of cards. `limit` is what one deck gives each when every seat is taken. */
+      cardsSay: (cards: number, seats: number, limit: number) => `${cards === 13 ? 'You place all 13.' : `You place 13 and leave ${cards - 13} out.`}${limit < cards ? ` With ${seats} players, everyone gets ${limit}.` : ''}`,
       taken: (seats: number) => `${seats} seats are taken.`,
     },
     who: { title: 'Who are you?', say: 'Your friends see this at the table.', name: 'Your name', placeholder: 'Type your name', face: 'Pick a face', next: 'Next', save: 'Save', cancel: 'Cancel' },
@@ -241,6 +247,10 @@ export const en = {
       shareText: 'Thirteen cards, three rows. Sit down.',
       ready: 'Ready', getting: 'Getting ready', hostReady: 'Ready, your table', host: 'Ready, the host', openSeat: 'Open seat', lost: 'Lost signal',
       rounds: (rounds: number, clock: string) => `${rounds} rounds, ${clock} a hand`, roundsShort: (rounds: number, clock: string) => `${rounds} rounds, ${clock}`,
+      cards: (each: number) => `${each} cards each`,
+      /** The deck is short of the setting: with everyone here now, or once the last seats fill. */
+      cardsNow: (each: number, players: number) => `${each} cards with ${players} players`,
+      cardsLater: (each: number, full: number, seats: number) => `${each} cards, ${full} with ${seats} players`,
       bonuses: (on: boolean) => `Bonus points ${on ? 'on' : 'off'}`,
       twoOrMore: 'You can start with 2 or more players.',
       waitingFor: (name: string) => `Waiting for ${name}`, waitingForMany: (count: number) => `Waiting for ${count} players`, waitingForAnyone: 'Waiting for a friend',
@@ -250,14 +260,17 @@ export const en = {
     },
     alone: {
       title: 'Play alone', start: 'Start a run', startShort: 'Start', carryOn: 'Carry on', none: 'None yet',
-      one: 'One hand', oneSay: (hands: number) => `13 cards at a time, ${hands} hands in a run.`, oneShort: (hands: number) => `13 cards, ${hands} hands`,
-      two: 'Two hands', twoSay: (rounds: number) => `26 cards split over two boards, ${rounds} rounds.`, twoShort: (rounds: number) => `26 cards, ${rounds} rounds`,
+      one: 'One hand', oneSay: (cards: number, hands: number) => `${cards} cards at a time, ${hands} hands in a run.`, oneShort: (cards: number, hands: number) => `${cards} cards, ${hands} hands`,
+      two: 'Two hands', twoSay: (cards: number, rounds: number) => `${cards} cards for two boards, ${rounds} rounds.`, twoShort: (cards: number, rounds: number) => `${cards} cards, ${rounds} rounds`,
       bestHand: 'Best hand', bestRun: 'Best run', bestRound: 'Best round', lastRun: 'Last run',
+      cards: 'Cards for each hand',
+      cardsSay: (cards: number) => `${cards === 13 ? 'You place all 13.' : `You place 13 and leave ${cards - 13} out.`} Each number has its own records.`,
+      open: (cards: number) => `Your run with ${cards} cards is still open.`,
     },
     how: {
       title: 'How to play', next: 'Next', points: 'See all the points', tryIt: 'Try a hand alone', step: (n: number) => `Step ${n}`,
       steps: [
-        { title: 'Get 13 cards', say: 'Everyone gets 13 and has the same time to arrange them.' },
+        { title: 'Get your cards', say: 'Everyone gets 15 and places 13 of them, in the same time. Four players get 13 each. The host can change the number.' },
         { title: 'Make three hands', say: '3 cards on top, 5 in the middle, 5 at the bottom. Each row has to beat the one above, or you foul.' },
         { title: 'Compare row by row', say: 'Win a row, win a point from that player. Win all three and that is a scoop: 3 more points. Strong hands pay a bonus.' },
       ],
@@ -284,6 +297,8 @@ export const en = {
       menu: 'Menu', goOn: 'Go on', clockGoesOn: 'The clock keeps going', leave: 'Leave the table', home: 'Home',
       soloKept: 'The run is kept. A hand on the table keeps its clock going.',
       calledOff: 'That round is called off. New cards.',
+      /** The number of players changed, so the deck stretches further or less far. */
+      cardsNow: (each: number, players: number) => `${['', '', 'Two', 'Three', 'Four'][players]} players now, ${each} cards each.`,
     },
   },
 
@@ -332,7 +347,7 @@ export const en = {
     foulWhy: 'A row beats the one below it. No points.',
     /** Short, for a board next to another. */
     timeUp: 'Time’s up',
-    timeWhy: 'Cards still in hand. No points.',
+    timeWhy: 'Not every spot was filled. No points.',
     newBest: { one: 'A new best hand', two: 'A new best round' },
     beatBy: (points: number, by: number) => {
       const words = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];

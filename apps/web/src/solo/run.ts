@@ -1,11 +1,13 @@
 import type { Card } from 'poker-hands';
-import { emptySpots, isFoul, isLegalPlacement, placedCount, rowBonuses, rowsFromSpots, SOLO_CLOCK, SOLO_RUN, SPOT_COUNT, type Spots } from '@scoop/rules';
+import { emptySpots, isFoul, isLegalPlacement, placedCount, rowBonuses, rowsFromSpots, SOLO_CLOCK, SOLO_RUN, SPOT_COUNT, type Cards, type Spots } from '@scoop/rules';
 
 /**
  * A solo run, with no screen, storage or clock of its own. Everything returns a new run.
  * The deal and the time it ends are part of the run, so closing the app neither changes the cards nor stops the clock.
  */
 export type Mode = 'one' | 'two';
+/** What a run is played with, start to end. `cards` is for each board, and 13 of them are placed. */
+export interface Game { mode: Mode; cards: Cards }
 export type HandStatus = 'played' | 'foul' | 'out-of-time';
 
 export interface Deal {
@@ -35,6 +37,7 @@ export interface Run {
   version: 1;
   id: string;
   mode: Mode;
+  cards: Cards;
   done: Done[];
   /** The hand on the table. null while looking at a result. */
   deal: Deal | null;
@@ -51,7 +54,7 @@ export interface Records {
 }
 
 export const NO_RECORDS: Records = { one: { bestHand: null, bestRun: null }, two: { bestRound: null, lastRun: null } };
-export const cardsIn = (mode: Mode): number => (mode === 'one' ? 1 : 2) * SPOT_COUNT;
+export const cardsIn = ({ mode, cards }: Game): number => (mode === 'one' ? 1 : 2) * cards;
 export const lengthOf = (mode: Mode): number => SOLO_RUN[mode];
 export const totalOf = (run: Run): number => run.done.reduce((sum, d) => sum + d.points, 0);
 export const averageOf = (run: Run): number => (run.done.length ? totalOf(run) / run.done.length : 0);
@@ -60,7 +63,7 @@ export const isLast = (run: Run): boolean => run.done.length >= lengthOf(run.mod
 /** A first score is not a broken record, and neither is nothing. */
 export const beats = (points: number, before: number | null): boolean => before !== null && points > before;
 
-export const newRun = (mode: Mode, id: string, now: number): Run => ({ version: 1, id, mode, done: [], deal: null, bestRunBefore: null, over: false, seen: now });
+export const newRun = ({ mode, cards }: Game, id: string, now: number): Run => ({ version: 1, id, mode, cards, done: [], deal: null, bestRunBefore: null, over: false, seen: now });
 
 /** Puts new cards on the table. Does nothing while a hand is out or once the run is full, so nobody gets a second deal. */
 export function deal(run: Run, shuffled: readonly Card[], now: number): Run {
@@ -70,7 +73,7 @@ export function deal(run: Run, shuffled: readonly Card[], now: number): Run {
     seen: now,
     deal: {
       id: `${run.id}-${run.done.length + 1}`,
-      dealt: shuffled.slice(0, cardsIn(run.mode)),
+      dealt: shuffled.slice(0, cardsIn(run)),
       boards: run.mode === 'one' ? [emptySpots()] : [emptySpots(), emptySpots()],
       deadline: now + SOLO_CLOCK[run.mode] * 1000,
     },
@@ -113,7 +116,7 @@ export function finish(run: Run, records: Records, now: number, boards?: Spots[]
   };
 }
 
-/** A full board counts as it is. A card short is no hand at all. */
+/** A full board counts as it is, whatever is left in the hand. A card short is no hand at all. */
 export function scoreBoard(spots: Spots): BoardResult {
   const rows = rowsFromSpots(spots);
   const status: HandStatus = !rows ? 'out-of-time' : isFoul(rows) ? 'foul' : 'played';

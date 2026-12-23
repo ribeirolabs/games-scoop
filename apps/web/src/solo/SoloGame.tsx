@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { SOLO_CLOCK, type Spots } from '@scoop/rules';
 import type { SoloProps } from '../contracts.ts';
 import { text } from '../text/index.ts';
@@ -9,15 +9,16 @@ import { lengthOf, totalOf } from './run.ts';
 import { RunEndScreen } from './RunEndScreen.tsx';
 
 /** A solo run from its first deal to its last. Coming back finds it where it was, clock included. */
-export function SoloGame({ mode, onHome, onMenu }: SoloProps) {
-  const run = useSyncExternalStore(onSolo, () => readRun(mode));
-  const records = useRecords();
-  useEffect(() => openRun(mode), [mode]);
+export function SoloGame({ mode, cards, onHome, onMenu }: SoloProps) {
+  const game = useMemo(() => ({ mode, cards }), [mode, cards]);
+  const run = useSyncExternalStore(onSolo, () => readRun(game));
+  const records = useRecords(cards);
+  useEffect(() => openRun(game), [game]);
 
   const deal = run?.deal;
   useEffect(() => {
     if (!deal) return;
-    const check = () => checkClock(mode);
+    const check = () => checkClock(game);
     // A sleeping phone skips timers, so look again when it wakes. The spare 20 ms keeps a timer that fires early from missing.
     const timer = setTimeout(check, Math.max(0, deal.deadline - Date.now()) + 20);
     document.addEventListener('visibilitychange', check);
@@ -25,7 +26,7 @@ export function SoloGame({ mode, onHome, onMenu }: SoloProps) {
       clearTimeout(timer);
       document.removeEventListener('visibilitychange', check);
     };
-  }, [mode, deal?.id, deal?.deadline]);
+  }, [game, deal?.id, deal?.deadline]);
 
   if (!run) return null;
   if (deal) {
@@ -47,8 +48,8 @@ export function SoloGame({ mode, onHome, onMenu }: SoloProps) {
           bestOne: mode === 'one' ? records.one.bestHand : records.two.bestRound,
           bestRun: mode === 'one' ? records.one.bestRun : null, // not kept for rounds of two
         }}
-        onArrange={(boards) => moveCards(mode, deal.id, boards)}
-        onSet={(boards) => setHand(mode, deal.id, boards)}
+        onArrange={(boards) => moveCards(game, deal.id, boards)}
+        onSet={(boards) => setHand(game, deal.id, boards)}
         onMenu={onMenu}
       />
     );
@@ -58,10 +59,10 @@ export function SoloGame({ mode, onHome, onMenu }: SoloProps) {
       <RunEndScreen
         run={run}
         records={records}
-        onAgain={() => { clearRun(mode); openRun(mode); }}
-        onHome={() => { onHome(); clearRun(mode); }}
+        onAgain={() => { clearRun(game); openRun(game); }}
+        onHome={() => { onHome(); clearRun(game); }}
       />
     );
   }
-  return <ResultScreen key={run.done.length} run={run} records={records} onHome={onHome} onNext={() => (run.done.length >= lengthOf(mode) ? endRun(mode) : nextHand(mode))} />;
+  return <ResultScreen key={run.done.length} run={run} records={records} onHome={onHome} onNext={() => (run.done.length >= lengthOf(mode) ? endRun(game) : nextHand(game))} />;
 }

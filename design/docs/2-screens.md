@@ -46,8 +46,10 @@ Where a still picture and the feel test disagree, the feel test wins: it is newe
 
 ## Behaviour worth knowing
 - **Moving cards:** drag to a spot, or tap to send it to the next free one. Dropping on a taken spot swaps the two. Dropping anywhere off the rows returns the card to the hand. The hand opens a gap where the card would land, so it can be reordered.
-- **Set hand** works only when all 13 spots hold a card. Check the 13 distinct spots, not whether the hand looks empty. That was a real bug.
-- **Double tap the hand** to fill the rest: every card left goes to the free spots, left to right, bottom row first. It moves nothing already placed, never looks at the cards and does not set the hand, so it is not help. No question asked. With two hands it fills both, the one in use first.
+- **Set hand** works only when all 13 spots hold a card. Check the 13 distinct spots, not whether the hand looks empty. That was a real bug, and with 15 cards the hand is not empty at all.
+- **Cards left over** stay in the hand. The line by the buttons counts spots, not cards: "5 cards to place", then "All placed, 2 left out". To swap one in: drag it onto a card, or tap it (it lifts) and then tap the card. Or tap the card back to the hand first, then the leftover. No hint about which to leave out. Once the hand is set they go off the table.
+- **How many cards:** "Cards each" sits next to "Seats" in the table settings, and above the two modes in Play alone. The settings and the waiting room say what four players really get.
+- **Double tap the hand** to fill the rest: the free spots get cards from the hand, left to right, bottom row first, until every spot is full. It moves nothing already placed, never looks at the cards and does not set the hand, so it is not help. No question asked. With two hands it fills both, the one in use first.
 - **Double tap the table** to reset: all cards go back to the hand, after a yes. With two hands, both. Neither has a button on screen; a short hint says how when the table or the hand is empty. The pictures still show the older row of buttons.
 - **Sort by rank / Sort by suit** is one button that switches. It only reorders the hand. It is not help.
 - **Other players while arranging:** show how many cards they have placed, never which.

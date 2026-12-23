@@ -72,7 +72,7 @@ test('four players finish a match, through lost signal, a missed clock and a rel
       await igor.page.getByRole('group', { name: group }).getByRole('radio', { name: option, exact: true }).check();
     await igor.button(menus.table.create).click();
     const code = await igor.page.locator('.code-big').innerText();
-    expect(igor.view.settings).toEqual({ rounds: 5, clock: 60, seats: 4, bonuses: true });
+    expect(igor.view.settings).toEqual({ rounds: 5, clock: 60, seats: 4, bonuses: true, cards: 15 });
 
     await marina.page.goto(`${marina.wire.url}#/t/${code}`);
     await expect(marina.page.getByRole('heading', { name: menus.join.invited('Igor') })).toBeVisible();
@@ -91,12 +91,13 @@ test('four players finish a match, through lost signal, a missed clock and a rel
     await teo.button(menus.join.sit).click();
     await everyone((p) => p.sees('four seats', (v) => v.seats.length === 4));
 
+    for (const p of players) await expect(p.page.getByText(menus.lobby.cardsNow(13, 4))).toBeVisible(); // set to 15, which four can not have
     await everyone((p) => p.button(menus.lobby.imReady).click(), [marina, bia, teo]);
     await igor.button(menus.lobby.start).click();
   });
 
   await test.step('round 1: Marina is cut off for a few seconds and finds her cards as they were', async () => {
-    await marina.canArrange(1);
+    await everyone(async (p) => { await p.canArrange(1); await p.wasDealt(13); });
     await marina.place(5);
     await igor.sees('five cards placed', () => igor.seat('Marina').placed === 5);
     const { dealt } = marina.view.hand!, before = await marina.onBoard();
@@ -136,7 +137,11 @@ test('four players finish a match, through lost signal, a missed clock and a rel
   });
 
   await test.step('round 3: dealt without Teo, who comes back; Marina runs out of time', async () => {
-    await everyone((p) => p.canArrange(3), [igor, marina, bia]);
+    await everyone(async (p) => {
+      await p.canArrange(3);
+      await expect(p.page.getByText(menus.game.cardsNow(15, 3))).toBeVisible();
+      await p.wasDealt(15);
+    }, [igor, marina, bia]);
     const { total } = igor.seat('Teo');
     teo.wire.mend();
     await teo.button(signal.imBack).click();
@@ -160,7 +165,7 @@ test('four players finish a match, through lost signal, a missed clock and a rel
   });
 
   await test.step('round 4: Teo is dealt in again, and the host reloads the page', async () => {
-    await everyone((p) => p.canArrange(4));
+    await everyone(async (p) => { await p.canArrange(4); await p.wasDealt(13); });
     expect(igor.seat('Teo')).toMatchObject({ away: false, returning: false });
     await igor.place(4);
     await marina.sees('four cards placed', () => marina.seat('Igor').placed === 4);
@@ -259,7 +264,10 @@ test('two players: when one leaves, the other is asked, and it goes on when they
     await marina.page.goto(`${marina.wire.url}#/t/${code}`);
     await marina.button(signal.imBack).click();
     await both((p) => p.canArrange(1));
-    await both(async (p) => { await p.placeWell(); await p.setHand(); });
+    await both(async (p) => { await p.wasDealt(15); await p.placeWell(); });
+    // Nobody has set yet, so the line by the buttons is about the cards.
+    await both((p) => expect(p.page.locator('.tb-status')).toHaveText(en.arrange.allPlaced(2)));
+    await both((p) => p.setHand());
     await igor.sees('the showdown', (v) => v.phase === 'showdown');
   });
 

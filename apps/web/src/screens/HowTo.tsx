@@ -4,7 +4,7 @@ import { POINTS } from '@scoop/rules';
 import { signed, text } from '../text/index.ts';
 import { BackLink, Button, ButtonLink, CardRow, Page, usePhone } from '../ui/index.ts';
 
-const dealt = [parseCards('Qd 8h 3h 7s Ah'), parseCards('4c 9d Jh 5c Qs'), parseCards('6d 8c 6h')];
+const dealt = [parseCards('Qd 8h 3h 7s Ah'), parseCards('4c 9d Jh 5c Qs'), parseCards('6d 2s 8c Kc 6h')];
 const top = parseCards('Qs Qd 4c'), straight = parseCards('9d 8c 7s 6d 5c'), flush = parseCards('Ah Jh 8h 6h 3h');
 
 export function HowTo() {

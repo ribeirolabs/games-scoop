@@ -5,10 +5,11 @@ What the design needs. The technology is a suggestion, so check current docs and
 ## The server owns
 - The shuffle (use a cryptographic random source), the deal, and who is in which seat
 - The clock: send a deadline, not ticks. Clients draw the countdown
-- Checking hands: the 13 cards must be exactly the ones dealt, in rows of 3, 5 and 5
+- How many cards a round deals: the table's setting, or fewer when the deck is short (`1-rules.md`)
+- Checking hands: 13 different cards out of the ones dealt, in rows of 3, 5 and 5
 - Scoring, with the shared rules code
 
-Before the showdown a client receives its own 13 cards and, for the others, only a count of placed cards, whether they are set, and whether they are connected. Never send other cards "hidden": anyone can read them.
+Before the showdown a client receives its own cards and, for the others, only a count of placed cards, whether they are set, and whether they are connected. Never send other cards "hidden": anyone can read them. The cards a player leaves out are never sent to anyone else, not at the showdown either.
 
 ## A table's life
 ```

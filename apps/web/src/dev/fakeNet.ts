@@ -1,6 +1,6 @@
 /** A pretend server with scripted friends, for trying the menus alone. Scoring is real, manners are not. */
 import type { ClientMessage, ErrorCode, Face, SeatView, Showdown, TablePeek, TableView } from '@scoop/protocol';
-import { DEFAULT_SETTINGS, emptySpots, isLegalPlacement, placedCount, rowsFromSpots, settle, type Entry, type Spots, type TableSettings } from '@scoop/rules';
+import { cardsEach, DEFAULT_SETTINGS, emptySpots, isLegalPlacement, placedCount, rowsFromSpots, settle, SPOT_COUNT, type Entry, type Spots, type TableSettings } from '@scoop/rules';
 import { DECK, shuffle, type Card } from 'poker-hands';
 import type { Net, TableClient, TableState } from '../contracts.ts';
 
@@ -79,7 +79,8 @@ function sit(from: TableView, me: { name: string; face: Face }, keep: (view: Tab
     if (view.seats.filter((s) => !s.away).length < 2) return show({ phase: 'standings', deadline: null });
     const dealtIn = !view.seats.find((s) => s.seat === view.you)!.away;
     const deck = shuffle(DECK);
-    deals = Array.from({ length: 4 }, (_, i) => deck.slice(i * 13, i * 13 + 13));
+    const each = cardsEach(view.settings, view.seats.filter((s) => !s.away).length);
+    deals = Array.from({ length: 4 }, (_, i) => deck.slice(i * each, i * each + each));
     show({ phase: 'arranging', round: view.round + 1, showdown: null, hand: dealtIn ? { dealt: deals[view.you]!, spots: emptySpots() } : null, deadline: Date.now() + view.settings.clock * 1000, seats: view.seats.map((s) => ({ ...s, set: false, placed: 0, ready: false })) });
     friendsPlay();
   };
@@ -99,7 +100,7 @@ function sit(from: TableView, me: { name: string; face: Face }, keep: (view: Tab
   const reveal = () => {
     const playing = view.seats.filter((s) => !s.away);
     // Friends play their cards as dealt, sorted into rows by nobody in particular.
-    const rows = playing.map((s) => rowsFromSpots(s.seat === view.you && view.hand ? view.hand.spots : [...deals[s.seat]!].sort((a, b) => DECK.indexOf(a) % 13 - DECK.indexOf(b) % 13)));
+    const rows = playing.map((s) => rowsFromSpots(s.seat === view.you && view.hand ? view.hand.spots : deals[s.seat]!.slice(0, SPOT_COUNT).sort((a, b) => DECK.indexOf(a) % 13 - DECK.indexOf(b) % 13)));
     const result = settle(rows.map((r): Entry => (r ? { status: 'played', rows: r } : { status: 'out-of-time' })), { bonuses: view.settings.bonuses });
     const showdown: Showdown = { seats: playing.map((s) => s.seat), rows, result, before: playing.map((s) => s.total) };
     show({ phase: 'showdown', showdown, hand: null, deadline: Date.now() + 30_000, seats: view.seats.map((s) => ({ ...s, ready: false, total: s.total + (result.players[playing.indexOf(s)]?.points ?? 0) })) });

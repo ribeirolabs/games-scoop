@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { TableView } from '@scoop/protocol';
 import { DEFAULT_SETTINGS } from '@scoop/rules';
 import { seat } from '../src/dev/fakeNet.ts';
+import { cardsLine } from '../src/screens/Lobby.tsx';
 import { isStopped, othersAfter, screenFor } from '../src/screens/flow.ts';
 import { cleanCode, isCode, parseRoute } from '../src/screens/router.ts';
 
@@ -17,8 +18,10 @@ describe('routes', () => {
     expect(parseRoute('#/new')).toEqual({ name: 'new' });
     expect(parseRoute('#/t/k7q2')).toEqual({ name: 'table', code: 'K7Q2' });
     expect(parseRoute('#/t/K7Q2?x=1')).toEqual({ name: 'table', code: 'K7Q2' });
-    expect(parseRoute('#/alone')).toEqual({ name: 'alone', mode: null });
-    expect(parseRoute('#/alone/two')).toEqual({ name: 'alone', mode: 'two' });
+    expect(parseRoute('#/alone')).toEqual({ name: 'alone', mode: null, cards: null });
+    expect(parseRoute('#/alone/two')).toEqual({ name: 'alone', mode: 'two', cards: null });
+    expect(parseRoute('#/alone/two/17')).toEqual({ name: 'alone', mode: 'two', cards: 17 });
+    expect(parseRoute('#/alone/one/52')).toEqual({ name: 'alone', mode: 'one', cards: null });
     expect(parseRoute('#/what')).toEqual({ name: 'home' });
   });
 });
@@ -50,4 +53,14 @@ describe('which screen a table shows', () => {
   });
   it('has a place for someone who was not dealt in', () => expect(screenFor(view({ phase: 'arranging' }), false)).toBe('watching'));
   it('lists the others in turn order after you', () => expect(othersAfter(view({ you: 1 })).map((s) => s.name)).toEqual(['D', 'A']));
+});
+
+describe('how many cards the waiting room says', () => {
+  const says = (cards: 13 | 15 | 17, seats: 2 | 3 | 4, players: number) => cardsLine({ ...DEFAULT_SETTINGS, cards, seats }, players);
+  it('never promises more than the deck has', () => {
+    expect([1, 2, 3, 4].map((players) => says(15, 4, players))).toEqual([
+      '15 cards, 13 with 4 players', '15 cards, 13 with 4 players', '15 cards, 13 with 4 players', '13 cards with 4 players']);
+    expect([1, 2, 3].map((players) => says(17, 3, players))).toEqual(Array(3).fill('17 cards each'));
+    expect(says(13, 4, 4)).toBe('13 cards each');
+  });
 });

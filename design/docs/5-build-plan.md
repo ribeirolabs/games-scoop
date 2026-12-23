@@ -16,7 +16,7 @@ Each step ends with something to try. The riskiest part, four phones at one tabl
 
 ## Tests worth having
 - `rules/vectors.json`
-- Random drags, taps and swaps, checking after each that all 13 cards exist exactly once. This found and proved the fix for a lost-card bug in the feel test
+- Random drags, taps and swaps, checking after each that all the cards dealt exist exactly once. This found and proved the fix for a lost-card bug in the feel test
 - The numbers counted out in the animation end at the server's total
 - A client is never sent another player's cards early
 - Dropping at every stage of a round, and coming back

@@ -34,7 +34,7 @@ export interface TableView {
   /** The last thing to read aloud. `n` tells two equal ones apart. */
   said: { text: string; n: number };
 }
-interface Drag { body: CardBody; card: Card; pointer: number; gx: number; gy: number; sx: number; sy: number; moved: boolean; home: number }
+interface Drag { body: CardBody; card: Card; pointer: number; gx: number; gy: number; sx: number; sy: number; moved: boolean; home: number; /** The leftover card that was picked up before this one was touched. */ swap: Card | null }
 
 /** How long to trust a press before the server agrees, ms. */
 const DOUBT = 4000;
@@ -192,7 +192,7 @@ export class TableScene implements Scene {
     if (!stage) return;
     const { props } = this, boards = props.boards.length === 2 ? 2 : 1, first = !this.at || !this.seats.length;
     const was = this.at, scale = this.pixels();
-    const at = (this.at = layoutTable({ W: stage.W, H: stage.H, scale, boards, others: props.others.length, waiting: this.isSet }));
+    const at = (this.at = layoutTable({ W: stage.W, H: stage.H, scale, boards, cards: props.dealt.length, others: props.others.length, waiting: this.isSet }));
     const target = at.tables[0]!, resized = first || !was || was.kind !== at.kind || was.bar.y !== at.bar.y || was.tables[0]!.w !== target.w;
     if (this.seats.length !== props.others.length) this.seats = props.others.map((view, i) => ({ view, shape: panelShape(at.panels[i]!), hop: 0, v: 0, setAt: -9 }));
     if (resized || still) {
@@ -216,6 +216,8 @@ export class TableScene implements Scene {
     if (!this.dealing) rest.forEach((card, i) => {
       const j = this.gap >= 0 && i >= this.gap ? i + 1 : i, [x, y, r] = handXY(at, j, count);
       Object.assign(this.bodies.get(card)!, { tx: x, ty: y, tr: r, ts: at.handScale, z: 10 + j });
+      // A set hand is 13 cards. The others wait below the edge, for when it is taken back.
+      if (this.isSet) Object.assign(this.bodies.get(card)!, { ty: stage.H + CH, tr: 0 });
     });
     cards.boards.forEach((spots, board) => spots.forEach((card, spot) => {
       if (!card || card === drag?.card || this.late?.has(card)) return;
@@ -241,7 +243,7 @@ export class TableScene implements Scene {
   }
 
   private async deal(): Promise<void> {
-    const stage = this.stage!, hand = this.cards.hand.map((c) => this.bodies.get(c)!), n = hand.length, quick = n > 13 ? 0.6 : 1, turn = feel().tilt;
+    const stage = this.stage!, hand = this.cards.hand.map((c) => this.bodies.get(c)!), n = hand.length, quick = n > 17 ? 0.6 : 1, turn = feel().tilt;
     this.begun = true;
     latest = { dealId: this.dealId, cards: this.cards, sort: null };
     for (const c of hand) { c.ts = this.at!.handScale; c.s = c.ts * 0.9; }
@@ -333,6 +335,12 @@ export class TableScene implements Scene {
       this.speak(say.noRoom);
     }
   }
+  /** With every spot filled there is nowhere to send a card. A tap picks it up, and a tap on the table says what it swaps with. */
+  private offer(card: Card, was: Card | null): void {
+    if (card === was) return this.speak(say.putDown(cardName(card)));
+    this.picked = card;
+    this.speak(say.picked(cardName(card)));
+  }
 
   // ---------- buttons and keys
   private get free(): boolean {
@@ -372,21 +380,22 @@ export class TableScene implements Scene {
     this.speak(say.sorted[by]);
     this.done();
   };
-  /** Everything left in the hand goes down, like quick taps in a row. The cards are placed at once; only the flight takes time. */
+  /** Every empty spot gets a card from the hand, like quick taps in a row. The cards are placed at once; only the flight takes time. */
   fill = (): void => {
     wake();
-    const cards = this.cards.hand, stage = this.stage;
-    if (!this.free || this.late || !cards.length || !stage) return;
+    const hand = this.cards.hand, stage = this.stage;
+    if (!this.free || this.late || !this.canFill() || !stage) return;
     this.picked = null;
     this.settle();
     this.change(fillRest(this.cards, this.board));
-    this.speak(say.filled(cards.length));
+    const cards = hand.filter((c) => spotOf(this.cards, c));
+    this.speak(say.filled(cards.length, hand.length - cards.length));
     const late = (this.late = new Set(cards));
     this.tell();
     void this.layDown(stage, cards, late);
   };
   private async layDown(stage: Stage, cards: readonly Card[], late: Set<Card>): Promise<void> {
-    const together = !feel().shake, gap = cards.length > 13 ? 32 : 52; // less motion: one move, one sound
+    const together = !feel().shake, gap = cards.length > SPOT_COUNT ? 32 : 52; // less motion: one move, one sound
     for (let i = 0; i < cards.length; i++) {
       const card = cards[i]!, c = this.bodies.get(card)!, to = spotOf(this.cards, card);
       if (this.late !== late) return;
@@ -475,7 +484,7 @@ export class TableScene implements Scene {
     else this.done();
   };
   canReset = (): boolean => this.phase === 'play' && this.cards.boards.flat().some(Boolean);
-  canFill = (): boolean => this.phase === 'play' && this.cards.hand.length > 0;
+  canFill = (): boolean => this.phase === 'play' && this.cards.hand.length > 0 && !isComplete(this.cards);
   putDown = (): void => {
     if (!this.picked) return;
     this.speak(say.putDown(cardName(this.picked)));
@@ -496,6 +505,7 @@ export class TableScene implements Scene {
     for (const [card, c] of this.bodies) {
       if (Math.abs(c.x - x) < (CW / 2) * c.ts + 3 && Math.abs(c.y - y) < (CH / 2) * c.ts + 3 && (!hit || c.z > hit[1].z)) hit = [card, c];
     }
+    const swap = this.picked && this.cards.hand.includes(this.picked) && isComplete(this.cards) ? this.picked : null;
     this.picked = null;
     if (!hit) {
       this.start = { pointer: e.pointerId, x, y };
@@ -503,7 +513,7 @@ export class TableScene implements Scene {
       return false;
     }
     const [card, c] = hit;
-    this.drag = { card, body: c, pointer: e.pointerId, gx: c.x - x, gy: c.y - y, sx: x, sy: y, moved: false, home: this.cards.hand.indexOf(card) };
+    this.drag = { card, body: c, pointer: e.pointerId, gx: c.x - x, gy: c.y - y, sx: x, sy: y, moved: false, home: this.cards.hand.indexOf(card), swap };
     this.settle();
     c.z = 99;
     c.ts = this.at!.boardScale * 1.16;
@@ -544,7 +554,10 @@ export class TableScene implements Scene {
     const index = d.moved && !hover ? this.handAt(d.body, this.cards.hand.filter((c) => c !== card).length + 1) : -1;
     this.drag = this.hover = null;
     if (!d.moved) {
-      this.send(card);
+      const at = spotOf(this.cards, card);
+      if (at && d.swap) this.put(d.swap, at);
+      else if (!at && isComplete(this.cards)) this.offer(card, d.swap);
+      else this.send(card);
       this.tapped = tapped; // sending a card does not end the wait for a second tap
     }
     else if (hover) this.put(card, hover);
@@ -552,7 +565,7 @@ export class TableScene implements Scene {
       this.change(toHand(this.cards, card, index), this.cards.hand[index] === card);
       this.speak(say.toHand(cardName(card)));
     }
-    this.land(card);
+    this.land(!d.moved && d.swap ? d.swap : card);
     this.done();
   }
   /**
@@ -624,7 +637,7 @@ export class TableScene implements Scene {
       if (k <= 5) {
         buzz(k <= 3 ? 30 : 14);
         this.stage!.jolt(5 - k + 1.5);
-        for (const card of this.cards.hand) this.bodies.get(card)!.vr += (Math.random() - 0.5) * 5 * feel().tilt;
+        if (!isComplete(this.cards)) for (const card of this.cards.hand) this.bodies.get(card)!.vr += (Math.random() - 0.5) * 5 * feel().tilt;
       } else buzz(6);
       if (k === 10 || k === 5) { this.speak(say.seconds(k)); this.tell(); }
     }
@@ -734,8 +747,13 @@ export class TableScene implements Scene {
   private drawHints(): void {
     if (this.phase !== 'play' || this.drag || this.asking) return;
     const stage = this.stage!, at = this.at!, how = mouse ? 'click' : 'tap', { length } = this.cards.hand;
+    if (isComplete(this.cards) && !this.late) {
+      // Under the cards left over, or beside them in the tray.
+      const say = this.picked ? text.arrange.hintSwap[how] : text.arrange.hintReset[how], [x, y] = length ? handXY(at, 0, length) : [at.hand.x, at.tray ? at.tray.y + at.tray.h / 2 : at.hand.y];
+      if (length && at.tray) return stage.text(say, x - (CW / 2) * at.handScale - 24, y, 20, COL.lilac, { align: 'right' });
+      return stage.text(say, at.hand.x, length ? y + (CH / 2) * at.handScale + 26 : y, 20, COL.lilac);
+    }
     if (length === this.props.dealt.length) stage.text(text.arrange.hintFill[how], at.boardX[at.tabs ? this.board : 0]!, spotXY(at, 0, 10)[1], 20 * Math.min(1, at.boardScale), '#f0d3d8');
-    else if (!length && !this.late) stage.text(text.arrange.hintReset[how], at.hand.x, at.tray ? at.tray.y + at.tray.h / 2 : at.hand.y, 20, COL.lilac);
   }
   private drawClock(hot: boolean): void {
     const stage = this.stage!, { x, y, box } = this.at!.clock, g = stage.g, k = Math.ceil(this.left), hop = this.clockHop;

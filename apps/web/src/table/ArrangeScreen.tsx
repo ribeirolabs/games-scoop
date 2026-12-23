@@ -4,7 +4,7 @@ import { StageView, wake } from '../kit/index.ts';
 import { signed, text } from '../text/index.ts';
 import { Reset } from '../art/icons.tsx';
 import './arrange.css';
-import { placed } from './arrangement.ts';
+import { emptyCount, placed } from './arrangement.ts';
 import type { Rect } from './layout.ts';
 import { RunBoard } from './RunBoard.tsx';
 import { clockText } from './panel.ts';
@@ -128,7 +128,8 @@ function Status({ view, others }: { view: TableView; others: ArrangeProps['other
   }
   if (view.phase === 'wait') return others.length ? <span>{slow.length ? t.waitingFor(t.and(slow.map((o) => o.name))) : t.everyoneSet}</span> : null;
   if (here.length && !slow.length) return <span data-warn>{t.waitingForYou(here.length === 1 ? here[0]!.name : null)}</span>;
-  return <span>{t.left(view.cards.hand.length)}</span>;
+  const empty = emptyCount(view.cards);
+  return <span>{empty ? t.toPlace(empty) : t.allPlaced(view.cards.hand.length)}</span>;
 }
 
 export function useNow(every = 250): number {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ClientMessage, SeatView, TableView } from '@scoop/protocol';
+import { cardsEach, MIN_PLAYERS, type TableSettings } from '@scoop/rules';
 import { text } from '../text/index.ts';
 import { Back, Plus } from '../art/icons.tsx';
 import { Button, clockText, FaceImg, Sheet, TableShape, useWide } from '../ui/index.ts';
@@ -10,6 +11,11 @@ import { TableSettingsDialog } from './TableForm.tsx';
 export function seatsAround(view: TableView): (SeatView | null)[] {
   return Array.from({ length: view.settings.seats }, (_, i) => view.seats.find((s) => s.seat === (view.you + i) % view.settings.seats) ?? null);
 }
+/** What a round would deal with the people here, and what it comes to if the other seats fill. Never more than anyone will get. */
+export function cardsLine(settings: TableSettings, players: number): string {
+  const t = text.menus.lobby, now = cardsEach(settings, Math.max(MIN_PLAYERS, players)), full = cardsEach(settings, settings.seats);
+  return now < settings.cards ? t.cardsNow(now, players) : full < now ? t.cardsLater(now, full, settings.seats) : t.cards(now);
+}
 const PLACES = [['you'], ['you'], ['you', 'top'], ['you', 'left', 'right'], ['you', 'left', 'top', 'right']];
 
 export function Lobby({ view, onSend, onLeave }: { view: TableView; onSend(message: ClientMessage): void; onLeave(): void }) {
@@ -17,7 +23,7 @@ export function Lobby({ view, onSend, onLeave }: { view: TableView; onSend(messa
   const [changing, setChanging] = useState(false);
   const me = view.seats.find((s) => s.seat === view.you)!, host = view.seats.find((s) => s.seat === view.host);
   const hosting = view.you === view.host;
-  const others = view.seats.filter((s) => s !== me && !s.away);
+  const others = view.seats.filter((s) => s !== me && !s.away), cards = cardsLine(settings, view.seats.filter((s) => !s.away).length);
   const waitingFor = others.filter((s) => !s.connected || (!s.ready && s !== host));
   const canStart = others.length > 0 && waitingFor.length === 0;
 
@@ -40,8 +46,8 @@ export function Lobby({ view, onSend, onLeave }: { view: TableView; onSend(messa
       <header className="sheet-head lobby-head">
         <button type="button" className="back" onClick={onLeave}><Back />{t.leave}</button>
         <div className="side quiet">
-          {wide ? <>{t.rounds(settings.rounds, clockText(settings.clock))}<br />{t.bonuses(settings.bonuses)}</>
-            : <span>{t.roundsShort(settings.rounds, clockText(settings.clock))}</span>}
+          {wide ? <>{t.rounds(settings.rounds, clockText(settings.clock))}<br />{cards}<br />{t.bonuses(settings.bonuses)}</>
+            : <>{t.roundsShort(settings.rounds, clockText(settings.clock))}<br />{cards}</>}
         </div>
       </header>
       <div className="lobby-table">

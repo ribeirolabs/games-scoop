@@ -2,7 +2,8 @@ import type { CSSProperties } from 'react';
 import { homeSpace } from '../art/homeLayout.ts';
 import { HomeScene } from '../art/HomeScene.tsx';
 import { Stamp } from '../art/icons.tsx';
-import { useRecords } from '../solo/records.ts';
+import { CARDS_OPTIONS } from '@scoop/rules';
+import { readRecords, useCards, useRecords } from '../solo/records.ts';
 import { text } from '../text/index.ts';
 import { ButtonLink, FaceImg, useSize } from '../ui/index.ts';
 import { usePlayer } from './player.ts';
@@ -20,7 +21,10 @@ function layout(w: number, h: number) {
 }
 
 export function Home() {
-  const t = text.menus.home, { online } = useNet(), me = usePlayer(), { bestHand } = useRecords().one;
+  const t = text.menus.home, { online } = useNet(), me = usePlayer(), cards = useCards();
+  useRecords(cards);
+  // An older record still shows when there is none yet with the number of cards you play now. It says which it is.
+  const kept = [cards, ...CARDS_OPTIONS].find((n) => readRecords(n).one.bestHand !== null), bestHand = kept ? readRecords(kept).one.bestHand : null;
   const [box, size] = useSize<HTMLElement>();
   const at = size && layout(size.w, size.h), first = at?.small || !(at?.wide || at?.tablet) ? 56 : 64, second = first === 64 ? 56 : 48;
   return (
@@ -46,7 +50,7 @@ export function Home() {
         </nav>
         <a className="home-me" href="#/settings" aria-label={t.profile}>
           <span className="rim gold"><FaceImg face={me.face} size={2} /></span>
-          <span><span>{me.name || text.common.you}</span>{bestHand !== null && <span className="quiet">{t.best(bestHand)}</span>}</span>
+          <span><span>{me.name || text.common.you}</span>{bestHand !== null && <span className="quiet">{kept === cards ? t.best(bestHand) : t.bestWith(bestHand, kept!)}</span>}</span>
         </a>
       </>}
     </main>

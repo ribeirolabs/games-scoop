@@ -1,5 +1,5 @@
 import { FACES, NAME_MAX, type ClientMessage, type Face } from '@scoop/protocol';
-import { CLOCK_OPTIONS, ROUNDS_OPTIONS, SEATS_OPTIONS, SPOT_COUNT, type Spots, type TableSettings } from '@scoop/rules';
+import { CARDS_BEFORE, CARDS_OPTIONS, CLOCK_OPTIONS, ROUNDS_OPTIONS, SEATS_OPTIONS, SPOT_COUNT, type Spots, type TableSettings } from '@scoop/rules';
 import { isCard } from 'poker-hands';
 
 /** Far more than any real message needs. */
@@ -48,11 +48,12 @@ export function readMessage(text: unknown): ClientMessage | null {
   }
 }
 
+/** A client from before the choice of cards does not mention them, and means 13. */
 export function readSettings(value: unknown): TableSettings | null {
   if (!isRecord(value)) return null;
-  const { rounds, clock, seats, bonuses } = value as unknown as TableSettings;
-  const ok = ROUNDS_OPTIONS.includes(rounds) && CLOCK_OPTIONS.includes(clock) && SEATS_OPTIONS.includes(seats) && typeof bonuses === 'boolean';
-  return ok ? { rounds, clock, seats, bonuses } : null;
+  const { rounds, clock, seats, bonuses, cards = CARDS_BEFORE } = value as unknown as TableSettings;
+  const ok = ROUNDS_OPTIONS.includes(rounds) && CLOCK_OPTIONS.includes(clock) && SEATS_OPTIONS.includes(seats) && typeof bonuses === 'boolean' && CARDS_OPTIONS.includes(cards);
+  return ok ? { rounds, clock, seats, bonuses, cards } : null;
 }
 
 export const isFace = (value: unknown): value is Face => (FACES as readonly unknown[]).includes(value);
