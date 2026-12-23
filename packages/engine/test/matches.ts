@@ -17,9 +17,11 @@ export const randomMatches = (from: number, to: number) => describe('full random
     for (let turn = 0; h.table.phase !== 'finished' && !h.over; turn++) {
       expect(turn).toBeLessThan(5000);
       const t = h.table, seat = pick(t.seats), i = seat.seat, wasRound = settled;
+      const stopped = t.phase === 'standings' && t.deadline === null;
       if (!h.online.has(i)) {
         if (chance(15)) h.back(i);
       } else if (seat.away && !seat.returning && chance(50)) h.say(i, { type: 'back' });
+      else if (stopped && chance(2)) h.say(i, { type: 'end' });
       else if (chance(3)) h.drop(i);
       else if (chance(1) && chance(40)) h.say(i, { type: 'leave' });
       else if (t.phase === 'arranging' && !seat.hand) continue;
@@ -43,6 +45,10 @@ export const randomMatches = (from: number, to: number) => describe('full random
         s.seats.forEach((n, k) => expect(h.seat(n).total).toBe(s.before[k]! + again.players[k]!.points));
       }
       if (now.phase === 'arranging') for (const p of now.seats) if (p.away && !p.hand) expect(p.total).toBe(t.seats.find((x) => x.seat === p.seat)!.total);
+      // Nobody plays on alone, and no clock runs for them.
+      const able = now.seats.filter((p) => !p.away || p.returning).length, playing = now.seats.filter((p) => p.hand && !p.away).length;
+      if (now.phase === 'arranging') expect(playing).toBeGreaterThan(1);
+      if ((now.phase === 'showdown' || now.phase === 'standings') && now.round < now.settings.rounds && able < 2) expect(now).toMatchObject({ phase: 'standings', deadline: null });
       const host = now.seats.find((p) => p.seat === now.owner)!;
       expect(host.away && now.seats.some((p) => !p.away)).toBe(false);
       expect(now.seats).toHaveLength(players);

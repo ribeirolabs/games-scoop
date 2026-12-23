@@ -95,6 +95,13 @@ export class Player {
     await expect(this.page.locator('.tb-key[data-id^="h"]')).toHaveCount(0);
     return goal;
   }
+  /** Through the menu, which asks. */
+  async leave(): Promise<void> {
+    await this.button(en.menus.game.menu).click();
+    await this.button(en.menus.game.leave).click();
+    await this.button(en.menus.leave.go).click();
+    await expect(this.page.getByRole('navigation', { name: en.menus.home.menu })).toBeVisible();
+  }
   async setHand(): Promise<void> {
     await this.button(en.arrange.set).click();
   }

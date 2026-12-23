@@ -42,6 +42,8 @@ The feel test is a prototype of motion, so it cuts corners. The real game must n
 | How long is a lost player's seat held? | 1 minute. Confirmed |
 | Not back when the clock ends? | They sit that round out, no points either way |
 | When are they gone for good? | Never. After the minute they are away, greyed out, and the game goes on. "I'm back" deals them in next round. Confirmed |
+| One player left at the table? | The match stops and asks them: wait, end it or leave. Asked for by Igor |
+| A round cut short by that? | It counts with two finished hands, otherwise it is called off |
 | Is A-2-3-4-5 the lowest straight? | Yes. Some tables rank it second highest |
 | Two pairs in the middle or bottom, any bonus? | No |
 | Clock for two hands at once (solo) | 2:30. The picture shows 2:14 left, but no limit was ever chosen |
