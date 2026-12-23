@@ -25,7 +25,7 @@
 .solo .btn.gold { background: var(--gold); color: var(--ink); box-shadow: 4px 0 0 var(--gold), -4px 0 0 var(--gold), 0 -4px 0 var(--gold), 0 4px 0 var(--gold-shade); }
 .solo .btn.quiet { background: none; box-shadow: 0 4px 0 -1px var(--panel-edge); padding: 0 8px; }
 .solo .best { grid-area: best; }
-.solo .next { grid-area: next; }
+.solo .next { grid-area: next; position: relative; z-index: 1; } /* Above the title, which can share its place. */
 
 /* While a record falls, the page steps back. */
 .solo .page > * { transition: opacity .12s steps(3); }
