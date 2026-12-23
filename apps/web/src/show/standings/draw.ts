@@ -14,6 +14,13 @@ export function fit(stage: Stage, t: string, max: number, size: number, big = fa
   const w = widthOf(stage, t, size, big);
   return w > max ? Math.max(10, Math.floor((size * max) / w)) : size;
 }
+/** `t`, cut short if it would have to be smaller than `least` to fit. */
+export function clip(stage: Stage, t: string, max: number, least: number): string {
+  if (widthOf(stage, t, least) <= max) return t;
+  let cut = t;
+  while (cut.length > 1 && widthOf(stage, `${cut}…`, least) > max) cut = cut.slice(0, -1);
+  return `${cut.trimEnd()}…`;
+}
 /** Draws around (x, y) as if it were the origin, scaled by `z`. */
 export function at(stage: Stage, x: number, y: number, z: number, draw: () => void): void {
   const g = stage.g;

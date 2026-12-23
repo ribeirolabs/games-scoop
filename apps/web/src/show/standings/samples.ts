@@ -1,6 +1,7 @@
 /** Made-up rounds for the tests and the demo page. Not in the game. */
-import type { Face, SeatIndex, SeatView, Showdown } from '@scoop/protocol';
-import { POINTS, type PairResult, type PlayerResult } from '@scoop/rules';
+import type { Face, MatchFacts, SeatIndex, SeatView, Showdown } from '@scoop/protocol';
+import { POINTS, settle, type Entry, type PairResult, type PlayerResult, type Rows } from '@scoop/rules';
+import { parseCards } from 'poker-hands';
 
 export const seat = (i: SeatIndex, name: string, face: Face, total: number, more: Partial<SeatView> = {}): SeatView => ({
   seat: i, name, face, total, connected: true, heldUntil: null, away: false, returning: false, ready: false, set: true, placed: 13, ...more,
@@ -40,9 +41,21 @@ const dropped = { connected: false, heldUntil: 0 }, away = { connected: false, a
 /** Someone who was away before the deal: not in the showdown at all. */
 const notDealt = (c: Case, ...extra: SeatView[]): Case => ({ ...c, seats: [...c.seats, ...extra].sort((a, b) => a.seat - b.seat) });
 
+/** A round with real cards, scored by the real rules. */
+function dealt(no: number, players: Player[], hands: string[]): Case {
+  const entries = hands.map((h): Entry => (h === 'late' ? { status: 'out-of-time' } : h === 'out' ? { status: 'sat-out' } : { status: 'played', rows: h.split('|').map(parseCards) as Rows }));
+  const c = round(no, players), result = settle(entries), before = c.showdown.before;
+  return {
+    ...c, seats: c.seats.map((s, i) => ({ ...s, total: before[i]! + result.players[i]!.points })),
+    showdown: { ...c.showdown, result, rows: entries.map((e) => (e.status === 'played' ? e.rows : null)) },
+  };
+}
+
 export const cases: Record<string, Case> = {
-  'The round in the rules': round(4, [you(14, { bonus: 15 }), marina(22, { bonus: 6 }), bia(-5, { bonus: 8 }), teo(-31, { status: 'foul' })],
-    { '0-1': [1, -1, 1], '0-2': [1, 0, 1], '2-1': [1, 1, -1] }),
+  'The round in the rules': dealt(4, [you(14), marina(22), bia(-5), teo(-31)], [
+    'Qs Qd 4c|5c 6d 7s 8c 9d|Ah Jh 9h 6h 3h', 'As 9c 4s|Js Jd 5s 5d Tc|Ks Kd Kc 2s 2d', '3d 3c Ad|5h 6s 7d 8s 9s|Qh Th 8h 7h 2h', 'Kh 8d 4d|Ac Qc Jc 7c 2c|Ts Td 4h 3s 6c']),
+  'Hands: two players, a scoop': dealt(2, [you(0), marina(0)], ['Th 9c 5h|Ah 5s 4d 3c 2c|Qh Qd Qc Ks Kd', '6s 3d 2d|4c 4h Qs Jc 9s|Ad 8d 7d 6d 5d']),
+  'Hands: time’s up and sat out': dealt(3, [you(5), { name: 'MWMWMWMWMWMW', face: 'kenji', before: 9 }, bia(-14, { more: dropped })], ['Qs Qd Qh|5c 6d 7s 8c 9d|Ah Kh Jh Th 9h', 'late', 'out']),
   'You lose the lead': round(5, [you(54), marina(21, { bonus: 12 }), bia(3), teo(-78, { bonus: 9 })],
     { '1-0': [1, 1, 1], '3-0': [1, 1, -1], '1-2': [1, 1, 1], '3-2': [1, 1, 1], '1-3': [1, -1, 1], '0-2': [1, 1, -1] }),
   'Last to first': round(7, [you(-12, { bonus: 25 }), marina(9), bia(4), teo(-1)],
@@ -72,21 +85,22 @@ export const cases: Record<string, Case> = {
   'Last round': round(10, [you(61, { bonus: 2 }), marina(58, { bonus: 8 }), bia(-20), teo(-99)], { '1-0': [1, 1, -1] }),
 };
 
-export interface End { seats: SeatView[]; you: SeatIndex; host: boolean }
+export interface End { seats: SeatView[]; you: SeatIndex; host: boolean; facts?: MatchFacts }
 const names: [string, Face][] = [['Igor', 'you'], ['Marina', 'marina'], ['Bia', 'bia'], ['Teo', 'teo']];
+const fact = (value: number, ...seats: SeatIndex[]) => ({ seats, value });
 const end = (totals: number[], host = true, more: Partial<SeatView>[] = []): End => ({ you: 0, host, seats: totals.map((t, i) => seat(i, ...names[i]!, t, more[i])) });
 export const ends: Record<string, End> = {
-  'You win': end([118, 36, -41, -113]),
+  'You win': { ...end([118, 36, -41, -113]), facts: { bestRound: fact(40, 0), mostBonus: fact(74, 1), mostFouls: fact(3, 3) } },
   'Marina wins, not host': end([52, 74, -97, -29], false),
   'Two players': end([-14, 14]),
   'Three players': end([30, -12, -18]),
-  'You share first': end([48, -30, 48, -66]),
+  'You share first': { ...end([48, -30, 48, -66]), facts: { bestRound: fact(21, 0, 2), mostBonus: fact(31, 0, 1, 2, 3), mostFouls: null } },
   'Others share first': end([-20, 35, 35, -50], false),
   'Two level at the end': end([0, 0]),
   'Everyone level': end([0, 0, 0, 0]),
   'Tie for last': end([60, 10, -35, -35]),
   'Tie for second': end([60, -10, -10, -40]),
-  'Long names, large totals, two away': { you: 0, host: false, seats: [
+  'Long names, large totals, two away': { you: 0, host: false, facts: { bestRound: fact(168, 1, 2), mostBonus: fact(412, 2), mostFouls: fact(2, 0, 1, 3) }, seats: [
     seat(0, 'Igor', 'you', -310), seat(1, 'Wilhelmina M', 'dona', 1254, away), seat(2, 'MWMWMWMWMWMW', 'kenji', 283), seat(3, 'Bartholomew1', 'rafa', -1227, away)] },
   'Long names share first': { you: 0, host: true, seats: [seat(0, 'Igor', 'you', -90), seat(1, 'Wilhelmina M', 'dona', 45), seat(2, 'MWMWMWMWMWMW', 'kenji', 45)] },
 };

@@ -160,7 +160,9 @@ export const en = {
     returningShort: 'Returning',
 
     next: (round: number) => `Ready for round ${round}`,
-    toPodium: 'See who takes the table',
+    toPodium: 'To the podium',
+    seeHands: 'See the hands',
+    closeHands: 'Close',
     youAreReady: 'You are ready',
     waitingFor: (name: string) => `Waiting for ${name}`,
     waitingForMany: (n: number) => `Waiting for ${n} players`,
@@ -182,6 +184,12 @@ export const en = {
     leave: 'Leave',
     waitingForHost: 'Waiting for the host to start another',
 
+    bestRound: 'Best round',
+    mostBonus: 'Most bonus points',
+    mostFouls: 'Most fouls',
+    /** When level players' names do not fit. */
+    several: (n: number) => `${n} players`,
+
     /** Read out by screen readers. */
     aloud: {
       place: 'Place',
@@ -190,6 +198,7 @@ export const en = {
       note: 'Note',
       final: 'Final standings',
       againstYou: 'You against each player',
+      hands: 'The hands',
       timeLeft: 'Time left',
       summary: (title: string, points: string, place: number, total: string) => `${title}, ${points}. You are in place ${place} with ${total}.`,
     },

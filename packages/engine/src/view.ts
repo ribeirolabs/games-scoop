@@ -1,5 +1,6 @@
 import type { SeatIndex, SeatView, TablePeek, TableView } from '@scoop/protocol';
 import { placedCount } from '@scoop/rules';
+import { factsOf } from './facts.ts';
 import { hostOf, seatAt, type Seat, type Table } from './table.ts';
 
 /** The table as one player may see it. Built field by field, so nothing gets out by accident. */
@@ -18,6 +19,7 @@ export function viewFor(t: Table, you: SeatIndex): TableView {
     deadline: t.deadline,
     hand: hand ? { dealt: hand.dealt, spots: hand.spots } : null,
     showdown: t.showdown,
+    facts: t.phase === 'finished' ? factsOf(t.seats) : null,
   };
 }
 
