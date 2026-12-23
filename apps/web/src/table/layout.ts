@@ -10,9 +10,12 @@ export interface Rect { x: number; y: number; w: number; h: number }
 /**
  * On trial, only in the table demo: where the buttons go once there is a "Fill the rest".
  * d: Reset and Fill the rest are on the felt, either side of the top row. e: the same, with Fill at the bottom.
+ * f: no buttons for them at all. Two quick taps on the table reset it, two on the hand fill the rest. g: the same, plus a small reset icon.
  * a: sorting moves next to the hand. b: one big button, fill and then set. c: one sort button that switches.
  */
-export type Bar = 'a' | 'b' | 'c' | 'd' | 'e';
+export type Bar = 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g';
+/** The two-tap trials. */
+export const byTaps = (trial?: Bar): boolean => trial === 'f' || trial === 'g';
 export interface LayoutInput { W: number; H: number; scale: number; boards: 1 | 2; others: number; waiting: boolean; trial?: Bar | undefined }
 export interface Layout {
   /** `wide` is the computer layout. `tall` is phones and tablets held upright. */
@@ -66,6 +69,10 @@ const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(h
 
 export function layoutTable(input: LayoutInput): Layout {
   const at = input.W >= WIDE_FROM ? wide(input) : tall(input), { trial } = input;
+  if (trial === 'g') {
+    const felt = onFelt(at, input), r = felt.reset, w = Math.max(44 / input.scale, 40);
+    return { ...at, labels: felt.labels, reset: r && { x: r.x + r.w - Math.min(w, r.w), y: r.y, w: Math.min(w, r.w), h: r.h } };
+  }
   return trial === 'd' || trial === 'e' ? { ...at, ...onFelt(at, input), ...(trial === 'e' && { fill: null }) } : at;
 }
 
@@ -191,3 +198,10 @@ export function handXY(l: Layout, i: number, count: number): [x: number, y: numb
   return [h.x + u * pitch, h.y + (row + Math.max(0, h.middle - rows) / 2) * h.rowPitch + u * u * h.arc, u * h.turn];
 }
 export const inside = (r: Rect, x: number, y: number): boolean => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+
+/** What two quick taps here are about. The hand has the tray, or on a phone everything under the bottom row. */
+export function zoneAt(l: Layout, x: number, y: number): 'hand' | 'table' | null {
+  if (l.tray) { if (inside(l.tray, x, y)) return 'hand'; }
+  else if (inside(l.tables[0]!, x, y) && y > l.boardY + (PITCH_Y * 2 + CH / 2) * l.boardScale + 6) return 'hand';
+  return l.tables.some((t) => inside(t, x, y)) ? 'table' : null;
+}

@@ -117,7 +117,7 @@ function units(w: number, h: number) {
 }
 
 describe('layout', () => {
-  const cases = SIZES.flatMap(([w, h]) => [[1, 0], [1, 1], [1, 2], [1, 3], [2, 0]].flatMap(([b, o]) => [false, true].flatMap((waiting) => ([undefined, 'a', 'b', 'c', 'd', 'e'] as const).map((trial) => [w, h, b, o, waiting, trial] as const))));
+  const cases = SIZES.flatMap(([w, h]) => [[1, 0], [1, 1], [1, 2], [1, 3], [2, 0]].flatMap(([b, o]) => [false, true].flatMap((waiting) => ([undefined, 'a', 'b', 'c', 'd', 'e', 'f', 'g'] as const).map((trial) => [w, h, b, o, waiting, trial] as const))));
   it.each(cases)('%i by %i, %i board(s), %i others, waiting %s, bar %s: all on screen, nothing on top of anything', (w, h, boards, others, waiting, trial) => {
     const u = units(w, h), at = layoutTable({ ...u, boards: boards as 1 | 2, others: others!, waiting, trial });
     const around = (x: number, y: number, k: number): Rect => ({ x: x - 29 * k, y: y - 43 * k, w: 58 * k, h: 86 * k });
@@ -241,6 +241,48 @@ describe('the table', () => {
     settle();
     tap(middle(reset!));
     expect(hand()).toBe(13);
+  });
+
+  it('two quick taps fill from the hand and ask on the table, and slower or wider ones are two single taps', () => {
+    vi.useFakeTimers();
+    const { scene } = setUp(1, 0, { trial: 'f', deadline: Date.now() + 60_000 }), look = scene.snapshot, hand = () => look().cards.hand.length;
+    const settle = () => { for (let i = 0; i < 240; i++) scene.step(1 / 120); }, wait = (ms: number) => { vi.advanceTimersByTime(ms); };
+    const tap = (x: number, y: number) => { scene.down(x, y, finger('pointerdown')); scene.up(x, y, finger('pointerup')); };
+    const card = (i: number): [number, number] => { const [x, y] = handXY(look().layout!, i, hand()); return [x, y]; };
+    settle();
+    const [x, y] = card(3);
+    tap(x, y); wait(500); settle(); tap(x, y); // slow, same place
+    expect(hand()).toBe(11);
+    wait(500); settle(); tap(...card(1)); wait(150); settle(); tap(...card(8)); // quick, two different cards
+    expect(hand()).toBe(9);
+    wait(500); settle();
+    const [a, b] = card(0), kept = look().cards.boards[0]!.filter(Boolean);
+    tap(a, b); wait(150); tap(a, b);
+    expect(hand()).toBe(0);
+    expect(look().cards.boards[0]).toEqual(expect.arrayContaining(kept));
+    tap(a, b); // the third of the burst
+    expect(hand()).toBe(0);
+    wait(500); tap(200, 5); settle(); wait(500);
+
+    // On a card: the first tap takes it back, the second puts it there again and asks.
+    const before = look().cards, [p, q] = spotXY(look().layout!, 0, 4);
+    tap(p, q); expect(hand()).toBe(1);
+    wait(150); tap(p, q);
+    expect(look()).toMatchObject({ asking: true });
+    expect(look().cards).toEqual(before);
+    scene.answer(true); // still the same burst
+    expect(hand()).toBe(0);
+    wait(400); tap(p, q); // beside the question
+    expect(look()).toMatchObject({ asking: false });
+    expect(hand()).toBe(0);
+    wait(500); settle(); tap(p, q); wait(100); tap(p, q); wait(400);
+    scene.answer(true);
+    expect(look()).toMatchObject({ asking: false });
+    expect(hand()).toBe(13);
+    // Nothing to reset: no question.
+    wait(500); tap(p, q); wait(100); tap(p, q);
+    expect(look()).toMatchObject({ asking: false });
+    vi.useRealTimers();
   });
 
   it('sets only a full hand, and once', () => {
