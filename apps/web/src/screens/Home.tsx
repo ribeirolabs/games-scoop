@@ -2,10 +2,11 @@ import type { CSSProperties } from 'react';
 import { homeSpace } from '../art/homeLayout.ts';
 import { HomeScene } from '../art/HomeScene.tsx';
 import { Stamp } from '../art/icons.tsx';
+import { useRecords } from '../solo/records.ts';
 import { text } from '../text/index.ts';
 import { ButtonLink, FaceImg, useSize } from '../ui/index.ts';
 import { usePlayer } from './player.ts';
-import { useNet, useRecords } from './plugs.ts';
+import { useNet } from './net.ts';
 
 /** The scene says where it leaves room. The title and menu fit themselves into that. */
 function layout(w: number, h: number) {
@@ -19,11 +20,11 @@ function layout(w: number, h: number) {
 }
 
 export function Home() {
-  const t = text.menus.home, { online } = useNet(), me = usePlayer(), { bestHand } = useRecords();
+  const t = text.menus.home, { online } = useNet(), me = usePlayer(), { bestHand } = useRecords().one;
   const [box, size] = useSize<HTMLElement>();
   const at = size && layout(size.w, size.h), first = at?.small || !(at?.wide || at?.tablet) ? 56 : 64, second = first === 64 ? 56 : 48;
   return (
-    <main ref={box} className={`home ${at?.wide ? 'wide' : 'tall'}${at?.small ? ' small' : ''}`} style={at?.style}>
+    <main ref={box} className={`front ${at?.wide ? 'wide' : 'tall'}${at?.small ? ' small' : ''}`} style={at?.style}>
       <HomeScene />
       {at && <>
         <div className="home-title"><h1>{text.title}</h1><Stamp pixel={at.stamp} label={text.menus.thirteen} /></div>

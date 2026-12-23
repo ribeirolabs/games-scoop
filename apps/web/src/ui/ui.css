@@ -1,7 +1,7 @@
 /* Shared pieces. Everything sits on a 4px grid. `--edge` and `--edge-low` colour the stepped corners. */
 :root { --violet: #4a3560; --line: #4c3764; --pink: #e6c6cc; --open: #a8505f; --pit: #0c0812; }
 
-.step, .btn, .panel, .rim, .input, .switch, .dialog, .seat, .mode, .how-picture, .points-rules, .new-seat, .left-options label {
+.step, .key, .panel, .rim, .input, .switch, .dialog, .seat, .mode, .how-picture, .points-rules, .new-seat, .left-options label {
   box-shadow: 4px 0 0 var(--edge), -4px 0 0 var(--edge), 0 -4px 0 var(--edge), 0 4px 0 var(--edge-low, var(--edge));
 }
 .quiet { color: var(--quiet); }
@@ -15,20 +15,20 @@
 .unseen { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Buttons sink 4px when pressed, as in the feel test. */
-.btn { --face: #3a2c4a; --edge: var(--face); --edge-low: var(--panel-low); display: flex; align-items: center; justify-content: center; padding: 0 16px; margin: 4px; background: var(--face); color: var(--cream); font-size: 22px; line-height: 1; text-align: center; text-decoration: none; cursor: pointer; user-select: none; touch-action: manipulation; }
-.btn.gold { --face: var(--gold); --edge-low: var(--gold-shade); color: var(--ink); font-size: 26px; }
-.btn.violet { --face: var(--violet); --edge-low: #2c2138; font-size: 26px; }
-.btn.low { --face: var(--panel); --edge-low: #1c1428; color: var(--quiet); font-size: 26px; }
-.btn.cream { --face: var(--cream); --edge-low: #c9a97c; color: var(--ink); }
-.btn.h44 { min-height: 44px; } .btn.h48 { min-height: 48px; } .btn.h56 { min-height: 56px; } .btn.h60 { min-height: 60px; } .btn.h64 { min-height: 64px; }
-.btn.h44, .btn.violet.h48 { font-size: 22px; }
-.btn:active:not(:disabled) { transform: translateY(4px); --edge-low: var(--face); }
-.btn:disabled { cursor: default; }
-.btn.gold:disabled { --face: var(--gold-shade); --edge-low: var(--wood-shade); }
-@media (hover: hover) { .btn:hover:not(:disabled) { filter: brightness(1.08); } }
+.key { --face: #3a2c4a; --edge: var(--face); --edge-low: var(--panel-low); display: flex; align-items: center; justify-content: center; padding: 0 16px; margin: 4px; background: var(--face); color: var(--cream); font-size: 22px; line-height: 1; text-align: center; text-decoration: none; cursor: pointer; user-select: none; touch-action: manipulation; }
+.key.gold { --face: var(--gold); --edge-low: var(--gold-shade); color: var(--ink); font-size: 26px; }
+.key.violet { --face: var(--violet); --edge-low: #2c2138; font-size: 26px; }
+.key.low { --face: var(--panel); --edge-low: #1c1428; color: var(--quiet); font-size: 26px; }
+.key.cream { --face: var(--cream); --edge-low: #c9a97c; color: var(--ink); }
+.key.h44 { min-height: 44px; } .key.h48 { min-height: 48px; } .key.h56 { min-height: 56px; } .key.h60 { min-height: 60px; } .key.h64 { min-height: 64px; }
+.key.h44, .key.violet.h48 { font-size: 22px; }
+.key:active:not(:disabled) { transform: translateY(4px); --edge-low: var(--face); }
+.key:disabled { cursor: default; }
+.key.gold:disabled { --face: var(--gold-shade); --edge-low: var(--wood-shade); }
+@media (hover: hover) { .key:hover:not(:disabled) { filter: brightness(1.08); } }
 .buttons { display: flex; gap: 16px; }
-.buttons > .btn { flex: 1; }
-.btn:focus-visible { outline: 4px solid #fff; outline-offset: 8px; }
+.buttons > .key { flex: 1; }
+.key:focus-visible { outline: 4px solid #fff; outline-offset: 8px; }
 
 .back { display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px 0 4px; color: var(--cream); font-size: 22px; line-height: 1; text-decoration: none; }
 

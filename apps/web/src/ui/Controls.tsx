@@ -7,7 +7,7 @@ import { FaceImg } from './Pictures.tsx';
 
 type Look = 'gold' | 'violet' | 'dark' | 'low' | 'cream';
 interface Shape { look?: Look; height?: 44 | 48 | 56 | 60 | 64; className?: string; children: ReactNode }
-const classes = ({ look = 'dark', height = 56, className = '' }: Omit<Shape, 'children'>) => `btn ${look} h${height} ${className}`;
+const classes = ({ look = 'dark', height = 56, className = '' }: Omit<Shape, 'children'>) => `key ${look} h${height} ${className}`;
 /** The first tap also starts the audio, which browsers hold back until then. */
 const tap = () => { wake(); S.over(); };
 
@@ -87,8 +87,8 @@ export function Dialog({ label, className = '', onClose, children }: { label: st
 /** A screen that scrolls when it has to. `title` sits in the middle on a computer and under Back on a phone. */
 export function Page({ back, title, side, className = '', children }: { back?: ReactNode; title?: string; side?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <main className={`page ${className}`}>
-      {(back || title || side) && <header className="page-head">{back}{title && <h1 className="title">{title}</h1>}{side && <div className="side">{side}</div>}</header>}
+    <main className={`sheet ${className}`}>
+      {(back || title || side) && <header className="sheet-head">{back}{title && <h1 className="title">{title}</h1>}{side && <div className="side">{side}</div>}</header>}
       {children}
     </main>
   );

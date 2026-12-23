@@ -4,7 +4,7 @@ import { text } from '../text/index.ts';
 import { BackLink, Button, FaceImg, Page, TableShape } from '../ui/index.ts';
 import { Notice, problemOf, SoloOnly, type Problem } from './Notices.tsx';
 import { rememberTable, usePlayer } from './player.ts';
-import { useNet } from './plugs.ts';
+import { useNet } from './net.ts';
 import { go, tablePath } from './router.ts';
 import { about, TableForm } from './TableForm.tsx';
 import { WhoPage } from './Who.tsx';

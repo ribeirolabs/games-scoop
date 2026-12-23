@@ -1,35 +1,23 @@
 import { useEffect, useState } from 'react';
 import type { ClientMessage, ErrorCode, TableView } from '@scoop/protocol';
-import { SOLO_CLOCK } from '@scoop/rules';
-import type { SoloProps } from '../contracts.ts';
 import { MatchEndScreen } from '../show/MatchEndScreen.tsx';
 import { ShowdownScreen } from '../show/ShowdownScreen.tsx';
 import { isPaused } from '../show/standings/words.ts';
 import { StandingsScreen } from '../show/StandingsScreen.tsx';
+import { SoloGame } from '../solo/SoloGame.tsx';
 import { ArrangeScreen } from '../table/ArrangeScreen.tsx';
 import { text } from '../text/index.ts';
-import { Button, Dialog, Page } from '../ui/index.ts';
+import { Button, Dialog } from '../ui/index.ts';
 import { othersAfter, screenFor } from './flow.ts';
 import { Invite } from './Join.tsx';
 import { Lobby } from './Lobby.tsx';
 import { ErrorPage, MessagePage, Notice, SoloOnly } from './Notices.tsx';
 import { forgetTable, hasSeatAt, rememberTable, usePlayer, type Player } from './player.ts';
-import { useNet } from './plugs.ts';
+import { useNet } from './net.ts';
 import { PointsDialog } from './Points.tsx';
 import { go, setGuard } from './router.ts';
 import { AwayBar, Offline, SignalNews, Watching } from './Signal.tsx';
 import { useTable } from './useTable.ts';
-
-/* ------------------------------------------------------------------------------------------------
- * PLUG IN: src/solo/SoloGame.tsx, made by another session. Delete this stand-in and import the real one.
- * ---------------------------------------------------------------------------------------------- */
-function SoloGame(p: SoloProps) {
-  return <StandIn name="SoloGame" lines={[`Mode: ${p.mode}`, `Clock: ${SOLO_CLOCK[p.mode]} s`]}><Button onClick={p.onHome}>Home</Button><Button onClick={p.onPointsGuide}>Points guide</Button></StandIn>;
-}
-function StandIn({ name, lines, children }: { name: string; lines: string[]; children: React.ReactNode }) {
-  return <Page className="message"><div className="column"><h1>{name}</h1><p className="quiet">Stand-in. Made by another session.</p>{lines.map((l) => <p key={l}>{l}</p>)}<div className="buttons">{children}</div></div></Page>;
-}
-/* ---------------------------------------------------------------------------- end of the stand-in -- */
 
 export function Solo({ mode }: { mode: 'one' | 'two' }) {
   const [points, setPoints] = useState(false);

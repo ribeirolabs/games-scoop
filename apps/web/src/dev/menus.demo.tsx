@@ -5,7 +5,7 @@ import { parseCards } from 'poker-hands';
 import { App } from '../App.tsx';
 import { LiveTable, TableRoute } from '../screens/Game.tsx';
 import { ErrorPage, type Problem } from '../screens/Notices.tsx';
-import { NetContext, RecordsContext, type SoloRecords } from '../screens/plugs.ts';
+import { NetContext } from '../screens/net.ts';
 import { PointsDialog } from '../screens/Points.tsx';
 import { useHash } from '../screens/router.ts';
 import { LostLine, Offline } from '../screens/Signal.tsx';
@@ -13,8 +13,6 @@ import { WhoDialog, WhoPage } from '../screens/Who.tsx';
 import { makeFakeNet, seat } from './fakeNet.ts';
 
 const net = makeFakeNet();
-const records: SoloRecords = { bestHand: 18, bestRun: 84, bestRound: 27, lastRun: 19 };
-const readRecords = () => records;
 const noServer = { ...net, online: false };
 
 const lobby = (more: Partial<TableView> = {}): TableView => ({
@@ -39,7 +37,7 @@ function Dropped() {
   const [until] = useState(soon);
   const states = [{ connected: false, heldUntil: until }, { connected: false, away: true }, { away: true, returning: true }, {}].map((more) => seat(3, 'Teo', 'teo', more));
   return (
-    <main className="page"><div style={{ display: 'flex', flexWrap: 'wrap', gap: 32 }}>
+    <main className="sheet"><div style={{ display: 'flex', flexWrap: 'wrap', gap: 32 }}>
       {states.map((s, i) => <LostLine key={i} seat={s} clockOffset={0} />)}
     </div></main>
   );
@@ -83,17 +81,17 @@ const PAGES: [string, string][] = [['#/', 'home'], ['#/new', 'new table, then a 
 export default function MenusDemo() {
   const hash = useHash();
   const state = /^#\/dev\/menus\/([\w-]+)/.exec(hash)?.[1], show = state ? STATES[state] : undefined;
-  if (show) return <RecordsContext value={readRecords}><NetContext value={net}><div className="app" key={state}>{show()}</div></NetContext></RecordsContext>;
+  if (show) return <NetContext value={net}><div className="app" key={state}>{show()}</div></NetContext>;
   if (hash.startsWith('#/dev')) {
     return (
-      <main className="page" style={{ userSelect: 'text' }}>
+      <main className="sheet" style={{ userSelect: 'text' }}>
         <h1>Menus</h1><p className="quiet">Pretend server, real screens</p>
         <ul style={{ lineHeight: 1.7 }}>{PAGES.map(([to, what]) => <li key={to}><a href={to}>{to}</a> {what}</li>)}</ul>
         <ul style={{ lineHeight: 1.7, columns: '220px' }}>{Object.keys(STATES).map((name) => <li key={name}><a href={`#/dev/menus/${name}`}>{name}</a></li>)}</ul>
       </main>
     );
   }
-  return <RecordsContext value={readRecords}><NetContext value={net}><App /><Bar /></NetContext></RecordsContext>;
+  return <NetContext value={net}><App /><Bar /></NetContext>;
 }
 
 function Bar() {

@@ -224,7 +224,7 @@ export const en = {
       sayReady: 'Say when you are ready.',
     },
     alone: {
-      title: 'Play alone', start: 'Start a run', startShort: 'Start', none: 'None yet',
+      title: 'Play alone', start: 'Start a run', startShort: 'Start', carryOn: 'Carry on', none: 'None yet',
       one: 'One hand', oneSay: (hands: number) => `13 cards at a time, ${hands} hands in a run.`, oneShort: (hands: number) => `13 cards, ${hands} hands`,
       two: 'Two hands', twoSay: (rounds: number) => `26 cards split over two boards, ${rounds} rounds.`, twoShort: (rounds: number) => `26 cards, ${rounds} rounds`,
       bestHand: 'Best hand', bestRun: 'Best run', bestRound: 'Best round', lastRun: 'Last run',

@@ -43,6 +43,6 @@ export function PointsGuide({ close }: { close: ReactNode }) {
   );
 }
 
-export const PointsPage = () => <main className="page points-page"><PointsGuide close={<ButtonLink to="#/how" height={44}>{t.close}</ButtonLink>} /></main>;
+export const PointsPage = () => <main className="sheet points-page"><PointsGuide close={<ButtonLink to="#/how" height={44}>{t.close}</ButtonLink>} /></main>;
 /** Over a game in progress. */
 export const PointsDialog = ({ onClose }: { onClose(): void }) => <Dialog label={t.title} className="wide" onClose={onClose}><PointsGuide close={<Button height={44} onClick={onClose}>{t.close}</Button>} /></Dialog>;

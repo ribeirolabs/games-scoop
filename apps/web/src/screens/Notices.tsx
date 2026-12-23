@@ -16,7 +16,7 @@ export const Notice = ({ title, say }: { title: string; say?: string }) => <p cl
 /** A whole screen with one thing to say and a way out. */
 export function MessagePage({ title, say, children }: { title: string; say: string; children: ReactNode }) {
   return (
-    <main className="page message">
+    <main className="sheet message">
       <div className="column">
         <h1 className="title">{title}</h1>
         <p className="quiet">{say}</p>

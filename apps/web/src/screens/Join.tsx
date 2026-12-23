@@ -4,7 +4,7 @@ import { text } from '../text/index.ts';
 import { BackLink, Button, FaceImg, usePhone } from '../ui/index.ts';
 import { ErrorPage, Notice, problemOf, SoloOnly, type Problem } from './Notices.tsx';
 import { hasSeatAt, rememberTable, type Player } from './player.ts';
-import { useNet } from './plugs.ts';
+import { useNet } from './net.ts';
 import { cleanCode, go, isCode, tablePath } from './router.ts';
 import { useWho } from './Who.tsx';
 
@@ -36,7 +36,7 @@ export function Join() {
   };
   const problem = why === 'short' ? { title: t.shortCode } : why && text.signal.errors[why];
   return (
-    <main className="page join">
+    <main className="sheet join">
       <form className="split" onSubmit={submit} noValidate>
         <section className="split-felt code">
           <BackLink />
@@ -82,7 +82,7 @@ export function Invite({ code, onSit }: { code: string; onSit(me: Player): void 
   };
   const host = peek?.host;
   return (
-    <main className="page join">
+    <main className="sheet join">
       <form className="split invite" onSubmit={submit} noValidate>
         <section className="split-felt">
           <BackLink />

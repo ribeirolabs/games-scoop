@@ -35,9 +35,9 @@ export function Lobby({ view, onSend, onLeave }: { view: TableView; onSend(messa
   const line = me.away ? `${text.signal.youAway}.` : hosting || me.ready ? say : t.sayReady;
 
   return (
-    <main className="page lobby">
+    <main className="sheet lobby">
       <h1 className="unseen">{t.title}</h1>
-      <header className="page-head lobby-head">
+      <header className="sheet-head lobby-head">
         <button type="button" className="back" onClick={onLeave}><Back />{t.leave}</button>
         <div className="side quiet">
           {wide ? <>{t.rounds(settings.rounds, clockText(settings.clock))}<br />{t.bonuses(settings.bonuses)}</>
