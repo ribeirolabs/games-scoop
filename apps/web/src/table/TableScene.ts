@@ -4,11 +4,12 @@ import type { ArrangeProps } from '../contracts.ts';
 import { buzz, CH, COL, CW, drawCard, feel, hiss, newCard, px, S, stepCard, still, wake, type CardBody, type Scene, type Stage } from '../kit/index.ts';
 import { text } from '../text/index.ts';
 import { arrange, cardAt, clearBoards, isComplete, nextFree, place, sortHand, spotOf, toHand, type Arrangement, type Sort, type Spot } from './arrangement.ts';
+import { drawLamp, drawShelf } from './corner.ts';
 import { handXY, inside, layoutTable, spotXY, type Layout } from './layout.ts';
 import { drawOval, makeOval, type Oval } from './oval.ts';
 import { blend, clockText, drawPanel, frame, panelShape, type Seat } from './panel.ts';
 
-export type TableProps = Omit<ArrangeProps, 'heading' | 'note' | 'onPointsGuide'>;
+export type TableProps = Omit<ArrangeProps, 'heading' | 'run' | 'onPointsGuide'>;
 /** `over`: the clock ran out. Nothing moves until the server says what happens. */
 export type TablePhase = 'deal' | 'play' | 'wait' | 'over';
 /** What React needs to draw the buttons and the spoken layer. A new object on every change. */
@@ -304,7 +305,7 @@ export class TableScene implements Scene {
       this.speak(say.toHand(cardName(card)));
       return;
     }
-    const to = nextFree(this.cards, this.board, this.at?.tabs ? [] : [0, 1]);
+    const to = nextFree(this.cards, this.board, [0, 1]);
     if (to) this.put(card, to);
     else {
       this.bodies.get(card)!.vr += 6 * feel().tilt;
@@ -528,6 +529,8 @@ export class TableScene implements Scene {
     if (this.oval) this.flame(...drawOval(stage, this.oval, part, hot), hot, part);
     else this.drawFlat(part, hot);
     this.drawSpots();
+    if (at.lamp !== null) drawLamp(stage, at.lamp);
+    if (at.shelf) drawShelf(stage, at.shelf);
     if (at.tray) frame(stage, at.tray, '#22182e', '#4b3668');
     const now = Date.now(), totals = [props.me.total, ...props.others.map((o) => o.total)], ranked = new Set(totals).size > 1, best = Math.max(...totals);
     const alone = totals.filter((t) => t === best).length === 1;

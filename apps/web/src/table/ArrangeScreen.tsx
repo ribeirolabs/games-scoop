@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
-import type { ArrangeProps } from '../contracts.ts';
+import type { ArrangeProps, SoloRun } from '../contracts.ts';
 import { StageView, wake } from '../kit/index.ts';
 import { signed, text } from '../text/index.ts';
 import './arrange.css';
 import { placed } from './arrangement.ts';
 import type { Rect } from './layout.ts';
+import { RunBoard } from './RunBoard.tsx';
 import { clockText } from './panel.ts';
 import { Spoken } from './Spoken.tsx';
 import { TableScene, type TableView } from './TableScene.ts';
@@ -13,7 +14,7 @@ const t = text.arrange;
 
 /** The canvas draws the table and moves the cards. This adds the buttons, the words and the spoken layer. */
 export function ArrangeScreen(props: ArrangeProps) {
-  const { dealId, others, me, heading, note, onEdit, onPointsGuide } = props;
+  const { dealId, others, me, heading, run, onEdit, onPointsGuide } = props;
   const scene = useMemo(() => new TableScene(props), [dealId]); // the scene owns the arrangement until the next deal
   useLayoutEffect(() => scene.sync(props));
   const view = useSyncExternalStore(scene.subscribe, scene.snapshot);
@@ -41,11 +42,14 @@ export function ArrangeScreen(props: ArrangeProps) {
         <div aria-hidden="true"><StageView scene={scene} label="" /></div>
         {at && (
           <div className="tb-over" style={{ '--u': `${scale}px`, '--set': `${at.setWidth * scale}px` } as CSSProperties} data-kind={at.kind}>
-            <div className={wide && (two || !others.length) ? 'tb-you tb-chalk' : 'tb-you'} style={box(at.you)} data-two={two || undefined} data-row={wide && two ? '' : undefined} data-face={wide && others.length ? '' : undefined}>
-              <h1>{heading}</h1>
-              {note && <p>{note}</p>}
-              {others.length > 0 && <p className="tb-total">{text.common.you} <b data-low={me.total < 0 || undefined}>{signed(me.total)}</b></p>}
-            </div>
+            {wide && run ? <RunBoard run={run} two={two} style={box(at.you)} /> : (
+              <div className="tb-you" style={box(at.you)} data-two={(run && two) || undefined} data-face={(wide && others.length > 0) || undefined}>
+                {run && two && <p className="tb-title">{t.run.twoHands}</p>}
+                <h1>{heading}{run && two && `. ${soFar(run)}`}</h1>
+                {run && !two && <p>{soFar(run)}</p>}
+                {others.length > 0 && <p className="tb-total">{text.common.you} <b data-low={me.total < 0 || undefined}>{signed(me.total)}</b></p>}
+              </div>
+            )}
             <button type="button" className="tb-button tb-guide" style={box(at.guide)} aria-label={t.guide} onClick={onPointsGuide}>{wide ? t.guide : t.guideShort}</button>
             {at.tabs?.map((r, board) => (
               <button key={board} type="button" className="tb-tab" style={box(r)} aria-pressed={view.board === board} onClick={() => scene.show(board)}>
@@ -75,6 +79,8 @@ export function ArrangeScreen(props: ArrangeProps) {
 
 /** Those everyone is waiting for. Nobody waits for someone who is away. */
 const arranging = (others: ArrangeProps['others']) => others.filter((o) => !o.away && !o.set);
+
+const soFar = (run: SoloRun) => t.run.short(run.total, run.bestRun ?? run.bestOne);
 
 /** One line about what is going on. The most pressing thing wins. */
 function Status({ view, others }: { view: TableView; others: ArrangeProps['others'] }): ReactNode {

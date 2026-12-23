@@ -30,7 +30,8 @@ export const COL = {
 
 export function buzz(pattern: number | number[]): void {
   const s = settings();
-  if (!s.vibration || s.lessMotion) return;
+  // Before the first touch, browsers refuse and complain about it.
+  if (!s.vibration || s.lessMotion || navigator.userActivation?.hasBeenActive === false) return;
   try {
     navigator.vibrate?.(pattern);
   } catch {

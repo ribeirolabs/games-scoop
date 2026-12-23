@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import type { ClientMessage, ErrorCode, TableView } from '@scoop/protocol';
 import { MatchEndScreen } from '../show/MatchEndScreen.tsx';
 import { ShowdownScreen } from '../show/ShowdownScreen.tsx';
@@ -7,7 +7,7 @@ import { StandingsScreen } from '../show/StandingsScreen.tsx';
 import { SoloGame } from '../solo/SoloGame.tsx';
 import { ArrangeScreen } from '../table/ArrangeScreen.tsx';
 import { text } from '../text/index.ts';
-import { Button, Dialog } from '../ui/index.ts';
+import { Button, Dialog, useLanding } from '../ui/index.ts';
 import { othersAfter, screenFor } from './flow.ts';
 import { Invite } from './Join.tsx';
 import { Lobby } from './Lobby.tsx';
@@ -87,7 +87,7 @@ function LeaveDialog({ playing, onStay, onLeave }: { playing: boolean; onStay():
     <Dialog label={t.title} onClose={onStay}>
       <h2 className="title">{t.title}</h2>
       <p className="quiet">{playing ? t.playing : t.waiting}</p>
-      <div className="buttons"><Button onClick={onLeave}>{t.go}</Button><Button look="gold" onClick={onStay}>{t.stay}</Button></div>
+      <div className="buttons"><Button onClick={onLeave}>{t.go}</Button><Button look="gold" data-first onClick={onStay}>{t.stay}</Button></div>
     </Dialog>
   );
 }
@@ -114,6 +114,7 @@ export function LiveTable({ view, clockOffset, send, onLeave }: { view: TableVie
   useEffect(() => { if (wantsNext && phase === 'standings') send({ type: 'next', round }); }, [wantsNext, phase, round, send]);
   const local = (time: number | null) => (time === null ? null : time + clockOffset);
   const me = seats.find((s) => s.seat === you)!, shown = screenFor(view, watched === round);
+  const landing = useLanding(`${shown} ${me.returning}`);
   const back = () => send({ type: 'back' });
 
   const screen = () => {
@@ -134,12 +135,12 @@ export function LiveTable({ view, clockOffset, send, onLeave }: { view: TableVie
         );
       case 'showdown': return <ShowdownScreen showdown={showdown!} seats={seats} you={you} onDone={() => { setWatched(round); if (phase === 'showdown') send({ type: 'next', round }); }} />;
       case 'standings': return showdown && <StandingsScreen showdown={showdown} seats={seats} you={you} round={round} rounds={settings.rounds} deadline={phase === 'standings' ? local(view.deadline) : null} onNext={() => setWantsNext(true)} />;
-      case 'match-end': return <MatchEndScreen seats={seats} you={you} onPlayAgain={you === view.host ? () => send({ type: 'start' }) : undefined} onHome={onLeave} />;
+      case 'match-end': return <MatchEndScreen seats={seats} you={you} facts={view.facts ?? null} onPlayAgain={you === view.host ? () => send({ type: 'start' }) : undefined} onHome={onLeave} />;
     }
   };
   return (
     <div className="live">
-      <div className="live-screen">{screen()}</div>
+      <div className="live-screen" ref={landing as RefObject<HTMLDivElement | null>} tabIndex={-1}>{screen()}</div>
       {/* Watching and the waiting room have their own buttons. The standings say the words themselves. */}
       {shown !== 'watching' && shown !== 'lobby' && (
         <AwayBar seat={me} words={shown !== 'standings'} canLeave={shown === 'standings' && phase === 'standings' && isPaused(seats, view.deadline)} onBack={back} onLeave={onLeave} />

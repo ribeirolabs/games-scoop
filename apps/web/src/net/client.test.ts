@@ -42,7 +42,7 @@ function view(part: Partial<TableView> = {}, me: { set?: boolean; ready?: boolea
   const seat = { face: 'teo' as const, connected: true, heldUntil: null, away: false, returning: false, ready: false, set: false, placed: 0, total: 0 };
   return {
     code: 'K7QZ', phase: 'arranging', settings: DEFAULT_SETTINGS, round: 1, you: 0, host: 0, deadline: serverNow() + 90_000,
-    hand: { dealt, spots: emptySpots() }, showdown: null, seats: [{ ...seat, seat: 0, name: 'Me', ...me }, { ...seat, seat: 1, name: 'Teo' }], ...part,
+    hand: { dealt, spots: emptySpots() }, showdown: null, facts: null, seats: [{ ...seat, seat: 0, name: 'Me', ...me }, { ...seat, seat: 1, name: 'Teo' }], ...part,
   };
 }
 const spots = (n: number): Spots => dealt.map((c, i) => (i < n ? c : null));
@@ -264,5 +264,20 @@ test('with no server nothing tries to connect', async () => {
   expect(() => off.joinTable('K7QZ', { name: 'A', face: 'teo' })).toThrow(NetError);
   expect(fetch).not.toHaveBeenCalled();
   expect(socket).not.toHaveBeenCalled();
+  vi.unstubAllGlobals();
+});
+
+test('a card placed just before the page closes or reloads is still sent', () => {
+  const page = new EventTarget();
+  vi.stubGlobal('addEventListener', page.addEventListener.bind(page));
+  vi.stubGlobal('removeEventListener', page.removeEventListener.bind(page));
+  client.close();
+  client = connectTable({ url: 'ws://x', me: { name: 'Me', face: 'teo' }, socket: FakeSocket as unknown as new (url: string) => WebSocket, token: { get: () => stored, set: (t) => { stored = t; } } });
+  comeIn();
+  client.send({ type: 'arrange', round: 1, spots: spots(1) });
+  client.send({ type: 'arrange', round: 1, spots: spots(2) });
+  expect(last().said('arrange')).toHaveLength(1);
+  page.dispatchEvent(new Event('pagehide'));
+  expect(last().said('arrange').map((m) => (m as { spots: Spots }).spots)).toEqual([spots(1), spots(2)]);
   vi.unstubAllGlobals();
 });

@@ -54,6 +54,20 @@ export const en = {
     canChange: (names: string, many: boolean) => `You can still change it while ${names} ${many ? 'are' : 'is'} arranging.`,
     and: (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`),
 
+    /** Alone: the chalkboard, and its short line on a phone. */
+    run: {
+      twoHands: 'Two hands',
+      thisRun: 'This run',
+      unit: { one: 'Hand', two: 'Round' },
+      nth: (n: number, of: number) => `${n} of ${of}`,
+      bestOne: { one: 'Best hand', two: 'Best round' },
+      bestRun: 'Best run',
+      none: 'None yet',
+      short: (run: number, best: number | null) => (best === null ? `Run ${run}` : `Run ${run}, best ${best}`),
+      finished: { one: 'Finished hands', two: 'Finished rounds' },
+      points: { one: (n: number, points: number) => `Hand ${n}: ${points}`, two: (n: number, points: number) => `Round ${n}: ${points}` },
+    },
+
     /** Read aloud, never seen. */
     aloud: {
       suits: { s: 'spades', h: 'hearts', d: 'diamonds', c: 'clubs' },
@@ -146,7 +160,9 @@ export const en = {
     returningShort: 'Returning',
 
     next: (round: number) => `Ready for round ${round}`,
-    toPodium: 'See who takes the table',
+    toPodium: 'To the podium',
+    seeHands: 'See the hands',
+    closeHands: 'Close',
     youAreReady: 'You are ready',
     waitingFor: (name: string) => `Waiting for ${name}`,
     waitingForMany: (n: number) => `Waiting for ${n} players`,
@@ -168,6 +184,12 @@ export const en = {
     leave: 'Leave',
     waitingForHost: 'Waiting for the host to start another',
 
+    bestRound: 'Best round',
+    mostBonus: 'Most bonus points',
+    mostFouls: 'Most fouls',
+    /** When level players' names do not fit. */
+    several: (n: number) => `${n} players`,
+
     /** Read out by screen readers. */
     aloud: {
       place: 'Place',
@@ -176,6 +198,7 @@ export const en = {
       note: 'Note',
       final: 'Final standings',
       againstYou: 'You against each player',
+      hands: 'The hands',
       timeLeft: 'Time left',
       summary: (title: string, points: string, place: number, total: string) => `${title}, ${points}. You are in place ${place} with ${total}.`,
     },
@@ -283,10 +306,10 @@ export const en = {
 
   /** One hand, two hands, records. */
   solo: {
-    points: (n: number) => (n === 1 ? '1 point' : `${n} points`),
+    /** In words, because a zero in the title letters looks like an o. */
+    points: (n: number) => (n === 0 ? 'No points' : n === 1 ? '1 point' : `${n} points`),
     /** Above the table. */
     heading: { one: (n: number, of: number) => `Hand ${n} of ${of}`, two: (n: number, of: number) => `Round ${n} of ${of}` },
-    note: (run: number, best: number | null) => (best === null ? `Run ${run}` : `Run ${run}, best ${best}`),
 
     // After a hand
     foul: 'Foul',

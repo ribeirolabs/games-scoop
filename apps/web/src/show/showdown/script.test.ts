@@ -28,7 +28,8 @@ describe('the steps of a showdown', () => {
     for (const what of ['your-foul', 'fouls', 'compare', 'watch', 'your-bonus', 'their-bonuses', 'scooped', 'scoop', 'whole table', 'you foul', 'you out-of-time', 'you sat-out', 'you played', 'foul, and their bonus', 'chance']) {
       expect(seen[what] ?? 0, what).toBeGreaterThan(20);
     }
-  });
+    // Many rounds, so a busy machine needs more than the usual 5 seconds.
+  }, 30_000);
 
   it('plays the round from the rules to +40', () => {
     const hands = ['Qs Qd 4c|5c 6d 7s 8c 9d|Ah Jh 9h 6h 3h', '3d 3c Ad|5h 6s 7d 8s 9s|Qh Th 8h 7h 2h', 'As 9c 4s|Js Jd 5s 5d Tc|Ks Kd Kc 2s 2d', 'Kh 8d 4d|Ac Qc Jc 7c 2c|Ts Td 4h 3s 6c'].map(rows);

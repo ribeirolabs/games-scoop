@@ -2,7 +2,8 @@ import type { SeatView, Showdown } from '@scoop/protocol';
 import { describe, expect, it } from 'vitest';
 import { cases, seat, ends } from './samples.ts';
 import { againstYou, applyPass, crownMoves, leaders, passes, places, podium, reveals, standings } from './order.ts';
-import { againstLine, isPaused, noteFor, winnerTitle } from './words.ts';
+import { boardLayout, shownHands } from './hands.ts';
+import { againstLine, factNames, isPaused, noteFor, winnerTitle } from './words.ts';
 
 const run = (values: number[]) => {
   const order = [...values];
@@ -110,6 +111,43 @@ describe('away players', () => {
     expect(isPaused(table({}, { away: true }), 5)).toBe(false);
     expect(isPaused(table({}, { away: true, returning: true }), null)).toBe(false);
     expect(isPaused(table({}, { connected: false }), null)).toBe(false);
+  });
+});
+
+describe('the hands', () => {
+  it('are everyone dealt in, you first, with names, bonuses and marks', () => {
+    const { showdown, seats, you } = cases['The round in the rules']!, all = shownHands(showdown, seats, you);
+    expect(all.map((h) => [h.label, h.points, h.mark, h.rows!.map((r) => r.bonus)])).toEqual([
+      ['You', 40, '', [7, 4, 4]], ['Marina', -1, '', [0, 0, 6]], ['Bia', 8, '', [0, 4, 4]], ['Teo', -47, 'Foul', [0, 0, 0]],
+    ]);
+    expect(all[0]!.rows!.map((r) => r.hand)).toEqual(['Pair of queens', 'Straight', 'Flush']);
+    expect(shownHands(showdown, seats, 2)[0]!.label).toBe('You');
+  });
+  it('never invent cards for someone who did not place them all', () => {
+    const { showdown, seats, you } = cases['Hands: time’s up and sat out']!;
+    expect(shownHands(showdown, seats, you).map((h) => [h.mark, h.rows?.length ?? null])).toEqual([['', 3], ['Time’s up', null], ['Sat out', null]]);
+  });
+  it.each([[390, 740], [390, 589], [482, 635], [1040, 560], [1100, 556], [390, 560]])('fit a %i by %i stage', (W, H) => {
+    for (const n of [1, 2, 3, 4]) {
+      const { s, w, h, at } = boardLayout(W, H, n);
+      expect(s).toBeGreaterThan(0.45);
+      for (const [x, y] of at) {
+        expect(Math.min(x, y)).toBeGreaterThan(4);
+        expect(x + w).toBeLessThan(W - 4);
+        expect(y + h).toBeLessThan(H - 4);
+      }
+    }
+  });
+});
+
+describe('match facts', () => {
+  const names = (seats: number[], you: number, n = 4) => factNames({ seats, value: 1 }, podium(['A', 'B', 'C', 'D'].slice(0, n).map((x, i) => seat(i, x, 'teo', i))), you);
+  it('name everyone level, you first', () => {
+    expect(names([2], 0).names).toBe('C');
+    expect(names([0, 2], 2)).toEqual({ names: 'You and A', short: '2 players' });
+    expect(names([0, 1, 3], 2)).toEqual({ names: 'A, B and D', short: '3 players' });
+    expect(names([0, 1, 2, 3], 2).names).toBe('Everyone');
+    expect(names([0, 1], 0, 2).names).toBe('You and B');
   });
 });
 

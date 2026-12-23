@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import type { Face } from '@scoop/protocol';
 import { Back } from '../art/icons.tsx';
 import { S, wake } from '../kit/sound.ts';
 import { text } from '../text/index.ts';
+import { useLanding } from './hooks.ts';
 import { FaceImg } from './Pictures.tsx';
 
 type Look = 'gold' | 'violet' | 'dark' | 'low' | 'cream';
@@ -72,9 +73,11 @@ export function FacePicker({ faces, value, onPick }: { faces: readonly Face[]; v
 /** A panel over everything. The browser keeps the keyboard inside, and Escape closes it. */
 export function Dialog({ label, className = '', onClose, children }: { label: string; className?: string; onClose(): void; children: ReactNode }) {
   const box = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  // In a layout effect, so it closes while still on the page and the keyboard goes back to where it was.
+  useLayoutEffect(() => {
     const dialog = box.current!;
     if (!dialog.open) dialog.showModal();
+    dialog.querySelector<HTMLElement>('[data-first]')?.focus();
     return () => dialog.close();
   }, []);
   return (
@@ -84,12 +87,17 @@ export function Dialog({ label, className = '', onClose, children }: { label: st
   );
 }
 
-/** A screen that scrolls when it has to. `title` sits in the middle on a computer and under Back on a phone. */
+/** A screen that scrolls when it has to. Picks up the keyboard when the one before it took it away. */
+export function Sheet({ className = '', children }: { className?: string; children: ReactNode }) {
+  return <main ref={useLanding()} tabIndex={-1} className={`sheet ${className}`}>{children}</main>;
+}
+
+/** A sheet with a heading row. `title` sits in the middle on a computer and under Back on a phone. */
 export function Page({ back, title, side, className = '', children }: { back?: ReactNode; title?: string; side?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <main className={`sheet ${className}`}>
+    <Sheet className={className}>
       {(back || title || side) && <header className="sheet-head">{back}{title && <h1 className="title">{title}</h1>}{side && <div className="side">{side}</div>}</header>}
       {children}
-    </main>
+    </Sheet>
   );
 }

@@ -6,7 +6,7 @@ import { othersAfter, screenFor } from '../src/screens/flow.ts';
 import { cleanCode, isCode, parseRoute } from '../src/screens/router.ts';
 
 const view = (more: Partial<TableView>): TableView => ({
-  code: 'K7Q2', phase: 'waiting', settings: DEFAULT_SETTINGS, round: 1, you: 0, host: 0, deadline: null, hand: null, showdown: null,
+  code: 'K7Q2', phase: 'waiting', settings: DEFAULT_SETTINGS, round: 1, you: 0, host: 0, deadline: null, hand: null, showdown: null, facts: null,
   seats: [seat(0, 'A', 'you'), seat(1, 'B', 'bia'), seat(3, 'D', 'teo')], ...more,
 });
 const showdown = {} as TableView['showdown'];

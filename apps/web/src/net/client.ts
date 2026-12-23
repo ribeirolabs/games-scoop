@@ -110,6 +110,7 @@ export function connectTable({ url, me, token, socket: Socket = WebSocket }: Tab
     clearInterval(pulse);
     abandon();
     globalThis.removeEventListener?.('online', retry);
+    globalThis.removeEventListener?.('pagehide', sendArrange);
     globalThis.document?.removeEventListener('visibilitychange', onVisible);
     if (state.link !== 'closed') change({ link: 'closed', error });
   }
@@ -148,6 +149,8 @@ export function connectTable({ url, me, token, socket: Socket = WebSocket }: Tab
     if (document.visibilityState === 'visible') retry();
   }
   globalThis.addEventListener?.('online', retry);
+  // The page is going: what still waits for its turn goes now.
+  globalThis.addEventListener?.('pagehide', sendArrange);
   globalThis.document?.addEventListener('visibilitychange', onVisible);
 
   // ---- What the server says
