@@ -10,6 +10,9 @@ export interface HomeSpace {
 
 const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v));
 
+/** An upright screen at least this wide, in CSS pixels, is a tablet. */
+export const TABLET = 560;
+
 /** Lamp to table: 1280 x 800 when wide, 390 x 844 when tall, as in the design. */
 export function homeSpace(w: number, h: number): HomeSpace & { scale: number; cx: number } {
   if (w > h * 1.05) {
@@ -19,6 +22,6 @@ export function homeSpace(w: number, h: number): HomeSpace & { scale: number; cx
   }
   const top = Math.min(h * (160 / 844), 240), foot = clamp(h * (264 / 844), 236, 340);
   // On a tablet it stays a bit smaller, which leaves room for the cat and the mug beside the cards.
-  const scale = Math.min(w / 390, (h - top - foot) / 420, w < 560 ? 9 : w / 610);
+  const scale = Math.min(w / 390, (h - top - foot) / 420, w < TABLET ? 9 : w / 610);
   return { shape: 'tall', title: { x: 0, y: 0, w, h: top }, menu: { x: 0, y: h - foot, w, h: foot }, scale, cx: w / 2 };
 }

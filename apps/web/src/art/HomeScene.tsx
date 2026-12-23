@@ -7,7 +7,7 @@ import teo from '../assets/home/teo.png';
 import { spriteUrl } from '../kit/sprites.ts';
 import { systemWantsLessMotion, useSettings } from '../settings.ts';
 import { BITMAPS, eachRun, type Bitmap } from './bitmaps.ts';
-import { homeSpace } from './homeLayout.ts';
+import { homeSpace, TABLET } from './homeLayout.ts';
 
 /**
  * The back room: friends around the lamp. Fills its parent, which must be positioned.
@@ -213,8 +213,10 @@ function paint(g: CanvasRenderingContext2D, W: number, H: number, dpr: number, a
   });
 
   // the cat and the mug, where there is room
-  const petU = unit(wide ? 6 : 3), cat = BITMAPS.cat, mug = BITMAPS.mug, catW = 36 * petU, catH = cat.rows.length * petU;
-  const gap = handX - petU * 2;
+  const cat = BITMAPS.cat, mug = BITMAPS.mug, catCols = cat.rows[0]!.length, wanted = unit(wide ? 6 : 3);
+  // Beside the cards they shrink to fit, a few pixels clear on both sides.
+  const petU = wide ? wanted : Math.min(wanted, Math.floor(handX / (catCols + 4)));
+  const catW = catCols * petU, catH = cat.rows.length * petU;
   let catX: number, mugX: number, ground: number;
   if (wide) {
     // A short screen needs this corner for the menu.
@@ -223,9 +225,10 @@ function paint(g: CanvasRenderingContext2D, W: number, H: number, dpr: number, a
     mugX = at(412);
     ground = line + at(168);
   } else {
-    if (gap < catW + petU * 2) return;
-    catX = Math.round((gap - catW) / 2);
-    mugX = W - Math.round((gap + 13 * petU) / 2);
+    // Phones stay as designed, with the cards alone.
+    if (W / dpr < TABLET || petU < wanted * 0.6) return;
+    catX = Math.round((handX - catW) / 2);
+    mugX = W - Math.round((handX + mug.rows[0]!.length * petU) / 2);
     ground = front - at(20);
   }
   const { row, from } = CAT_BACK, catY = ground - catH;
