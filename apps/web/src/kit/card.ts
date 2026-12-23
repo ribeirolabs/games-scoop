@@ -58,7 +58,7 @@ export function drawCard(stage: Stage, c: CardBody): void {
   g.translate(c.x, y);
   g.rotate(c.r + wobble);
   g.scale(s * squash, s);
-  if (turn > 0 && c.id) g.drawImage(sprite('cards'), ...cardCell(c.id), -CW / 2, -CH / 2, CW, CH);
+  if (turn > 0 && c.id) g.drawImage(sprite(settings().fourColours ? 'cards' : 'cards-two'), ...cardCell(c.id), -CW / 2, -CH / 2, CW, CH);
   else {
     stage.box(-CW / 2, -CH / 2, CW, CH, COL.cream);
     g.drawImage(sprite(`back-${settings().back}`), -CW / 2 + 3, -CH / 2 + 3, CW - 6, CH - 6);
