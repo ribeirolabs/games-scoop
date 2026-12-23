@@ -3,10 +3,23 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "description": "Puts the engine on the internet. One Durable Object per table.",
+  "scripts": {
+    "dist": "node -e \"require('fs').mkdirSync('../web/dist', { recursive: true })\"",
+    "dev": "npm run -s dist && wrangler dev --ip 0.0.0.0 --port 8787 --var \"ALLOWED_ORIGINS:*\"",
+    "test": "vitest run",
+    "typecheck": "tsc -p . && tsc -p test",
+    "build:web": "cd ../web && VITE_SERVER_URL=/ npm run build",
+    "deploy": "npm run build:web && wrangler deploy"
+  },
   "dependencies": {
     "@scoop/engine": "*",
     "@scoop/protocol": "*",
     "@scoop/rules": "*",
     "poker-hands": "*"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "wrangler": "^4.177.0"
   }
 }

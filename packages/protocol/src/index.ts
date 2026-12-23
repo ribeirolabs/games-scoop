@@ -27,10 +27,10 @@ export interface SeatView {
   connected: boolean;
   /** When a dropped player's seat stops being held. Server time, ms. null while connected. */
   heldUntil: number | null;
-  /** Missed too many rounds, or left. The host has to choose what happens. */
-  gone: boolean;
-  /** The computer plays this seat. */
-  bot: boolean;
+  /** Out of the game for now: the held minute ran out, or they left. Greyed out, not dealt in, nobody waits for them. */
+  away: boolean;
+  /** Away, but has pressed "I'm back". Dealt in next round. */
+  returning: boolean;
   /** Ready to start, or ready for the next round. */
   ready: boolean;
   /** Has set their hand this round. */
@@ -78,8 +78,6 @@ export interface TableView {
   showdown: Showdown | null;
 }
 
-export type HostChoice = 'play-on' | 'computer' | 'end-match';
-
 export type ClientMessage =
   /** Always first. A token you got before gives you the same seat back. */
   | { type: 'hello'; version: number; token: string | null; name: string; face: Face }
@@ -92,10 +90,14 @@ export type ClientMessage =
   | { type: 'set'; round: number; spots: Spots }
   /** Take a set hand back, while someone is still arranging. */
   | { type: 'edit'; round: number }
-  /** Finished watching the showdown, or the standings. */
-  | { type: 'next'; round: number }
-  /** Host only, when `seat` is gone. */
-  | { type: 'choose'; seat: SeatIndex; choice: HostChoice }
+  /**
+   * Finished watching the showdown, or the standings. `phase` says which, so a late one is not taken for the other.
+   * The client in src/net fills it in with the phase on screen.
+   */
+  | { type: 'next'; round: number; phase?: 'showdown' | 'standings' }
+  /** "I'm back", from someone who is away. They are dealt in next round. */
+  | { type: 'back' }
+  /** Away at once, without the held minute. */
   | { type: 'leave' }
   | { type: 'ping'; at: number };
 
@@ -108,11 +110,26 @@ export type ServerMessage =
   | { type: 'pong'; at: number; now: number }
   | { type: 'error'; code: ErrorCode };
 
+/** The socket closes with this when the same seat is opened somewhere else. Do not reconnect: the two would fight. */
+export const CLOSED_ELSEWHERE = 4001;
+
+/** Plain text, not JSON, sent now and then to show there is still signal. The host can answer it without waking the table. */
+export const STILL_HERE = 'ping';
+export const STILL_HERE_ANSWER = 'pong';
+
 /**
  * HTTP, next to the socket:
  *   POST /api/tables          { settings }  -> { code }
- *   GET  /api/tables/:code                  -> { seats: { name, face }[], open: number, phase }  or 404
+ *   GET  /api/tables/:code                  -> TablePeek  or 404
  *   GET  /api/tables/:code/socket           -> WebSocket
  */
 export interface CreateTableResponse { code: string }
-export interface TablePeek { seats: { name: string; face: Face }[]; open: number; phase: Phase }
+export interface TablePeek {
+  seats: { name: string; face: Face }[];
+  /** Seats a new player could take now. 0 once the match has started. */
+  open: number;
+  phase: Phase;
+  /** null while nobody is seated. */
+  host: { name: string; face: Face } | null;
+  settings: TableSettings;
+}
