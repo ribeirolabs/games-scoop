@@ -5,6 +5,7 @@ import { emptySpots, SPOT_COUNT, type Spots } from '@scoop/rules';
 import type { Stage } from '../src/kit/index.ts';
 import { arrange, cardAt, clearBoards, emptyCount, fillRest, isComplete, nextFree, place, sortHand, spotOf, toHand, type Arrangement } from '../src/table/arrangement.ts';
 import { handXY, layoutTable, spotXY, type Rect } from '../src/table/layout.ts';
+import { HOLD, Press } from '../src/table/hold.ts';
 import { TableScene, type TableProps } from '../src/table/TableScene.ts';
 
 // The table is painted once on a canvas of its own. Nothing here looks at it.
@@ -229,46 +230,135 @@ describe('the table', () => {
     vi.useRealTimers();
   });
 
-  it('two quick taps fill from the hand and ask on the table, and slower or wider ones are two single taps', () => {
-    vi.useFakeTimers();
-    const { scene } = setUp(1, 0, { deadline: Date.now() + 60_000 }), look = scene.snapshot, hand = () => look().cards.hand.length;
-    const settle = () => { for (let i = 0; i < 240; i++) scene.step(1 / 120); }, wait = (ms: number) => { vi.advanceTimersByTime(ms); };
-    const tap = (x: number, y: number) => { scene.down(x, y, finger('pointerdown')); scene.up(x, y, finger('pointerup')); };
-    const card = (i: number): [number, number] => { const [x, y] = handXY(look().layout!, i, hand()); return [x, y]; };
-    settle();
-    const [x, y] = card(3);
-    tap(x, y); wait(500); settle(); tap(x, y); // slow, same place
-    expect(hand()).toBe(11);
-    wait(500); settle(); tap(...card(1)); wait(150); settle(); tap(...card(8)); // quick, two different cards
-    expect(hand()).toBe(9);
-    wait(500); settle();
-    const [a, b] = card(0), kept = look().cards.boards[0]!.filter(Boolean);
-    tap(a, b); wait(150); tap(a, b);
-    expect(hand()).toBe(0);
-    expect(look().cards.boards[0]).toEqual(expect.arrayContaining(kept));
-    tap(a, b); // the third of the burst
-    expect(hand()).toBe(0);
-    wait(500); tap(200, 5); settle(); wait(500);
+  describe('holding', () => {
+    /** One hand of 15 on a phone, cards at rest. */
+    function table(placed = 0, each = 15) {
+      const { scene, props } = setUp(1, 1, {}, [390, 844], each), look = scene.snapshot;
+      fill(scene, placed);
+      const wait = (ms: number) => { for (let t = 0; t < ms; t += 5) scene.step(0.005); };
+      wait(2000);
+      vi.mocked(props.onArrange).mockClear();
+      const card = (i: number) => handXY(look().layout!, i, look().cards.hand.length).slice(0, 2) as [number, number], spot = (i: number) => spotXY(look().layout!, 0, i);
+      const gap = (): [number, number] => { const { tables, boardY } = look().layout!; return [tables[0]!.x + 6, boardY + 40]; };
+      const down = (at: [number, number], id = 1) => scene.down(...at, finger('pointerdown', id)), up = (at: [number, number], type = 'pointerup', id = 1) => scene.up(...at, finger(type, id));
+      const move = ([x, y]: [number, number], dx: number, dy = 0) => scene.move(x + dx, y + dy, finger('pointermove'));
+      return { scene, props, look, wait, card, spot, gap, down, up, move };
+    }
 
-    // On a card: the first tap takes it back, the second puts it there again and asks.
-    const before = look().cards, [p, q] = spotXY(look().layout!, 0, 4);
-    tap(p, q); expect(hand()).toBe(1);
-    wait(150); tap(p, q);
-    expect(look()).toMatchObject({ asking: true });
-    expect(look().cards).toEqual(before);
-    scene.answer(true); // still the same burst
-    expect(hand()).toBe(0);
-    wait(400); tap(p, q); // beside the question
-    expect(look()).toMatchObject({ asking: false });
-    expect(hand()).toBe(0);
-    wait(500); settle(); tap(p, q); wait(100); tap(p, q); wait(400);
-    scene.answer(true);
-    expect(look()).toMatchObject({ asking: false });
-    expect(hand()).toBe(13);
-    // Nothing to reset: no question.
-    wait(500); tap(p, q); wait(100); tap(p, q);
-    expect(look()).toMatchObject({ asking: false });
-    vi.useRealTimers();
+    it('on the hand fills the rest, touches nothing before that, and letting go is not a tap', () => {
+      const { look, wait, card, down, up } = table(4), before = look(), at = card(2);
+      down(at);
+      wait(HOLD.full - 20);
+      expect(look()).toBe(before); // not even a card lifted
+      wait(40);
+      const { cards } = look();
+      expect(isComplete(cards)).toBe(true);
+      expect(cards).toEqual(fillRest(before.cards, 0));
+      up(at);
+      expect(look()).toMatchObject({ cards, picked: null, dragging: false });
+    });
+
+    it.each(['a card', 'the felt'])('on the table asks, starting on %s, and the answer decides', (where) => {
+      const { scene, look, wait, spot, gap, down, up } = table(13), before = look().cards, at = where === 'a card' ? spot(4) : gap();
+      down(at); wait(HOLD.full + 20);
+      expect(look()).toMatchObject({ asking: true, cards: before });
+      up(at);
+      expect(look()).toMatchObject({ asking: true, cards: before, picked: null });
+      down(at); up(at); // beside the question: no, and nothing else
+      expect(look()).toMatchObject({ asking: false, cards: before });
+      down(at); wait(HOLD.full + 20); up(at);
+      scene.answer(true);
+      expect(look().cards.hand).toHaveLength(15);
+    });
+
+    it.each([0, 300, 500, HOLD.full - 10])('moving after %i ms is a drag', (ms) => {
+      const { look, wait, card, spot, down, up, move } = table(), at = card(0), first = look().cards.hand[0], [x, y] = spot(6);
+      down(at); wait(ms); move(at, 5);
+      expect(look().dragging).toBe(false);
+      move(at, 8);
+      expect(look().dragging).toBe(true);
+      wait(1000);
+      move(at, x - at[0], y + 14 - at[1]); up([x, y + 14]);
+      expect(look().cards.boards[0]![6]).toBe(first);
+      expect(look().cards.hand).toHaveLength(14);
+    });
+
+    it('survives a small slip', () => {
+      const { look, wait, card, down, move } = table(), at = card(3);
+      down(at); wait(300); move(at, 5); wait(HOLD.full - 280);
+      expect(look().complete).toBe(true);
+    });
+
+    it('let go early is a tap, and let go later is nothing', () => {
+      const { look, wait, card, down, up } = table(), at = card(3);
+      down(at); wait(HOLD.tap + 20); up(at); wait(1000);
+      expect(look().cards.hand).toHaveLength(15);
+      down(at); wait(HOLD.tap - 20); up(at);
+      expect(look().cards.hand).toHaveLength(14);
+    });
+
+    it('two quick taps are two taps', () => {
+      const { look, wait, card, down, up } = table(), at = card(3);
+      for (let i = 0; i < 2; i++) { down(at); wait(40); up(at); wait(100); }
+      expect(look().cards.hand).toHaveLength(13);
+      expect(look()).toMatchObject({ asking: false, filling: false });
+    });
+
+    it.each(['second finger on the table', 'second finger elsewhere', 'pointercancel', 'something over the table', 'another card moved by keyboard'])('is cancelled by: %s', (what) => {
+      const { scene, look, wait, card, gap, down, up } = table(1), at = card(3);
+      down(at); wait(300);
+      if (what === 'second finger on the table') down(gap(), 2);
+      else if (what === 'second finger elsewhere') scene.otherFinger(2);
+      else if (what === 'pointercancel') up(at, 'pointercancel');
+      else if (what === 'something over the table') scene.forgetPress();
+      else { scene.press({ hand: 0 }); scene.press({ hand: 0 }); }
+      const { cards } = look();
+      wait(1000); up(at);
+      expect(look()).toMatchObject({ cards, asking: false, picked: null });
+    });
+
+    it('is cancelled by the end of the clock and by a hand that is set', () => {
+      for (const what of ['clock', 'set']) {
+        const { scene, props, look, wait, spot, down, up } = table(13), at = spot(4), before = look().cards;
+        down(at); wait(300);
+        scene.sync(what === 'set' ? { ...props, isSet: true } : { ...props, deadline: Date.now() - 1 });
+        wait(1000); up(at);
+        expect(look()).toMatchObject({ phase: what === 'set' ? 'wait' : 'over', asking: false, cards: before });
+      }
+    });
+
+    it('does nothing where there is nothing to do: cards left over, and an empty table', () => {
+      const full = table(13), left = full.card(0), { cards } = full.look();
+      full.down(left); full.wait(HOLD.full + 50); full.up(left);
+      expect(full.look()).toMatchObject({ cards, picked: null, asking: false });
+      const empty = table(0), felt = empty.gap();
+      empty.down(felt); empty.wait(HOLD.full + 50); empty.up(felt);
+      expect(empty.look()).toMatchObject({ asking: false });
+      expect(empty.look().cards.hand).toHaveLength(15);
+    });
+
+    it('keeps a leftover card that was already picked up', () => {
+      const { scene, look, wait, card, spot, down, up } = table(13);
+      down(card(0)); up(card(0)); wait(500);
+      const { picked } = look();
+      expect(picked).not.toBeNull();
+      down(spot(4)); wait(HOLD.full + 20); up(spot(4));
+      expect(look()).toMatchObject({ asking: true, picked });
+      scene.answer(false);
+      expect(look().picked).toBe(picked);
+    });
+
+    it('shows a ring only after a moment, and only where a hold does something', () => {
+      const press = new Press(1, 0, 0, true), nothing = new Press(1, 0, 0, false);
+      press.step((HOLD.show - 10) / 1000); nothing.step((HOLD.show - 10) / 1000);
+      expect([press.progress, nothing.progress]).toEqual([null, null]);
+      press.step(0.02); nothing.step(0.02);
+      expect(press.progress).toBeCloseTo(0.02, 1);
+      expect(nothing.progress).toBeNull();
+      expect(press.step(1)).toBe(true);
+      expect(press.step(1)).toBe(false); // once
+      expect([press.progress, press.isTap]).toEqual([null, false]);
+    });
   });
 
   it.each(['tap', 'drag'])('with every spot filled, a leftover swaps with a placed card by %s, and Set hand stays on', (how) => {
@@ -305,12 +395,7 @@ describe('the table', () => {
     tap(free[0], free[1]);
     expect(look()).toMatchObject({ complete: true });
     expect(look().cards.boards[0]![6]).toBe(b);
-    // Two quick taps on the leftovers have nothing to fill.
-    const [px, py] = leftover(0), now = look().cards;
-    scene.down(px, py, finger('pointerdown')); scene.up(px, py, finger('pointerup')); wait(120); scene.down(px, py, finger('pointerdown')); scene.up(px, py, finger('pointerup'));
-    expect(look().cards).toEqual(now);
-    expect(look()).toMatchObject({ picked: null, asking: false });
-    wait(500);
+    const now = look().cards;
     scene.setHand();
     expect(vi.mocked(props.onSet).mock.lastCall![0]).toEqual(now.boards);
     vi.useRealTimers();

@@ -36,10 +36,10 @@ export const en = {
     askReset: 'Reset the table?',
     askResetBoth: 'Reset both hands?',
     keep: 'Keep',
-    hintFill: { tap: 'Double tap your hand to fill the rest', click: 'Double click your hand to fill the rest' },
+    hintFill: 'Hold your hand to fill the rest',
     /** A card left over is picked up, with every spot filled. */
     hintSwap: { tap: 'Tap a card on the table to swap', click: 'Click a card on the table to swap' },
-    hintReset: { tap: 'Double tap the table to reset', click: 'Double click the table to reset' },
+    hintReset: 'Hold the table to reset',
     fill: 'Fill the rest',
     hint: 'Drag the cards up, or tap them',
     setTag: 'Set',
