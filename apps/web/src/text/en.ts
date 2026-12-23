@@ -185,7 +185,21 @@ export const en = {
   menus: {},
 
   /** Lost signal and errors. */
-  signal: {},
+  signal: {
+    /** By the code in `TableState.error` or `NetError.code`. */
+    errors: {
+      'no-table': 'No table with that code.',
+      full: 'That table is full.',
+      started: 'That match has already started.',
+      'bad-message': 'Something went wrong. Try again.',
+      'not-allowed': 'You can’t do that right now.',
+      'too-many-tries': 'Too many tries. Wait a minute.',
+      'old-version': 'There is a newer version. Reload the page.',
+      'no-signal': 'No signal. Check your connection.',
+    },
+    /** The link is `closed` with no error, and the player did not leave. */
+    elsewhere: 'This seat is open on another screen.',
+  },
 
   /** One hand, two hands, records. */
   solo: {},

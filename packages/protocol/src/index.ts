@@ -90,8 +90,11 @@ export type ClientMessage =
   | { type: 'set'; round: number; spots: Spots }
   /** Take a set hand back, while someone is still arranging. */
   | { type: 'edit'; round: number }
-  /** Finished watching the showdown, or the standings. */
-  | { type: 'next'; round: number }
+  /**
+   * Finished watching the showdown, or the standings. `phase` says which, so a late one is not taken for the other.
+   * The client in src/net fills it in with the phase on screen.
+   */
+  | { type: 'next'; round: number; phase?: 'showdown' | 'standings' }
   /** "I'm back", from someone who is away. They are dealt in next round. */
   | { type: 'back' }
   /** Away at once, without the held minute. */
@@ -106,6 +109,13 @@ export type ServerMessage =
   | { type: 'table'; view: TableView; now: number }
   | { type: 'pong'; at: number; now: number }
   | { type: 'error'; code: ErrorCode };
+
+/** The socket closes with this when the same seat is opened somewhere else. Do not reconnect: the two would fight. */
+export const CLOSED_ELSEWHERE = 4001;
+
+/** Plain text, not JSON, sent now and then to show there is still signal. The host can answer it without waking the table. */
+export const STILL_HERE = 'ping';
+export const STILL_HERE_ANSWER = 'pong';
 
 /**
  * HTTP, next to the socket:

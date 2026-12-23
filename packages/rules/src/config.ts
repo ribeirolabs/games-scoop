@@ -15,6 +15,12 @@ export const DEFAULT_SETTINGS: TableSettings = { rounds: 10, clock: 90, seats: 4
 export const SEAT_HELD_SECONDS = 60;
 /** With fewer players than this, the match pauses until someone is back. */
 export const MIN_PLAYERS = 2;
+/**
+ * How long the slowest player can hold up the others after a round. Everyone pressing on ends it sooner.
+ * The standings take a while to play out, and are read after that.
+ */
+export const SHOWDOWN_SECONDS = 60;
+export const STANDINGS_SECONDS = 45;
 export const SOLO_CLOCK = { one: 90, two: 150 } as const;
 export const SOLO_RUN = { one: 10, two: 5 } as const;
 

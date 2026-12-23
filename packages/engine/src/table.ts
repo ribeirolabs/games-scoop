@@ -1,0 +1,357 @@
+import { CODE_ALPHABET, PROTOCOL_VERSION, type ClientMessage, type ErrorCode, type Face, type Phase, type SeatIndex, type Showdown } from '@scoop/protocol';
+import {
+  emptySpots, isLegalPlacement, MIN_PLAYERS, placedCount, rowsFromSpots, SEAT_HELD_SECONDS, settle, SHOWDOWN_SECONDS, SPOT_COUNT,
+  STANDINGS_SECONDS, type Entry, type Spots, type TableSettings,
+} from '@scoop/rules';
+import { DECK, shuffle, type Card, type RandomInt } from 'poker-hands';
+import { isFace } from './messages.ts';
+
+const SECOND = 1000, MINUTE = 60 * SECOND;
+/** A hand sent just before the clock ends still counts when it lands this much later. */
+export const GRACE_MS = SECOND;
+/** A table with nobody there goes after this long. */
+export const EMPTY_TABLE_MS = 30 * MINUTE;
+/** A table where people are connected but nothing happens goes after this long. */
+export const QUIET_TABLE_MS = 6 * 60 * MINUTE;
+const TABLE_VERSION = 1;
+const SEATS_MAX = 4;
+
+export interface Hand { dealt: Card[]; spots: Spots; set: boolean }
+
+export interface Seat {
+  seat: SeatIndex;
+  /** Proves who you are when you come back. Only its owner ever sees it. */
+  token: string;
+  name: string;
+  face: Face;
+  connected: boolean;
+  /** Set while a dropped seat is held. */
+  heldUntil: number | null;
+  /** Not in the game for now: nobody waits for them and they get no cards. They keep their seat and points. */
+  away: boolean;
+  /** Away, connected, and asked to be dealt in again. */
+  returning: boolean;
+  ready: boolean;
+  total: number;
+  /** Cards this round. null when not dealt in. */
+  hand: Hand | null;
+}
+
+/** Everything about one table. Plain JSON, so a host can store it anywhere. Holds every card: never send it to anyone. */
+export interface Table {
+  v: number;
+  code: string;
+  phase: Phase;
+  settings: TableSettings;
+  round: number;
+  /** The host. null while nobody is seated. */
+  owner: SeatIndex | null;
+  /** null in `standings` means paused: too few players to deal. */
+  deadline: number | null;
+  /** In seat order. */
+  seats: Seat[];
+  showdown: Showdown | null;
+  expiresAt: number;
+}
+
+/** What the engine needs from outside. */
+export interface Env { now: number; randomInt: RandomInt }
+
+export type TableEvent =
+  /** `seat` is null until this connection has said hello. */
+  | { type: 'message'; seat: SeatIndex | null; message: ClientMessage | null }
+  /** Nobody is connected to this seat any more. */
+  | { type: 'drop'; seat: SeatIndex }
+  /** The time `wakeAt` asked for has come. Too early or too often does no harm. */
+  | { type: 'wake' };
+
+export interface Step {
+  table: Table;
+  /** Send everyone their view again. */
+  tell: boolean;
+  /** Answer this connection only. */
+  error: ErrorCode | null;
+  /** The connection now plays this seat: send `welcome`, and close any other connection to it. */
+  welcome: { seat: SeatIndex; token: string } | null;
+  /** The connection left on purpose: close it. */
+  left: boolean;
+  /** The table is finished with: close everyone and forget it. */
+  over: boolean;
+}
+
+export function createTable(code: string, settings: TableSettings, { now }: Pick<Env, 'now'>): Table {
+  return { v: TABLE_VERSION, code, phase: 'waiting', settings, round: 0, owner: null, deadline: null, seats: [], showdown: null, expiresAt: now + EMPTY_TABLE_MS };
+}
+
+/** A stored table, or null when there is none or an older version of the game wrote it. */
+export const restoreTable = (stored: unknown): Table | null => ((stored as Table | null)?.v === TABLE_VERSION ? (stored as Table) : null);
+
+/** When to send the next `wake`. */
+export function wakeAt(t: Table): number {
+  const times = [t.expiresAt];
+  if (t.deadline !== null) times.push(endOf(t, t.deadline));
+  for (const s of t.seats) if (s.heldUntil !== null) times.push(s.heldUntil);
+  return Math.min(...times);
+}
+
+/** The only way a table changes. The table passed in is left as it was. */
+export function step(before: Table, event: TableEvent, env: Env): Step {
+  const t = JSON.parse(JSON.stringify(before)) as Table;
+  const out: Step = { table: t, tell: false, error: null, welcome: null, left: false, over: false };
+  if (event.type === 'wake') wake(t, env, out);
+  else if (event.type === 'drop') drop(t, event.seat, env, out);
+  else receive(t, event.seat, event.message, env, out);
+  if (out.error) return { ...out, table: before, tell: false };
+  if (event.type !== 'wake') keep(t, env.now);
+  return out;
+}
+
+// ---- Messages
+
+function receive(t: Table, from: SeatIndex | null, m: ClientMessage | null, env: Env, out: Step): void {
+  if (!m) return refuse(out, 'bad-message');
+  // Answered by the host, which has the clock. Nothing to do with the table.
+  if (m.type === 'ping') return;
+  if (from === null) return m.type === 'hello' ? hello(t, m, env, out) : refuse(out, 'bad-message');
+  const me = seatAt(t, from);
+  if (!me?.connected) return refuse(out, 'not-allowed');
+  const isHost = t.owner === from;
+
+  switch (m.type) {
+    case 'hello':
+      return refuse(out, 'bad-message');
+
+    case 'ready':
+      if (t.phase !== 'waiting') return;
+      me.ready = m.ready;
+      break;
+
+    case 'settings':
+      if (!isHost || t.phase !== 'waiting' || m.settings.seats < t.seats.length) return refuse(out, 'not-allowed');
+      t.settings = m.settings;
+      break;
+
+    case 'start':
+      if (!isHost) return refuse(out, 'not-allowed');
+      if (t.phase === 'finished') backToWaiting(t);
+      else if (t.phase === 'waiting' && canStart(t)) startMatch(t, env);
+      else return refuse(out, 'not-allowed');
+      break;
+
+    case 'arrange':
+    case 'set': {
+      // Late ones are normal when the clock ends. Nothing to complain about.
+      if (t.phase !== 'arranging' || m.round !== t.round || !me.hand || me.away) return;
+      if (!isLegalPlacement(m.spots, me.hand.dealt)) return refuse(out, 'bad-message');
+      const placed = placedCount(m.spots);
+      if (m.type === 'arrange' ? me.hand.set : placed < SPOT_COUNT) return refuse(out, 'not-allowed');
+      const seen = placedCount(me.hand.spots) !== placed || m.type === 'set';
+      me.hand = { dealt: me.hand.dealt, spots: m.spots, set: m.type === 'set' };
+      if (!seen) return;
+      break;
+    }
+
+    case 'edit':
+      if (t.phase !== 'arranging' || m.round !== t.round || !me.hand || me.away) return;
+      me.hand.set = false;
+      break;
+
+    case 'next':
+      if ((t.phase !== 'showdown' && t.phase !== 'standings') || m.round !== t.round || (m.phase ?? t.phase) !== t.phase || me.away) return;
+      me.ready = true;
+      break;
+
+    case 'back':
+      if (!me.away) return;
+      // No next round to wait for.
+      if (t.phase === 'finished') me.away = false;
+      else me.returning = true;
+      break;
+
+    case 'leave':
+      if (t.phase === 'waiting') removeSeat(t, me);
+      else goAway(me);
+      out.left = true;
+      break;
+  }
+  out.tell = true;
+  advance(t, env);
+}
+
+function hello(t: Table, m: Extract<ClientMessage, { type: 'hello' }>, env: Env, out: Step): void {
+  if (m.version !== PROTOCOL_VERSION) return refuse(out, 'old-version');
+  if (!m.name || !isFace(m.face)) return refuse(out, 'bad-message');
+  let me = m.token ? t.seats.find((s) => s.token === m.token) : undefined;
+  if (!me) {
+    if (t.phase !== 'waiting') return refuse(out, 'started');
+    const free = Array.from({ length: SEATS_MAX }, (_, i) => i).find((i) => !seatAt(t, i));
+    if (free === undefined || t.seats.length >= t.settings.seats) return refuse(out, 'full');
+    me = {
+      seat: free, token: newToken(env.randomInt), name: '', face: m.face, connected: true, heldUntil: null,
+      away: false, returning: false, ready: false, total: 0, hand: null,
+    };
+    t.seats.push(me);
+    t.seats.sort((a, b) => a.seat - b.seat);
+    t.owner ??= me.seat;
+  }
+  Object.assign(me, { name: m.name, face: m.face, connected: true, heldUntil: null });
+  out.welcome = { seat: me.seat, token: me.token };
+  out.tell = true;
+  advance(t, env);
+}
+
+/** 130 random bits. */
+const newToken = (randomInt: RandomInt): string => Array.from({ length: 26 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
+
+function refuse(out: Step, code: ErrorCode): void {
+  out.error = code;
+}
+
+// ---- Coming and going
+
+function drop(t: Table, seat: SeatIndex, env: Env, out: Step): void {
+  const them = seatAt(t, seat);
+  if (!them?.connected) return;
+  // Someone away has no seat being held: they already lost their place in the round.
+  Object.assign(them, { connected: false, returning: false, heldUntil: them.away ? null : env.now + SEAT_HELD_SECONDS * SECOND });
+  out.tell = true;
+  advance(t, env);
+}
+
+function goAway(seat: Seat): void {
+  Object.assign(seat, { connected: false, heldUntil: null, away: true, returning: false });
+}
+
+function removeSeat(t: Table, seat: Seat): void {
+  t.seats = t.seats.filter((s) => s !== seat);
+}
+
+/** When the host is away or gone, the next player round the table takes over, for good. With nobody to take over it stays. */
+function checkHost(t: Table): void {
+  if (!t.seats.length) t.owner = null;
+  const owner = t.owner;
+  if (owner === null || seatAt(t, owner)?.away === false) return;
+  const able = t.seats.filter((s) => !s.away), here = able.filter((s) => s.connected);
+  const next = here.length ? here : able;
+  t.owner = (next.find((s) => s.seat > owner) ?? next[0])?.seat ?? owner;
+}
+
+// ---- A match
+
+const canStart = (t: Table): boolean => t.seats.length >= MIN_PLAYERS && t.seats.every((s) => s.connected && (s.ready || s.seat === t.owner));
+
+function startMatch(t: Table, env: Env): void {
+  for (const s of t.seats) s.total = 0;
+  t.round = 0;
+  deal(t, env);
+}
+
+function deal(t: Table, { now, randomInt }: Env): void {
+  const deck = shuffle(DECK, randomInt);
+  t.phase = 'arranging';
+  t.round++;
+  t.deadline = now + t.settings.clock * SECOND;
+  t.showdown = null;
+  for (const s of t.seats) {
+    s.ready = false;
+    if (s.returning) Object.assign(s, { away: false, returning: false });
+    s.hand = s.away ? null : { dealt: deck.splice(0, SPOT_COUNT), spots: emptySpots(), set: false };
+  }
+  checkHost(t);
+}
+
+/** After anything that happened: a new host if needed, then move on if nothing is left to wait for. */
+function advance(t: Table, env: Env): void {
+  checkHost(t);
+  if (t.phase === 'arranging') {
+    // A dropped player is waited for while their seat is held.
+    if (t.seats.every((s) => !s.hand || s.hand.set || s.away)) reveal(t, env.now);
+  } else if (t.phase === 'standings' && t.deadline === null) {
+    if (canDeal(t)) deal(t, env);
+  } else if (t.phase === 'showdown' || t.phase === 'standings') {
+    const here = t.seats.filter((s) => s.connected && !s.away);
+    if (here.length && here.every((s) => s.ready)) nextPhase(t, env);
+  }
+}
+
+function nextPhase(t: Table, env: Env): void {
+  if (t.phase === 'showdown') {
+    t.phase = 'standings';
+    for (const s of t.seats) s.ready = false;
+    t.deadline = env.now + STANDINGS_SECONDS * SECOND;
+  } else if (t.round >= t.settings.rounds) finish(t);
+  else if (canDeal(t)) deal(t, env);
+  else t.deadline = null;
+}
+
+/** Enough players, and at least one of them with signal. */
+function canDeal(t: Table): boolean {
+  const able = t.seats.filter((s) => !s.away || s.returning);
+  return able.length >= MIN_PLAYERS && able.some((s) => s.connected);
+}
+
+function reveal(t: Table, now: number): void {
+  const dealt = t.seats.filter((s) => s.hand);
+  const entries = dealt.map((s): Entry => {
+    const rows = rowsFromSpots(s.hand!.spots);
+    return rows ? { status: 'played', rows } : { status: s.connected && !s.away ? 'out-of-time' : 'sat-out' };
+  });
+  const result = settle(entries, { bonuses: t.settings.bonuses });
+  t.showdown = {
+    seats: dealt.map((s) => s.seat),
+    rows: entries.map((e) => (e.status === 'played' ? e.rows : null)),
+    result,
+    before: dealt.map((s) => s.total),
+  };
+  dealt.forEach((s, i) => {
+    s.total += result.players[i]!.points;
+    s.hand = null;
+  });
+  for (const s of t.seats) s.ready = false;
+  t.phase = 'showdown';
+  t.deadline = now + SHOWDOWN_SECONDS * SECOND;
+}
+
+function finish(t: Table): void {
+  t.phase = 'finished';
+  t.deadline = null;
+  for (const s of t.seats) Object.assign(s, { hand: null, ready: false });
+}
+
+/** Play again: whoever is still here, back in the waiting room, points at zero. */
+function backToWaiting(t: Table): void {
+  t.seats = t.seats.filter((s) => s.connected || !s.away);
+  for (const s of t.seats) Object.assign(s, { away: false, returning: false, ready: false, total: 0 });
+  Object.assign(t, { phase: 'waiting', round: 0, showdown: null, deadline: null });
+}
+
+// ---- Time
+
+function wake(t: Table, env: Env, out: Step): void {
+  if (env.now >= t.expiresAt) {
+    out.over = true;
+    return;
+  }
+  for (const s of [...t.seats]) {
+    if (s.heldUntil === null || env.now < s.heldUntil) continue;
+    out.tell = true;
+    if (t.phase === 'waiting') removeSeat(t, s);
+    else goAway(s);
+  }
+  if (out.tell) advance(t, env);
+  if (t.deadline !== null && env.now >= endOf(t, t.deadline)) {
+    out.tell = true;
+    if (t.phase === 'arranging') reveal(t, env.now);
+    else nextPhase(t, env);
+  }
+}
+
+const endOf = (t: Table, deadline: number): number => deadline + (t.phase === 'arranging' ? GRACE_MS : 0);
+
+/** Push the end of the table's life back. In big steps, so the host rarely has to move its alarm. */
+function keep(t: Table, now: number): void {
+  const until = now + (t.seats.some((s) => s.connected) ? QUIET_TABLE_MS : EMPTY_TABLE_MS);
+  if (until < t.expiresAt || until > t.expiresAt + 10 * MINUTE) t.expiresAt = until;
+}
+
+export const seatAt = (t: Table, seat: SeatIndex): Seat | undefined => t.seats.find((s) => s.seat === seat);
