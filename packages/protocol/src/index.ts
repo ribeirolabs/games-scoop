@@ -82,11 +82,11 @@ export interface TableView {
   host: SeatIndex;
   /** Taken seats only, in seat order. */
   seats: SeatView[];
-  /** When this phase ends by itself. Server time, ms. */
+  /** When this phase ends by itself. Server time, ms. null in `standings`: stopped, with too few players to go on. */
   deadline: number | null;
   /** During `arranging`, if you were dealt in. */
   hand: MyHand | null;
-  /** From `showdown` until the next deal. */
+  /** From `showdown` until the next deal. null in `standings` when the round was called off; `round` is then the last one that counted. */
   showdown: Showdown | null;
   /** In `finished` only. */
   facts: MatchFacts | null;
@@ -111,6 +111,8 @@ export type ClientMessage =
   | { type: 'next'; round: number; phase?: 'showdown' | 'standings' }
   /** "I'm back", from someone who is away. They are dealt in next round. */
   | { type: 'back' }
+  /** To the final standings, from the only player left while the match is stopped. Ignored at any other time. */
+  | { type: 'end' }
   /** Away at once, without the held minute. */
   | { type: 'leave' }
   | { type: 'ping'; at: number };

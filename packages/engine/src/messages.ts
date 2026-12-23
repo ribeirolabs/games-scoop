@@ -40,6 +40,7 @@ export function readMessage(text: unknown): ClientMessage | null {
       return typeof m.at === 'number' ? { type: 'ping', at: m.at } : null;
     case 'start':
     case 'back':
+    case 'end':
     case 'leave':
       return { type: m.type };
     default:
