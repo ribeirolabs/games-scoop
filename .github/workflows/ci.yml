@@ -20,7 +20,7 @@ jobs:
       - run: npm test
       # The copy for GitHub Pages. This address is public, not a secret. Take it out and that copy plays alone only.
       - run: npm run build
-        env: { VITE_SERVER_URL: 'https://scoop.apps-a15.workers.dev' }
+        env: { VITE_SERVER_URL: 'https://scoop.ribeirolabs.games' }
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with: { path: apps/web/dist }

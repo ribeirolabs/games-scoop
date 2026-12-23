@@ -20,7 +20,7 @@ For phones on the same wifi, use the computer's address instead of `localhost`.
 `npm test -w @scoop/server` starts its own copy, with nothing to set up.
 
 ## Online
-It is at https://scoop.apps-a15.workers.dev, on Cloudflare's free plan. Every merge to `main` builds and publishes it by itself. Cloudflare is connected to this one repository, so there is no token to keep.
+It is at https://scoop.ribeirolabs.games, on Cloudflare's free plan. https://scoop.apps-a15.workers.dev is the same server. Every merge to `main` builds and publishes it by itself. Cloudflare is connected to this one repository, so there is no token to keep.
 
 The settings are in the Cloudflare dashboard, under Workers & Pages > `scoop` > Settings > Build:
 
@@ -32,11 +32,13 @@ The settings are in the Cloudflare dashboard, under Workers & Pages > `scoop` > 
 | Deploy command | `npx wrangler deploy` | |
 | Preview builds | Off | Only `main` is published |
 
+The domain is registered at Namecheap, with its nameservers set to Cloudflare's. The address is connected to the game in the `scoop` Worker's Domains tab.
+
 By hand, from a computer: `npx wrangler login`, then `npm run deploy -w @scoop/server`.
 
 To play the whole test match on it, about 4 minutes and one table:
 ```
-SCOOP_URL=https://scoop.apps-a15.workers.dev npx -w @scoop/e2e playwright test
+SCOOP_URL=https://scoop.ribeirolabs.games npx -w @scoop/e2e playwright test
 ```
 
 The GitHub Pages copy plays on the same server:
