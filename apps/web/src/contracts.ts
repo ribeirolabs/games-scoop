@@ -84,6 +84,8 @@ export interface TableClient {
   /** Returns how to stop listening. Works with useSyncExternalStore. */
   subscribe(listener: () => void): () => void;
   send(message: ClientMessage): void;
+  /** Try again right now instead of waiting for the next attempt. For the "Try now" button. */
+  retry?(): void;
   close(): void;
 }
 /** What src/net/index.ts exports. `online` is false when the build has no server, as on GitHub Pages. */

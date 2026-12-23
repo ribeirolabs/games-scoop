@@ -29,6 +29,8 @@ export interface SeatView {
   heldUntil: number | null;
   /** Missed too many rounds, or left. The host has to choose what happens. */
   gone: boolean;
+  /** The host chose to play on without them. Not dealt in any more, and their points stay as they are. */
+  out?: boolean;
   /** The computer plays this seat. */
   bot: boolean;
   /** Ready to start, or ready for the next round. */
@@ -92,8 +94,11 @@ export type ClientMessage =
   | { type: 'set'; round: number; spots: Spots }
   /** Take a set hand back, while someone is still arranging. */
   | { type: 'edit'; round: number }
-  /** Finished watching the showdown, or the standings. */
-  | { type: 'next'; round: number }
+  /**
+   * Finished watching the showdown, or the standings. `phase` says which, so a late one is not taken for the other.
+   * The client in src/net fills it in with the phase on screen.
+   */
+  | { type: 'next'; round: number; phase?: 'showdown' | 'standings' }
   /** Host only, when `seat` is gone. */
   | { type: 'choose'; seat: SeatIndex; choice: HostChoice }
   | { type: 'leave' }
