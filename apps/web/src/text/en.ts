@@ -55,8 +55,10 @@ export const en = {
     hold: 'Hold to speed up',
     ready: 'Ready',
     noSignal: 'No signal',
-    gone: 'Gone',
-    computer: 'Computer',
+    away: 'Away',
+    returning: 'Back next round',
+    /** Where the longer one does not fit. */
+    returningShort: 'Returning',
 
     next: (round: number) => `Ready for round ${round}`,
     toPodium: 'See who takes the table',
@@ -65,6 +67,9 @@ export const en = {
     waitingForMany: (n: number) => `Waiting for ${n} players`,
     waitingForYou: 'Waiting for you',
     everyoneReady: 'Everyone is ready',
+    paused: 'Paused. Waiting for someone to come back',
+    youAreAway: 'You are away',
+    youAreReturning: 'You are in from the next round',
 
     you: 'You',
     youTake: 'take the table',

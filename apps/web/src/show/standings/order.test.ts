@@ -2,7 +2,7 @@ import type { SeatView, Showdown } from '@scoop/protocol';
 import { describe, expect, it } from 'vitest';
 import { cases, seat, ends } from './samples.ts';
 import { againstYou, applyPass, crownMoves, leaders, passes, places, podium, reveals, standings } from './order.ts';
-import { againstLine, noteFor, winnerTitle } from './words.ts';
+import { againstLine, isPaused, noteFor, winnerTitle } from './words.ts';
 
 const run = (values: number[]) => {
   const order = [...values];
@@ -90,10 +90,26 @@ describe('words', () => {
     expect(line('You fouled, and so did Teo')).toEqual(['You both fouled', 'You fouled −6', 'You fouled −6, bonus −12']);
     expect(line('Two players, you were scooped')).toEqual(['Rows −3, scoop −3, bonus −14']);
   });
-  it('puts the computer and a lost signal before ready', () => {
-    expect(noteFor(seat(0, 'A', 'teo', 0, { bot: true, ready: true }), true)).toBe('Computer');
+  it('puts away and a lost signal before ready', () => {
+    expect(noteFor(seat(0, 'A', 'teo', 0, { away: true, ready: true }), true)).toBe('Away');
+    expect(noteFor(seat(0, 'A', 'teo', 0, { away: true, returning: true }), true)).toBe('Back next round');
     expect(noteFor(seat(0, 'A', 'teo', 0, { connected: false, ready: true }), true)).toBe('No signal');
     expect(noteFor(seat(0, 'A', 'teo', 0, { ready: true }), false)).toBe('');
+  });
+});
+
+describe('away players', () => {
+  it('keep their total, show no change and are not scored against', () => {
+    const { showdown, seats, you } = cases['Bia is away, Teo is coming back']!;
+    expect(standings(showdown, seats).filter((r) => r.seat > 1).map((r) => [r.add, r.was, r.total])).toEqual([[null, -20, -20], [null, -32, -32]]);
+    expect(againstYou(showdown, you, showdown.seats).map((a) => a.seat)).toEqual([1]);
+  });
+  it('pause the match only when fewer than 2 can play and the clock is off', () => {
+    const table = (...more: Partial<SeatView>[]) => more.map((m, i) => seat(i, 'A', 'teo', 0, m));
+    expect(isPaused(table({}, { away: true }), null)).toBe(true);
+    expect(isPaused(table({}, { away: true }), 5)).toBe(false);
+    expect(isPaused(table({}, { away: true, returning: true }), null)).toBe(false);
+    expect(isPaused(table({}, { connected: false }), null)).toBe(false);
   });
 });
 

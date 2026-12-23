@@ -1,5 +1,8 @@
 import type { Stage } from '../../kit/index.ts';
 
+/** Words and numbers of someone who is away. Still easy to read. */
+export const FADED = '#9a8aa8';
+
 const font = (size: number, big = false) => `${size}px ${big ? "'Jacquard 24'" : "'Jersey 10'"}, monospace`;
 
 export function widthOf(stage: Stage, t: string, size: number, big = false): number {

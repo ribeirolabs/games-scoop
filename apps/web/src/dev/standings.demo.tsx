@@ -33,11 +33,11 @@ export default function StandingsDemo() {
 /** Plays the server: the others get ready one by one, and you do when you tap. */
 function Standings({ name }: { name: string }) {
   const c = cases[name]!, [seats, setSeats] = useState(c.seats), [deadline] = useState(() => Date.now() + 38_000);
-  const ready = (seat: number) => setSeats((all: SeatView[]) => all.map((s) => (s.seat === seat && s.connected ? { ...s, ready: true } : s)));
+  const ready = (seat: number) => setSeats((all: SeatView[]) => all.map((s) => (s.seat === seat && s.connected && !s.away ? { ...s, ready: true } : s)));
   useEffect(() => {
     const timers = c.seats.slice(1).map((s, i) => setTimeout(() => ready(s.seat), 11_000 + i * 4_000));
     return () => timers.forEach(clearTimeout);
   }, []);
   // A fresh copy each time, as if it had just come over the wire.
-  return <StandingsScreen {...c} showdown={structuredClone(c.showdown)} seats={seats} deadline={deadline} onNext={() => setTimeout(() => ready(c.you), 200)} />;
+  return <StandingsScreen {...c} showdown={structuredClone(c.showdown)} seats={seats} deadline={c.paused ? null : deadline} onNext={() => setTimeout(() => ready(c.you), 200)} />;
 }

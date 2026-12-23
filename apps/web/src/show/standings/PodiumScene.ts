@@ -2,9 +2,9 @@ import type { SeatIndex, SeatView } from '@scoop/protocol';
 import { buzz, COL, faceSprite, feel, px, S, sprite, still, type Scene, type Stage } from '../../kit/index.ts';
 import { settings } from '../../settings.ts';
 import { signed, text } from '../../text/index.ts';
-import { at, fit, widthOf } from './draw.ts';
+import { at, FADED, fit, widthOf } from './draw.ts';
 import { reveals, type Podium } from './order.ts';
-import { nameOf, winnerTitle } from './words.ts';
+import { isOut, nameOf, winnerTitle } from './words.ts';
 
 interface Block extends Podium {
   label: string;
@@ -26,7 +26,7 @@ export class PodiumScene implements Scene {
   done = false;
   private stage!: Stage;
   private blocks: Block[] = [];
-  private notes = new Map<SeatIndex, string>();
+  private out = new Set<SeatIndex>();
   private full = 270;
   private titleAt = 0;
   private crownAt = 0;
@@ -54,9 +54,9 @@ export class PodiumScene implements Scene {
     for (const b of this.blocks) if (b.th > 0) b.th = this.tall(b);
   }
 
-  /** The computer playing a seat is worth saying. Anything else no longer matters. */
+  /** Away players keep their place, in grey. */
   update(seats: readonly SeatView[]): void {
-    this.notes = new Map(seats.filter((s) => s.bot).map((s) => [s.seat, text.standings.computer]));
+    this.out = new Set(seats.filter(isOut).map((s) => s.seat));
   }
 
   canHurry(): boolean { return !this.done; }
@@ -157,7 +157,7 @@ export class PodiumScene implements Scene {
 
   private block(b: Block): void {
     if (b.h < -85) return;
-    const { stage } = this, { g, W, H } = stage, x = this.x(b), y = H - BASE - b.h, first = b.place === 1, w = this.colW, sq = b.sq * (feel().shake ? 1 : 0.3);
+    const { stage } = this, { g, W, H } = stage, x = this.x(b), y = H - BASE - b.h, first = b.place === 1, w = this.colW, out = this.out.has(b.seat), sq = b.sq * (feel().shake ? 1 : 0.3);
     const fw = this.faceW * (1 + sq * 0.14), fh = this.faceW * (68 / 58) * (1 - sq * 0.2), h = Math.max(0, b.h);
     const [main, light, shade] = first ? [COL.gold, '#ffe1a0', COL.dk] : [COL.panelShade, COL.panelEdge, '#241a30'];
     g.save();
@@ -167,17 +167,22 @@ export class PodiumScene implements Scene {
     stage.box(x - w / 2, y, w, h, main);
     stage.box(x - w / 2, y, w, 8, light);
     stage.box(x + w / 2 - 8, y + 8, 8, h, shade);
-    stage.text(String(b.place), x - 4, y + (first ? 34 : 28), first ? 48 : 34, first ? COL.ink : COL.lilac);
+    stage.text(String(b.place), x - 4, y + (first ? 34 : out ? 24 : 28), first ? 48 : 34, first ? COL.ink : COL.lilac);
     stage.box(x - fw / 2 - 4, y - fh - 4, fw + 8, fh + 4, first ? COL.lit : '#8a6aa6');
     g.drawImage(faceSprite(b.face, b.shocked && b.seat !== this.you), x - fw / 2, y - fh, fw, fh);
+    if (out) {
+      g.globalAlpha = 0.6;
+      stage.box(x - fw / 2, y - fh, fw, fh, COL.panel);
+      g.globalAlpha = 1;
+    }
     g.restore();
     if (b.shown) {
       const z = 1 + Math.exp(-(stage.T - b.shown) * 10) * 0.8 * (feel().shake ? 1 : 0.4), t = signed(b.total);
       at(stage, x, y - fh - 20 - (first && this.crownAt ? 22 : 0), z, () =>
-        stage.text(t, 0, 0, fit(stage, t, w, first ? 46 : 34), b.total < 0 ? COL.coral : COL.lit, { shadow: '#1f0812', depth: 3 }));
-      const name = this.nameLines(b.label, w - 12), note = this.notes.get(b.seat);
-      name.forEach((line, i) => stage.text(line, x - 4, H - 37 - (name.length - 1 - i) * 16, fit(stage, line, w - 12, 22), first ? COL.ink : COL.cream));
-      if (note) stage.text(note, x - 4, H - 38 - name.length * 16, 16, first ? COL.ink : COL.lilac);
+        stage.text(t, 0, 0, fit(stage, t, w, first ? 46 : 34), out ? COL.lilac : b.total < 0 ? COL.coral : COL.lit, { shadow: '#1f0812', depth: 3 }));
+      const name = this.nameLines(b.label, w - 12), quiet = first ? COL.ink : out ? FADED : COL.lilac;
+      name.forEach((line, i) => stage.text(line, x - 4, H - 37 - (name.length - 1 - i) * 16, fit(stage, line, w - 12, 22), first ? COL.ink : out ? FADED : COL.cream));
+      if (out) stage.text(text.standings.away, x - 4, H - 38 - name.length * 16, 16, quiet);
     }
     if (first && this.crownAt) {
       const u = Math.min(1, (stage.T - this.crownAt) / 0.2), yy = y - fh - 14 - (1 - u * u) * 170;

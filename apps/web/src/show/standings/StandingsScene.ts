@@ -1,9 +1,9 @@
 import type { SeatIndex, SeatView } from '@scoop/protocol';
 import { buzz, COL, feel, hiss, S, sprite, type Scene, type Stage } from '../../kit/index.ts';
 import { signed, text } from '../../text/index.ts';
-import { at, fit, widthOf } from './draw.ts';
+import { at, FADED, fit, widthOf } from './draw.ts';
 import { allLevel, applyPass, crownMoves, leaders, passes, places, type Standing } from './order.ts';
-import { nameOf, noteFor } from './words.ts';
+import { isOut, nameOf, noteFor } from './words.ts';
 
 /** Where the rows go once the details are up, in stage units. */
 export interface Dock { x: number; y: number; w: number; h: number }
@@ -11,6 +11,8 @@ export interface Dock { x: number; y: number; w: number; h: number }
 interface Row extends Standing {
   label: string;
   note: string;
+  /** Away: drawn grey. */
+  out: boolean;
   now: number;
   x: number; y: number; vx: number; vy: number;
   /** Size, its speed and where it is going. */
@@ -57,7 +59,7 @@ export class StandingsScene implements Scene {
     this.m = 0;
     this.head = 1;
     this.rows = this.start.map((s) => ({
-      ...s, label: nameOf(s, this.you), note: '', now: s.was, x: this.outside, y: 0, vx: 0, vy: 0, s: 1, vs: 0, ts: 1, waiting: true, chip: 0, hop: 0, top: false,
+      ...s, label: nameOf(s, this.you), note: '', out: false, now: s.was, x: this.outside, y: 0, vx: 0, vy: 0, s: 1, vs: 0, ts: 1, waiting: true, chip: 0, hop: 0, top: false,
     }));
     this.rows.forEach((o, i) => { o.y = this.spot(i).y; });
     this.w = this.width();
@@ -76,12 +78,13 @@ export class StandingsScene implements Scene {
   update(seats: readonly SeatView[]): void {
     this.seats = seats;
     for (const o of this.rows) {
-      const s = seats.find((x) => x.seat === o.seat), note = s ? noteFor(s, this.done) : text.standings.gone;
+      const s = seats.find((x) => x.seat === o.seat), note = s ? noteFor(s, this.done) : text.standings.away;
       if (note === text.standings.ready && o.note !== note && this.done) {
         o.vs += 1.4;
         if (o.seat !== this.you) S.knock();
       }
       o.note = note;
+      o.out = !s || isOut(s);
     }
   }
 
@@ -253,9 +256,14 @@ export class StandingsScene implements Scene {
     stage.box(l, -38, w, 76, me ? '#3a1f38' : COL.panel);
     if (this.numbers[i]) stage.text(String(this.numbers[i]), l + 24, 1, 34, me ? COL.lit : COL.lilac);
     stage.face(o.face, l + 48, -34, 2.4, me ? COL.gold : '#8a6aa6');
+    if (o.out) {
+      g.globalAlpha = 0.6 * alpha;
+      stage.box(l + 48, -34, 24 * 2.4, 28 * 2.4, COL.panel);
+      g.globalAlpha = alpha;
+    }
     const left = l + 122, right = -l - 16, total = signed(o.now), size = fit(stage, total, 128, 48), room = right - left - widthOf(stage, signed(Math.abs(o.total) > Math.abs(o.was) ? o.total : o.was), size) - 10;
     const twoLines = o.chip || o.note;
-    stage.text(o.label, left, twoLines ? -15 : 0, fit(stage, o.label, room, 28), COL.cream, { align: 'left' });
+    stage.text(o.label, left, twoLines ? -15 : 0, fit(stage, o.label, room, 28), o.out ? FADED : COL.cream, { align: 'left' });
     let x = left;
     if (o.chip && o.add !== null) {
       const z = 1 + Math.exp(-(stage.T - o.chip) * 11) * 1.1 * (feel().shake ? 1 : 0.4), t = o.status === 'sat-out' ? text.standings.satOut : signed(o.add), q = widthOf(stage, t, 22) + 16;
@@ -266,26 +274,31 @@ export class StandingsScene implements Scene {
       x += q + 8;
     }
     if (o.note) stage.text(o.note, x, 16, fit(stage, o.note, left + room - x, 20), this.noteColour(o), { align: 'left' });
-    at(stage, right, 2, 1 + o.hop * 0.22 * (feel().shake ? 1 : 0.4), () => stage.text(total, 0, 0, size, this.pointsColour(o.now), { align: 'right', shadow: '#0c0812', depth: 3 }));
+    at(stage, right, 2, 1 + o.hop * 0.22 * (feel().shake ? 1 : 0.4), () => stage.text(total, 0, 0, size, this.pointsColour(o), { align: 'right', shadow: '#0c0812', depth: 3 }));
     g.restore();
   }
 
-  private lineName(o: Row): { size: number; w: number } {
-    const size = fit(this.stage, o.label, this.w - 40 - 150 - (o.note ? 68 : 0) - 34, 24);
-    return { size, w: widthOf(this.stage, o.label, size) };
+  /** A line's name and note, sharing what the crown and the numbers leave. */
+  private lineName(o: Row): { size: number; w: number; note: string } {
+    const { stage } = this, wear = this.crowns.some((c) => c.on === o && !c.gone) ? 28 : 0;
+    const room = this.w - 40 - (o.add === null ? 80 : 135) - wear - (o.note ? 10 : 0);
+    const tight = widthOf(stage, o.label, 24) + widthOf(stage, o.note, 20) > room;
+    const note = tight && o.note === text.standings.returning ? text.standings.returningShort : o.note;
+    const size = fit(stage, o.label, room - widthOf(stage, note, 20), 24);
+    return { size, note, w: widthOf(stage, o.label, size) };
   }
   private line(o: Row, i: number, alpha: number): void {
     const { stage } = this, w = this.w, l = -w / 2, h = Math.min(this.pitch(), 44) - 4, me = o.seat === this.you;
     stage.g.globalAlpha = alpha;
     if (me) stage.box(l, -h / 2, w, h, '#4b2c5e');
     if (this.numbers[i]) stage.text(String(this.numbers[i]), l + 16, 1, 24, me ? COL.lit : COL.lilac);
-    const { size, w: nameW } = this.lineName(o), crowned = this.crowns.some((c) => c.on === o && !c.gone);
-    stage.text(o.label, l + 40, 1, size, COL.cream, { align: 'left' });
-    if (o.note) stage.text(o.note, l + 40 + nameW + (crowned ? 38 : 10), 1, 20, this.noteColour(o), { align: 'left' });
+    const { size, w: nameW, note } = this.lineName(o), crowned = this.crowns.some((c) => c.on === o && !c.gone);
+    stage.text(o.label, l + 40, 1, size, o.out ? FADED : COL.cream, { align: 'left' });
+    if (note) stage.text(note, l + 40 + nameW + (crowned ? 38 : 10), 1, 20, this.noteColour(o), { align: 'left' });
     if (o.add !== null) stage.text(o.status === 'sat-out' ? '–' : signed(o.add), w / 2 - 88, 1, 20, COL.lilac, { align: 'right' });
-    stage.text(signed(o.now), w / 2 - 10, 1, fit(stage, signed(o.now), 70, 30), this.pointsColour(o.now), { align: 'right' });
+    stage.text(signed(o.now), w / 2 - 10, 1, fit(stage, signed(o.now), 70, 30), this.pointsColour(o), { align: 'right' });
   }
 
-  private pointsColour(v: number): string { return v < 0 ? COL.coral : COL.lit; }
+  private pointsColour(o: Row): string { return o.out ? FADED : o.now < 0 ? COL.coral : COL.lit; }
   private noteColour(o: Row): string { return o.note === text.standings.ready ? COL.lit : COL.lilac; }
 }

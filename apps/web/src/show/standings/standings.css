@@ -17,7 +17,7 @@
 .st-points.st-none { text-shadow: 0 calc(var(--u) * 6) 0 var(--panel-edge); }
 
 .st-pairs { list-style: none; margin: 0; padding: 0 calc(var(--u) * 4); display: grid; align-content: start; gap: calc(var(--u) * 14); }
-.st-panel { --e: calc(var(--u) * 4); display: flex; align-items: center; gap: calc(var(--u) * 12); height: calc(var(--u) * 60); padding: 0 calc(var(--u) * 12); background: var(--panel); box-shadow: 0 calc(-1 * var(--e)) 0 var(--panel-edge), 0 var(--e) 0 var(--panel-shade), var(--e) 0 0 var(--panel-edge), calc(-1 * var(--e)) 0 0 var(--panel-edge); animation: st-in .3s cubic-bezier(.2, 1.4, .4, 1) both; }
+.st-panel { --e: calc(var(--u) * 4); display: flex; align-items: center; gap: calc(var(--u) * 9); height: calc(var(--u) * 60); padding: 0 calc(var(--u) * 10); background: var(--panel); box-shadow: 0 calc(-1 * var(--e)) 0 var(--panel-edge), 0 var(--e) 0 var(--panel-shade), var(--e) 0 0 var(--panel-edge), calc(-1 * var(--e)) 0 0 var(--panel-edge); animation: st-in .3s cubic-bezier(.2, 1.4, .4, 1) both; }
 .st-panel img { height: calc(var(--u) * 52); aspect-ratio: 24 / 28; }
 .st-panel > div { flex: 1; }
 .st-name { font-size: calc(var(--u) * 24); line-height: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

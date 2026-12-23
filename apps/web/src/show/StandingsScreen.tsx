@@ -8,7 +8,7 @@ import { againstYou, applyPass, passes, places, standings, type Standing } from 
 import './standings/standings.css';
 import { StandingsScene } from './standings/StandingsScene.ts';
 import { useSeats } from './standings/useSeats.ts';
-import { againstLine, nameOf, noteFor } from './standings/words.ts';
+import { againstLine, isPaused, nameOf, noteFor } from './standings/words.ts';
 
 /** Between rounds: the points land, players pass each other, then how your round went. */
 export function StandingsScreen({ showdown, seats: live, you, round, rounds, deadline, onNext }: StandingsProps) {
@@ -59,7 +59,7 @@ export function StandingsScreen({ showdown, seats: live, you, round, rounds, dea
                   <li key={a.seat} className="st-panel" style={{ animationDelay: `${120 + i * 85}ms` }}>
                     {s && <img src={faceUrl(s.face)} alt="" />}
                     <div>
-                      <p className="st-name">{s ? nameOf(s, you) : t.gone}</p>
+                      <p className="st-name">{s ? nameOf(s, you) : t.away}</p>
                       <p className="st-line">{againstLine(a)}</p>
                     </div>
                     <p className={`st-sum ${tone(a.total)}`}>{signed(a.total)}</p>
@@ -84,7 +84,7 @@ const tone = (n: number): string => (n < 0 ? 'st-bad' : n > 0 ? 'st-good' : 'st-
 
 function Footer({ done, seats, you, deadline, label, onNext }: { done: boolean; seats: SeatView[]; you: number; deadline: number | null; label: string; onNext(): void }) {
   const t = text.standings;
-  const ready = !!seats.find((s) => s.seat === you)?.ready;
+  const me = seats.find((s) => s.seat === you), ready = !!me?.ready;
   // The server says when you are ready. Until it answers, show the tap; if it never does, give the button back.
   const [sent, setSent] = useState(false);
   useEffect(() => {
@@ -93,10 +93,13 @@ function Footer({ done, seats, you, deadline, label, onNext }: { done: boolean; 
     return () => clearTimeout(timer);
   }, [sent]);
   const left = useSecondsLeft(done ? deadline : null);
-  const slow = seats.filter((s) => s.seat !== you && !s.ready && !s.bot && !s.gone);
+  const slow = seats.filter((s) => s.seat !== you && !s.ready && !s.away);
   const pressed = ready || sent;
   const who = slow.length === 1 ? t.waitingFor(slow[0]!.name) : slow.length ? t.waitingForMany(slow.length) : pressed ? t.everyoneReady : t.waitingForYou;
   if (!done) return <footer className="st-foot"><p className="st-hold">{t.hold}</p></footer>;
+  // Coming back is the Menus part's button. Here there is nothing to press.
+  const idle = isPaused(seats, deadline) ? t.paused : me?.away ? (me.returning ? t.youAreReturning : t.youAreAway) : null;
+  if (idle) return <footer className="st-foot"><p className="st-hold" role="status">{idle}</p></footer>;
   return (
     <footer className="st-foot">
       <p className="st-wait">
@@ -130,7 +133,7 @@ function StandingsTable({ rows, places, seats, you, caption }: { rows: Standing[
         {rows.map((r, i) => (
           <tr key={r.seat}>
             <td>{places[i]}</td><th scope="row">{nameOf(r, you)}</th>
-            <td>{r.add === null || r.status === 'sat-out' ? t.satOut : signed(r.add)}</td><td>{signed(r.total)}</td>
+            <td>{r.add === null ? '' : r.status === 'sat-out' ? t.satOut : signed(r.add)}</td><td>{signed(r.total)}</td>
             <td>{noteFor(seats.find((s) => s.seat === r.seat)!, true)}</td>
           </tr>
         ))}
