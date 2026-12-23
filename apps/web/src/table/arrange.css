@@ -1,7 +1,7 @@
 .tb { position: absolute; inset: 0; overflow: hidden; background: var(--night); padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .tb-inner { position: relative; height: 100%; }
 /* --u is one stage unit in pixels, so words keep pace with the cards. */
-.tb-over { position: absolute; inset: 0; pointer-events: none; font-size: clamp(16px, calc(var(--u) * 16), 26px); line-height: 1.1; }
+.tb-over { position: absolute; inset: 0; pointer-events: none; font-size: clamp(18px, calc(var(--u) * 18), 26px); line-height: 1.1; }
 .tb-over button:not(.tb-key) { pointer-events: auto; }
 .tb-over > * { position: absolute; }
 
