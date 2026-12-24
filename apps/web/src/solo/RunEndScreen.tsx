@@ -3,6 +3,8 @@ import { StageView } from '../kit/index.ts';
 import { text } from '../text/index.ts';
 import { oneDecimal } from './ResultScreen.tsx';
 import { averageOf, beats, cleanHands, totalOf, type Records, type Run } from './run.ts';
+import { soloEarned } from '../xp/xp.ts';
+import { XpLine } from '../xp/XpLine.tsx';
 import { RunBars } from './RunBars.tsx';
 import { RunEndScene } from './RunEndScene.ts';
 import './solo.css';
@@ -35,6 +37,7 @@ export function RunEndScreen({ run, records, onAgain, onHome }: { run: Run; reco
           <div><dt>{t.average[mode]}</dt><dd>{oneDecimal(averageOf(run))}</dd></div>
           <div><dt>{t.clean[mode]}</dt><dd>{t.outOf(cleanHands(run), points.length)}</dd></div>
         </dl>
+        <XpLine earned={run.done.map(soloEarned)} shown={done} />
         <button className="btn home" onClick={onHome}>{t.home}</button>
         <button className="btn gold next" onClick={onAgain}>{t.again}</button>
       </div>

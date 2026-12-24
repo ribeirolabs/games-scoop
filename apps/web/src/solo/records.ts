@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { CARDS_BEFORE, CARDS_OPTIONS, DEFAULT_SETTINGS, type Cards, type Spots } from '@scoop/rules';
 import { DECK, shuffle } from 'poker-hands';
 import { readJson, writeJson } from '../settings.ts';
+import { countRun } from '../xp/store.ts';
 import type { HandOrder } from '../contracts.ts';
 import { arrange, deal, finish, forgetBests, keepHand, lengthOf, newRun, NO_RECORDS, type Game, type Mode, type Records, type Run } from './run.ts';
 
@@ -75,6 +76,7 @@ export function setHand(game: Game, dealId: string, boards: Spots[]): void {
   if (now.run === was) return;
   if (now.records !== records[cards]) writeJson(recordsKey(cards), (records[cards] = now.records));
   save(game, now.run);
+  countRun(now.run);
 }
 
 function change(game: Game, how: (run: Run) => Run): void {
@@ -103,7 +105,10 @@ function load(): void {
   runs = new Map();
   for (const mode of ['one', 'two'] as const) for (const cards of CARDS_OPTIONS) {
     const game = { mode, cards }, run = loadRun(game);
-    if (run) runs.set(runKey(game), run);
+    if (!run) continue;
+    runs.set(runKey(game), run);
+    // Hands from before there was experience count too, as far as they are still here. The others were already counted.
+    countRun(run);
   }
 }
 /** Runs from when solo had a clock also hold a `deadline` and the time they were last `seen`. Both mean nothing now, however late it is. */

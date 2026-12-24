@@ -5,6 +5,7 @@ They write into `apps/web/src/assets` and `apps/web/public/icons`. Run from anyw
 |---|---|
 | `python3 apps/web/src/art/source/faces.py` | the shocked faces for Nina, Rafa, Dona, Kenji and You |
 | `python3 apps/web/src/art/source/cards_two.py` | `cards-two.png`, from `cards.png` |
+| `python3 apps/web/src/art/source/backs.py` | the eight card backs that are unlocked. Each is the same upside down |
 | `python3 apps/web/src/art/source/friends.py` | the three friends on the home screen, without a backdrop |
 | `python3 apps/web/src/art/source/app_icons.py` | the app icons |
 
