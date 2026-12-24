@@ -14,3 +14,12 @@ Ten pictures, 1200 by 630, made from the game itself. `npm run social` makes the
 
 After a change to how the game looks, run it and look at every picture, small ones too.
 Outside Claude's machines it needs a browser first: `npx playwright install chromium`.
+
+# The film
+
+About ten minutes of play, upright, 1080 by 1920 at 60 pictures a second, in parts that also work alone. It is not kept in the repository: give a folder outside it.
+
+- `npm run video -- /some/folder` films every part, in about 20 minutes on four cores. `... /some/folder foul 20` films only that one, and only 20 seconds of it.
+- `npm run join -w @scoop/social -- /some/folder 30.4` puts them together as `scoop.mp4`, with the times in `times.txt`. The number is where in `friends` the opening scoop starts. Needs `ffmpeg`, as filming does.
+
+`parts.ts` has the deals and what happens. `player.ts` is the thumb that plays. `clock.js` holds the game's time still and moves it one picture at a time, so nothing is ever skipped, and writes the sound on that same clock. Online rounds run on the real engine in the page: `apps/web/src/dev/filmNet.ts`.
