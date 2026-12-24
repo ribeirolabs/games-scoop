@@ -50,7 +50,7 @@ writeFileSync(`${dir}/list.txt`, stretches.map(({ file }) => `file '${file}'`).j
 writeFileSync(`${dir}/all.pcm`, Buffer.concat(sound));
 // One change of level for all of it, and a ceiling for the few loudest hits.
 ffmpeg('-f', 'concat', '-safe', '0', '-i', `${dir}/list.txt`, '-f', 's16le', '-ar', String(RATE), '-ac', '1', '-i', `${dir}/all.pcm`, '-map', '0:v', '-map', '1:a', '-c:v', 'copy',
-  '-af', 'volume=9dB,alimiter=limit=0.8:attack=2:release=60:level=disabled', '-c:a', 'aac', '-b:a', '160k', '-ac', '2', '-movflags', '+faststart', `${dir}/scoop.mp4`);
+  '-af', 'volume=15dB,alimiter=limit=0.8:attack=2:release=60:level=disabled', '-c:a', 'aac', '-b:a', '160k', '-ac', '2', '-movflags', '+faststart', `${dir}/scoop.mp4`);
 
 let at = 0;
 const time = (frames: number) => { const s = Math.floor(frames / FPS); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
