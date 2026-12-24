@@ -49,14 +49,14 @@ Asked for by Igor on 24 December 2026: play on a computer and a phone and keep t
 
 - **The code:** 12 letters and digits, `K7Q2-M9XD-4HTP`, made by the server. Whoever has it is that player. It is also the backup, and there is no other way back. Case, spaces and dashes do not matter.
 - **The link** keeps the code after the `#`, so no server sees it. The game takes it out of the address at once and asks before joining.
-- **Shared:** name, face, card back, experience, unlocks shown, solo records, open solo runs. **Not shared:** sound, music, vibration, motion, suit colours, and the number of cards chosen for solo.
+- **Shared:** name, face, card back, place, experience, unlocks shown, solo records, open solo runs. **Not shared:** sound, music, vibration, motion, suit colours, and the number of cards chosen for solo.
 - **Without a code** nothing is sent, and nothing changes.
 
 | When both have something | |
 |---|---|
 | Experience | Every hand of both, each once |
 | Records | The best. After "Reset solo records" only those made since count, on every device that has heard of it |
-| Name, face, card back | From the code when joining. After that the latest change, each by itself |
+| Name, face, card back, place | From the code when joining. After that the latest change, each by itself |
 | The same run on both | The one with more hands played goes on. With as many on both, the one touched last |
 | A run finished on one, open on the other | It is finished |
 | A different run on each | Both are kept. The one touched last is on the table, and the other comes when it ends |

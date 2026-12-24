@@ -3,7 +3,7 @@ import { DEFAULT_SETTINGS, emptySpots, settle, type Entry, type Rows } from '@sc
 import { parseCards } from 'poker-hands';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { seat } from '../src/dev/fakeNet.ts';
-import { BACKS } from '../src/settings.ts';
+import { BACKS, ROOM_IDS } from '../src/settings.ts';
 import type { BoardResult, Done, Game, Run } from '../src/solo/run.ts';
 import { levelOf, matchEarned, opened, roundEarned, soloEarned, UNLOCKS, XP, xpFor } from '../src/xp/xp.ts';
 
@@ -79,13 +79,20 @@ describe('levels', () => {
     expect(levelOf(150)).toEqual({ level: 2, into: 0, of: 225 });
     for (let n = 2; n < 60; n++) { expect(levelOf(xpFor(n)).level).toBe(n); expect(levelOf(xpFor(n) - 1).level).toBe(n - 1); }
   });
-  it('open every back once, the first three from the start', () => {
-    expect(UNLOCKS.map((u) => u.id).sort()).toEqual([...BACKS].sort());
-    expect(opened(0, 1).map((u) => u.id)).toEqual(['lattice', 'moon', 'palm']);
+  it('open every back and every place once, the first ones from the start', () => {
+    const of = (kind: string) => UNLOCKS.filter((u) => u.kind === kind).map((u) => u.id as string).sort();
+    expect(of('back')).toEqual([...BACKS].sort());
+    expect(of('room')).toEqual([...ROOM_IDS].sort());
+    expect(opened(0, 1).map((u) => u.id)).toEqual(['lattice', 'moon', 'palm', 'back-room']);
     expect(opened(1, 1)).toEqual([]);
     expect(opened(1, 2).map((u) => u.id)).toEqual(['harlequin']);
-    expect(opened(2, 5).map((u) => u.id)).toEqual(['pinstripe', 'bricks']);
-    expect(opened(15, 99)).toEqual([]);
+    expect(opened(2, 5).map((u) => u.id)).toEqual(['pinstripe', 'night-train', 'bricks']);
+    expect(opened(16, 99)).toEqual([]);
+  });
+  it('open one thing at a time, places on even levels', () => {
+    const later = UNLOCKS.filter((u) => u.level > 1);
+    expect(new Set(later.map((u) => u.level)).size).toBe(later.length);
+    expect(later.filter((u) => u.kind === 'room').map((u) => u.level)).toEqual([4, 6, 8, 10, 12, 14, 16]);
   });
 });
 
@@ -199,11 +206,11 @@ describe('card backs', () => {
   it('open at their level and not before, and are news once', async () => {
     save(KEY, { version: 1, hands: { a: 149 }, told: 1 });
     let tab = await open();
-    expect([tab.hasBack('palm', 1), tab.hasBack('harlequin', tab.experience().level)]).toEqual([true, false]);
+    expect([tab.has('back', 'palm', 1), tab.has('back', 'harlequin', tab.experience().level)]).toEqual([true, false]);
     save(KEY, { version: 1, hands: { a: 149, b: 1 }, told: 1 });
     tab = await open();
-    expect(tab.hasBack('harlequin', tab.experience().level)).toBe(true);
-    expect(tab.hasBack('pinstripe', tab.experience().level)).toBe(false);
+    expect(tab.has('back', 'harlequin', tab.experience().level)).toBe(true);
+    expect(tab.has('back', 'pinstripe', tab.experience().level)).toBe(false);
     expect(tab.experience().told).toBe(1);
     tab.tellUpTo(2);
     expect((await open()).experience().told).toBe(2);
@@ -213,7 +220,7 @@ describe('card backs', () => {
       save('scoop.settings', { back, sound: false });
       const tab = await open();
       expect(tab.settings.settings()).toMatchObject({ back, sound: false });
-      expect(tab.hasBack(back, 1)).toBe(true);
+      expect(tab.has('back', back, 1)).toBe(true);
     }
   });
   it('one nobody knows becomes the first', async () => {
@@ -221,3 +228,36 @@ describe('card backs', () => {
     expect((await open()).settings.settings()).toMatchObject({ back: 'lattice', sound: false });
   });
 });
+
+describe('places', () => {
+  const upTo = (level: number) => ({ a: xpFor(level) });
+  it('are the back room, or one that is known', async () => {
+    expect((await open()).settings.settings().room).toBe('back-room');
+    save('scoop.settings', { room: 'rooftop', sound: false });
+    expect((await open()).settings.settings()).toMatchObject({ room: 'rooftop', sound: false });
+    save('scoop.settings', { room: 'the-moon', back: 'koi' });
+    expect((await open()).settings.settings()).toMatchObject({ room: 'back-room', back: 'koi' });
+  });
+  it('open at their level, or stay when in use', async () => {
+    save(KEY, { version: 1, hands: upTo(4), told: 4 });
+    const tab = await open();
+    expect([tab.has('room', 'back-room', 1), tab.has('room', 'night-train', 3), tab.has('room', 'night-train', 4), tab.has('room', 'laundromat', 4)]).toEqual([true, false, true, false]);
+    tab.settings.changeSettings({ room: 'rooftop' });
+    expect(tab.has('room', 'rooftop', 1)).toBe(true);
+  });
+  it('are news once for whoever was past their level before there were any', async () => {
+    save(KEY, { version: 1, hands: upTo(9), told: 9 });
+    let tab = await open();
+    expect(tab.untold(tab.experience()).map((u) => u.id)).toEqual(['night-train', 'laundromat', 'mountain-hut']);
+    tab.tellUpTo(9);
+    expect(tab.untold(tab.experience())).toEqual([]);
+    tab = await open();
+    expect(tab.untold(tab.experience())).toEqual([]);
+  });
+  it('come together with backs when both are new', async () => {
+    save(KEY, { version: 1, hands: upTo(5), told: 3, toldRooms: 3 });
+    const tab = await open();
+    expect(tab.untold(tab.experience()).map((u) => u.id)).toEqual(['night-train', 'bricks']);
+  });
+});
+

@@ -38,6 +38,8 @@ export interface Layout {
   guide: Rect;
   bar: Rect;
   setWidth: number;
+  /** On a computer, or a tablet on its side: the buttons together in the middle of the bar, the line of text left of them, the clock right of them. null on a phone on its side, which keeps the older bar. */
+  keys: { reset: Rect; sort: Rect; fill: Rect; set: Rect; status: Rect; /** The line while waiting: only Edit hand is left, so it has more room. */ waiting: Rect } | null;
   /** Tall only: one line above the buttons. In `wide` it is in the bar. */
   status: Rect | null;
 }
@@ -49,6 +51,8 @@ const ROWS = PITCH_Y * 2 + CH;
 const FIVE = PITCH_X * 4 + CW;
 const RIM = 12;
 export const WIDE_FROM = 730;
+/** Screen pixels. A phone on its side is lower than this. */
+const DESK_FROM = 500;
 const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v));
 
 export function layoutTable(input: LayoutInput): Layout {
@@ -59,7 +63,7 @@ function tall({ W, H, scale, boards, cards, others, waiting, clock }: LayoutInpu
   const touch = 44 / scale, guideW = Math.max(62, 66 / scale), two = boards === 2, away = waiting && others > 0;
   const head = Math.max(50, touch + 8), foot = 68 / scale, line = Math.max(20, 18 / scale), bottom = H - foot - line;
   const bar = { x: 12, y: H - foot + 8 / scale, w: W - 24, h: 48 / scale };
-  const status = { x: 12, y: bottom, w: W - 24, h: line };
+  const status = { x: 12, y: bottom + 4, w: W - 24, h: line }; // clear of the table's edge
   let top = head;
   let tabs: Rect[] | null = null, panels: Rect[] = [];
   if (two) {
@@ -101,11 +105,12 @@ function tall({ W, H, scale, boards, cards, others, waiting, clock }: LayoutInpu
     labels: W / 2 - (FIVE / 2) * s > 66 ? { x: -(FIVE / 2) * s - 14, size: 20 } : null,
     you: { x: 14, y: 4, w: others ? W / 2 - 50 : W - guideW - (clock ? 116 : 36), h: head - 6 },
     guide: { x: W - 12 - guideW, y: 3, w: guideW, h: touch },
-    setWidth: 0, lamp: null, shelf: null,
+    setWidth: 0, keys: null, lamp: null, shelf: null,
   };
 }
 
 function wide({ W, H, scale, boards, cards, others, clock }: LayoutInput): Layout {
+  const desk = H * scale >= DESK_FROM; // there the rows have no names
   const touch = 44 / scale, guideW = Math.max(96, 100 / scale), two = boards === 2, barH = Math.max(34, touch), grow = clamp(H / 560, 1, 1.25);
   const handScale = two ? 0.76 * grow : grow, trayH = (two ? CH + 72 : CH + 12) * handScale;
   const tray = { x: 20, y: H - 8 - trayH, w: W - 40, h: trayH }, bar = { x: 20, y: tray.y - 8 - barH, w: W - 40, h: barH };
@@ -114,19 +119,20 @@ function wide({ W, H, scale, boards, cards, others, clock }: LayoutInput): Layou
   const table = two ? { x: 0, y: under, w: W, h: bar.y - 12 - under } : { x: 56, y: 40, w: W - 112, h: bar.y - 10 - 40 };
   if (!two && board) { table.x = board + 14; table.w = W - table.x - 16; }
   const top = two ? table.y + 18 : others ? 94 : table.y + 34, room = table.y + table.h - (two ? 10 : 22) - top;
-  const half = (W - 36) / 2, fits = (half - 92) / FIVE, s = Math.min(1.5, room / ROWS, two ? (fits > 0.9 ? fits : (half - 28) / FIVE) : 1.5);
+  const half = (W - 36) / 2, fits = (half - 92) / FIVE, s = Math.min(1.5, room / ROWS, two ? (!desk && fits > 0.9 ? fits : (half - 28) / FIVE) : 1.5);
   const tables = two ? [0, 1].map((i) => ({ x: 12 + i * (half + 12), y: table.y, w: half, h: table.h })) : [table];
-  const tight = !two && table.w / 2 - (FIVE / 2) * s < 116; // the row names need room beside the rail
-  const labelled = !two || half - FIVE * s > 91;
+  const tight = !desk && !two && table.w / 2 - (FIVE / 2) * s < 116; // the row names need room beside the rail
+  const labelled = !desk && (!two || half - FIVE * s > 91);
   const boardX = two ? tables.map((t) => (labelled ? t.x + t.w - 14 - (FIVE / 2) * s : t.x + t.w / 2)) : [table.x + table.w / 2 + (tight ? 14 : 0)];
-  const side = Math.min(150, boardX[0]! - (FIVE / 2) * s - 92), middle = 40 + (bar.y - 50) * 0.5;
+  const side = Math.min(150, boardX[0]! - (FIVE / 2) * s - (desk ? 36 : 92)), middle = 40 + (bar.y - 50) * 0.5;
   const seat = { left: { x: 11, y: middle - 74, w: side, h: 132 }, top: { x: W / 2 - 151, y: 10, w: 302, h: 76 }, right: { x: W - 11 - side, y: middle - 74, w: side, h: 132 } };
   const chalk = { x: 20, y: 20, w: 184, h: 258 }, feet = Math.min(bar.y - 9, chalk.y + chalk.h + 150), alone = !two && !others;
   const shelf = alone && feet - PETS_H >= chalk.y + chalk.h + 12 ? { x: 17, y: feet - PETS_H, w: 190, h: PETS_H } : null;
   const setWidth = two ? Math.max(140, 112 / scale) : 124, clockW = 104;
-  const box = { x: bar.x + bar.w - setWidth - 14 - clockW, y: bar.y + 1, w: clockW, h: barH - 2 };
+  const keys = desk ? deskKeys(bar, W, scale, two, setWidth) : null;
+  const box = { x: keys ? keys.set.x + setWidth + 14 : bar.x + bar.w - setWidth - 14 - clockW, y: bar.y + 1, w: clockW, h: barH - 2 };
   return {
-    kind: 'wide', tabs: null, oval: !two, tables, tray, bar, setWidth, status: null,
+    kind: 'wide', tabs: null, oval: !two, tables, tray, bar, setWidth, keys, status: null,
     boardScale: s, handScale, boardX, boardY: top + Math.max(0, room - ROWS * s) / 2 + (CH / 2) * s,
     hand: { x: W / 2, y: tray.y + (two ? 7 : 10) + (CH / 2) * handScale, w: tray.w - 20, pitch: PITCH_X * handScale, rowPitch: 62 * handScale, arc: 0, turn: 0, perRow: Math.ceil(cards / boards), middle: two ? 2 : 0, lift: 7 /* the buttons are right above */ },
     panels: others === 1 ? [seat.top] : others === 2 ? [seat.left, seat.right] : others === 3 ? [seat.left, seat.top, seat.right] : [],
@@ -136,6 +142,15 @@ function wide({ W, H, scale, boards, cards, others, clock }: LayoutInput): Layou
     lamp: alone ? table.x + table.w / 2 : null, shelf,
     guide: { x: W - 14 - guideW, y: Math.max(8, (50 - touch) / 2), w: guideW, h: Math.max(33, touch) },
   };
+}
+
+/** Reset stands apart, at the far end from Set hand. Widths are for the longer words, so nothing moves when they change. */
+function deskKeys(bar: Rect, W: number, scale: number, two: boolean, set: number): NonNullable<Layout['keys']> {
+  const pad = clamp((W - 747) / 10 + 16, 16, 26), wide = (word: number) => word * Math.max(1, 1 / scale) + pad, near = 9, apart = 22, beside = 14;
+  const widths = [wide(two ? 69 : 37), wide(80), wide(72), set], gaps = [apart, near, near, 0];
+  let x = (W - widths.reduce((a, b) => a + b) - apart - near * 2) / 2;
+  const [reset, sort, fill, main] = widths.map((w, i) => { const r = { ...bar, x, w }; x += w + gaps[i]!; return r; }) as [Rect, Rect, Rect, Rect];
+  return { reset, sort, fill, set: main, status: { ...bar, w: reset.x - beside - bar.x }, waiting: { ...bar, w: main.x - beside - bar.x } };
 }
 
 /** Middle of a spot. */

@@ -108,9 +108,9 @@ function look({ settings = false, at }: { settings?: boolean; at?: (value: Value
 
 /** Everything on this device, as a Save. What the server would not take stays out of it, and stays here. */
 function local(): Save {
-  const { hands, told } = keptExperience(), { resets, records, runs } = keptSolo(), best: Record<string, number> = {};
+  const { hands, told, toldRooms } = keptExperience(), { resets, records, runs } = keptSolo(), best: Record<string, number> = {};
   for (const cards of CARDS_OPTIONS) for (const [name, n] of Object.entries(bestsOf(records[cards]))) if (n !== null) best[`${cards}.${name}`] = n;
-  const all = { set: link!.set, hands, told, solo: { resets, best, last: link!.last }, runs: Object.fromEntries(runs.map((run) => [run.id, { at: link!.runs[run.id]?.at ?? 0, run }])) };
+  const all = { set: link!.set, hands, told: { back: told, room: toldRooms }, solo: { resets, best, last: link!.last }, runs: Object.fromEntries(runs.map((run) => [run.id, { at: link!.runs[run.id]?.at ?? 0, run }])) };
   return readSave(all, Infinity, true) ?? NOTHING;
 }
 const bestsOf = ({ one, two }: Records) => ({ 'one.hand': one.bestHand, 'one.run': one.bestRun, 'two.round': two.bestRound });
@@ -128,7 +128,7 @@ function apply(): void {
     if (shared.ok(one.value) && shared.get() !== one.value) shared.put(one.value);
     link.mine[name] = shared.get();
   }
-  addExperience(hands, told);
+  addExperience(hands, own(told, 'back'), own(told, 'room'));
   const open = Object.values(runs).sort((a, b) => b.at - a.at || (a.run.id < b.run.id ? 1 : -1));
   link.runs = Object.fromEntries(open.map(({ at, run }) => [run.id, { at, mark: markOf(run) }]));
   link.last = solo.last;
@@ -225,7 +225,7 @@ function plan(): void {
 }
 /** Cards moved in a hand that is there already. That can wait until the player puts the device down. */
 const onlyMoves = ({ set, hands, told, solo, runs }: Save): boolean =>
-  !Object.keys(set).length && !Object.keys(hands).length && told === NOTHING.told && solo === NOTHING.solo
+  !Object.keys(set).length && !Object.keys(hands).length && !Object.keys(told).length && solo === NOTHING.solo
   && Object.entries(runs).every(([id, { run }]) => { const known = own(there!.runs, id)?.run; return known?.done.length === run.done.length && known.deal?.id === run.deal?.id; });
 
 const isSeen = (): boolean => typeof document === 'undefined' || document.visibilityState !== 'hidden';

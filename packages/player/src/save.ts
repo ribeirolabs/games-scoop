@@ -9,12 +9,12 @@ export type Value = string | number | boolean;
 /** `at` is the server's time as far as the device knew, and always later than what it replaces. So a wrong clock only matters when neither device had seen the other. */
 export interface Stamped<T extends Value = Value> { at: number; value: T }
 export interface Save {
-  /** Name, face, card back and whatever comes next. The latest wins, each by itself. Any name: the server does not need to know them. */
+  /** Name, face, card back, place and whatever comes next. The latest wins, each by itself. Any name: the server does not need to know them. */
   set: Record<string, Stamped>;
   /** Every hand that counted and what it gave: see `shortKey`. Also every solo run that ended, with 0: see `endKey`. */
   hands: Record<string, number>;
-  /** The highest level whose unlocks have been shown. */
-  told: number;
+  /** For each kind of unlock, the highest level whose unlocks have been shown. */
+  told: Record<string, number>;
   solo: Solo;
   /** Runs still open, by their id. */
   runs: Record<string, OpenRun>;
@@ -28,7 +28,7 @@ export interface Solo {
 }
 export interface OpenRun { at: number; run: Run }
 
-export const NOTHING: Save = { set: {}, hands: {}, told: 1, solo: { resets: 0, best: {}, last: {} }, runs: {} };
+export const NOTHING: Save = { set: {}, hands: {}, told: {}, solo: { resets: 0, best: {}, last: {} }, runs: {} };
 
 /** Names come from outside, and one could be called "constructor". */
 export const own = <T>(all: Readonly<Record<string, T>>, name: string): T | undefined => (Object.hasOwn(all, name) ? all[name] : undefined);
@@ -38,7 +38,7 @@ export function merge(a: Save, b: Save): Save {
   return {
     set: unite(a.set, b.set, latest),
     hands,
-    told: Math.max(a.told, b.told),
+    told: unite(a.told, b.told, Math.max),
     solo: mergeSolo(a.solo, b.solo),
     runs: Object.fromEntries(Object.entries(runs).filter(([id]) => !hasEnded(hands, id))),
   };
@@ -78,17 +78,17 @@ export function news(mine: Save, theirs: Save, most = Infinity): Save | null {
     hands[key] = xp;
   }
   const beats = <T>(all: Record<string, T>, others: Record<string, T>, best: (a: T, b: T) => T) =>
-    Object.fromEntries(Object.entries(all).filter(([name, ours]) => { const other = own(others, name); return !other || compare(best(ours, other), other) !== 0; }));
+    Object.fromEntries(Object.entries(all).filter(([name, ours]) => { const other = own(others, name); return other === undefined || compare(best(ours, other), other) !== 0; }));
   const set = beats(mine.set, theirs.set, latest);
   const runs = Object.fromEntries(Object.entries(beats(mine.runs, theirs.runs, further)).filter(([id]) => !hasEnded(mine.hands, id) && !hasEnded(theirs.hands, id)));
   const solo = gains(mine.solo, theirs.solo) ? mine.solo : NOTHING.solo;
-  const told = mine.told > theirs.told ? mine.told : NOTHING.told;
-  return n || solo !== NOTHING.solo || told > NOTHING.told || Object.keys(set).length || Object.keys(runs).length ? { set, hands, told, solo, runs } : null;
+  const told = beats(mine.told, theirs.told, Math.max);
+  return n || solo !== NOTHING.solo || Object.keys(told).length || Object.keys(set).length || Object.keys(runs).length ? { set, hands, told, solo, runs } : null;
 }
 function gains(mine: Solo, theirs: Solo): boolean {
   if (mine.resets !== theirs.resets) return mine.resets > theirs.resets;
   return Object.entries(mine.best).some(([name, n]) => n > (own(theirs.best, name) ?? -1))
-    || Object.entries(mine.last).some(([name, l]) => { const other = own(theirs.last, name); return !other || compare(latest(l, other), other) !== 0; });
+    || Object.entries(mine.last).some(([name, l]) => { const other = own(theirs.last, name); return other === undefined || compare(latest(l, other), other) !== 0; });
 }
 
 /** Eight letters for a hand (cyrb53, cut to 41 bits). After 30,000 hands, the next one looks like an old one once in a hundred million. */

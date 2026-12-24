@@ -12,6 +12,7 @@ Approved 23 December 2026. Working from a phone-first set of screens and a playa
 | `screens/images/` | A picture of every screen | What it should look like |
 | `screens/source/` | The markup behind each picture | For exact sizes, colours and SVG paths. It uses a design-tool format, so copy values from it, not code |
 | `art/sprites/` | PNG sprites at 1 pixel per pixel | Scale by whole numbers with smoothing off |
+| `environments/` | The prototype of the eight places, approved 24 December 2026. The game's own version is newer | For the record |
 | `art/source/` | The Python that drew the art | For the record, and for the exact pixel data. Not a build you need to run |
 
 ## Decisions already made
@@ -24,6 +25,7 @@ Approved 23 December 2026. Working from a phone-first set of screens and a playa
 - **Motion:** the "Punchy" setting. "Calm" became the Less motion option.
 - **Cards:** 15 dealt by default, 13 placed. 13 and 17 are options, and four players always get 13. Asked for by Igor after the pictures and the feel test were made, so those still show 13.
 - **Online clock:** 1:30 by default, 0:30 to 5:00 in steps of 15 seconds. Asked for by Igor, so the pictures still show three choices.
+- **Places:** eight, unlocked with experience. The back room is the first. Tried out in `environments/`, built in `apps/web/src/rooms`.
 - **No help** while arranging.
 
 ## Where the test and the real game differ
@@ -51,6 +53,7 @@ The feel test is a prototype of motion, so it cuts corners. The real game must n
 | A round cut short by that? | It counts with two finished hands, otherwise it is called off |
 | Is A-2-3-4-5 the lowest straight? | Yes. Some tables rank it second highest |
 | Two pairs in the middle or bottom, any bonus? | No |
+| Row names on the table | None on a computer. The pictures still show them. Asked for by Igor |
 | Clock in solo | None, with one hand or two. The pictures still show one. Asked for by Igor |
 | The cards a player left out, shown at the showdown? | No. Never sent |
 | More time with 17 cards? | No, same clocks |

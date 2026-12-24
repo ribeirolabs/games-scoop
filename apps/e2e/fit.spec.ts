@@ -20,10 +20,13 @@ const SIZES: Record<string, Size> = {
   'iPhone on its side': { width: 852, height: 393, bottom: 21, side: 59 },
   'a large iPhone on its side': { width: 932, height: 430, bottom: 21, side: 59 },
   'a tablet': { width: 820, height: 1180 },
+  'a tablet on its side': { width: 1180, height: 820 },
+  'a small computer': { width: 1024, height: 768 },
   'a computer': { width: 1280, height: 800 },
+  'a large computer': { width: 1920, height: 1080 },
 };
 
-interface Screen { at: string; /** Where to go from there. */ then?: string; /** Pressed once it is ready. */ press?: string; /** There once the screen has settled. */ ready: string; buttons: string; /** Nothing to scroll. */ still?: string; /** Forms scroll when the phone is on its side. */ upright?: boolean; /** With a card back just unlocked. */ unlock?: boolean }
+interface Screen { at: string; /** Where to go from there. */ then?: string; /** Pressed once it is ready. */ press?: string; /** There once the screen has settled. */ ready: string; buttons: string; /** Nothing to scroll. */ still?: string; /** Forms scroll when the phone is on its side. */ upright?: boolean; /** With a card back just unlocked, or a back and all the places at once. */ unlock?: 'one' | 'many'; /** Where the table stands. */ room?: string }
 const result = { ready: '.result.done', buttons: '.page button', still: '.page' }, end = { ready: '.run-end.done', buttons: '.page button', still: '.page' };
 const live = { ready: '.st-button', buttons: '.st-button, .menu-key, .away-bar .key' };
 const SCREENS: Record<string, Screen> = {
@@ -34,14 +37,22 @@ const SCREENS: Record<string, Screen> = {
   'the best of two hands': { at: 'solo/two-unsure', ...result, press: '.best' },
   'end of a run': { at: 'solo/end', ...end },
   'end of a run of two': { at: 'solo/end-two', ...end },
-  'one hand, a new back': { at: 'solo/record', ...result, unlock: true },
-  'two hands, a new back': { at: 'solo/two-record', ...result, unlock: true },
-  'end of a run, a new back': { at: 'solo/end', ...end, unlock: true },
+  'one hand, a new back': { at: 'solo/record', ...result, unlock: 'one' },
+  'two hands, a new back': { at: 'solo/two-record', ...result, unlock: 'one' },
+  'end of a run, a new back': { at: 'solo/end', ...end, unlock: 'one' },
+  'one hand, many new things': { at: 'solo/record', ...result, unlock: 'many', room: 'laundromat' },
+  'two hands, many new things': { at: 'solo/two-record', ...result, unlock: 'many', room: 'mountain-hut' },
+  'end of a run, in the cabin': { at: 'solo/end', ...end, unlock: 'many', room: 'ships-cabin' },
+  'end of a match, on the roof': { at: 'menus/finished', ...live, unlock: 'many', room: 'rooftop' },
+  ...Object.fromEntries(['night-train', 'laundromat', 'mountain-hut', 'aquarium', 'ships-cabin', 'projection-booth', 'rooftop'].map((room) => [`arranging, ${room}`, { at: 'menus/arranging', ready: '.tb-place .tb-bar', buttons: '.tb-bar button, .tb-guide', room }])),
   standings: { at: 'menus/standings', ...live },
   'standings while away': { at: 'menus/away-standings', ...live },
   'end of a match': { at: 'menus/finished', ...live },
   'showdown while away': { at: 'menus/away-showdown', ready: '.away-bar', buttons: '.menu-key, .away-bar .key' },
   arranging: { at: 'menus/arranging', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide' },
+  'arranging alone': { at: 'table?others=0&state=play&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide' },
+  'arranging two hands': { at: 'table?two=1&cards=17&state=full&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide' },
+  'hand set, waiting': { at: 'table?others=3&state=wait&bare=1', ready: '.tb-edit', buttons: '.tb-bar button, .tb-guide' },
   'a run that went further elsewhere': { at: 'sync/further', ready: '.overtaken', buttons: '.overtaken button, .tb-bar button, .tb-guide' },
   menu: { at: 'menus/menu-over-game', ready: 'dialog[open]', buttons: 'dialog .key' },
   'the only one left': { at: 'menus/stopped', ready: '.stopped', buttons: '.stopped .key', upright: true },
@@ -62,7 +73,8 @@ test.afterAll(() => vite?.close());
 
 async function open(browser: Browser, screen: Screen, icon = false): Promise<Page> {
   const context = await browser.newContext({ viewport: { width: 393, height: 793 } }), page = await context.newPage();
-  if (screen.unlock) await page.addInitScript(() => localStorage.setItem('scoop.xp', JSON.stringify({ version: 1, hands: { aaaaaaaa: 200 }, told: 1 })));
+  if (screen.unlock) await page.addInitScript((xp) => localStorage.setItem('scoop.xp', JSON.stringify({ version: 1, hands: { aaaaaaaa: xp, bbbbbbbb: xp }, told: 1 })), screen.unlock === 'one' ? 100 : 5000);
+  if (screen.room) await page.addInitScript((room) => localStorage.setItem('scoop.settings', JSON.stringify({ room })), screen.room);
   // Chromium cannot pretend to be an installed app, so the rules for one are switched on by hand.
   if (icon) await context.route(/\.css/, async (route) => {
     const response = await route.fetch(), css = await response.text();
@@ -83,6 +95,12 @@ async function faults(page: Page, { buttons, still }: Screen, { width, height, t
   return page.evaluate(({ buttons, still, safe, phone }) => {
     const wrong: string[] = [], all = [...document.querySelectorAll<HTMLButtonElement>(buttons)];
     if (!all.length) wrong.push('no buttons');
+    // On a phone they share a bar that does not wrap; on a computer each has a place of its own.
+    all.forEach((a, i) => all.slice(i + 1).forEach((b) => {
+      const p = a.getBoundingClientRect(), q = b.getBoundingClientRect();
+      if (p.left < q.right - 0.5 && q.left < p.right - 0.5 && p.top < q.bottom - 0.5 && q.top < p.bottom - 0.5) wrong.push(`${a.textContent} is over ${b.textContent}`);
+    }));
+    for (const e of all) if (e.scrollWidth > e.clientWidth) wrong.push(`${e.textContent}: too narrow for its words`);
     for (const e of all) {
       const r = e.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2), says = e.textContent || e.getAttribute('aria-label');
       // The lower edge of a button is drawn 4px under it.

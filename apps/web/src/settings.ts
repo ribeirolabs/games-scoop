@@ -4,6 +4,10 @@ import { useSyncExternalStore } from 'react';
 export const BACKS = ['lattice', 'moon', 'palm', 'harlequin', 'pinstripe', 'bricks', 'koi', 'bamboo', 'deco', 'cat', 'thirteen'] as const;
 export type Back = (typeof BACKS)[number];
 
+/** Every place the table can stand in. `UNLOCKS` says when they open, `ROOMS` in src/rooms/rooms.ts what they look like. */
+export const ROOM_IDS = ['back-room', 'night-train', 'laundromat', 'mountain-hut', 'aquarium', 'ships-cabin', 'projection-booth', 'rooftop'] as const;
+export type RoomId = (typeof ROOM_IDS)[number];
+
 /** Kept on the device. Read with `settings()` in canvas code and `useSettings()` in React. */
 export interface Settings {
   sound: boolean;
@@ -12,17 +16,20 @@ export interface Settings {
   lessMotion: boolean;
   fourColours: boolean;
   back: Back;
+  room: RoomId;
 }
 
 const KEY = 'scoop.settings';
 export const systemWantsLessMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-export const defaultSettings: Settings = { sound: true, music: true, vibration: true, lessMotion: systemWantsLessMotion, fourColours: true, back: 'lattice' };
+export const defaultSettings: Settings = { sound: true, music: true, vibration: true, lessMotion: systemWantsLessMotion, fourColours: true, back: 'lattice', room: 'back-room' };
 
 let current = read();
 function read(): Settings {
   const kept = { ...defaultSettings, ...readJson<Partial<Settings>>(KEY) };
-  // A back there is no picture of would stop the table from being drawn.
-  return BACKS.includes(kept.back) ? kept : { ...kept, back: defaultSettings.back };
+  // A back there is no picture of would stop the table from being drawn, and so would a place nobody knows.
+  if (!BACKS.includes(kept.back)) kept.back = defaultSettings.back;
+  if (!ROOM_IDS.includes(kept.room)) kept.room = defaultSettings.room;
+  return kept;
 }
 const listeners = new Set<() => void>();
 

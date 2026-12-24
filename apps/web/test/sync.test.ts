@@ -38,7 +38,7 @@ async function same(...all: Device[]) {
 
 describe('joining', () => {
   it('puts both together: experience, the best records, both open runs. Name, face and back from the code', async () => {
-    await a.on((g) => { g.savePlayer({ name: 'Igor', face: 'teo' }); g.changeSettings({ back: 'moon' }); });
+    await a.on((g) => { g.savePlayer({ name: 'Igor', face: 'teo' }); g.changeSettings({ back: 'moon', room: 'aquarium' }); });
     await b.on((g) => { g.savePlayer({ name: 'Phone', face: 'bia' }); g.changeSettings({ back: 'palm', sound: false }); });
     await play(a, 3); await play(b, 12);
     const was = [await a.look(), await b.look()] as const, code = await getCode(a);
@@ -46,7 +46,7 @@ describe('joining', () => {
     await settle(a, b);
     const now = await same(a, b);
     expect(now.player).toEqual({ name: 'Igor', face: 'teo' });
-    expect(now.back).toBe('moon');
+    expect([now.back, now.room]).toEqual(['moon', 'aquarium']);
     expect(now.xp).toBe(was[0].xp + was[1].xp);
     expect(now.records[1]!.one.bestHand).toBe(Math.max(was[0].records[1]!.one.bestHand!, was[1].records[1]!.one.bestHand!));
     expect(now.records[1]!.one.bestRun).toBe(was[1].records[1]!.one.bestRun);
@@ -174,7 +174,7 @@ describe('from then on', () => {
     await play(a, 12);
     await a.on((g) => g.tellUpTo(2));
     await settle(a, b);
-    expect((await same(a, b)).told).toBe(2);
+    expect(await same(a, b)).toMatchObject({ told: 2, toldRooms: 2 });
   });
   it('a clock years ahead does not win for ever', async () => {
     await linked();
@@ -196,13 +196,13 @@ describe('from then on', () => {
   it('a value from a newer game is left alone, and so is this device', async () => {
     const code = await linked(), kept = net.all.get(code)!;
     later();
-    kept.save = { ...kept.save, set: { ...kept.save.set, back: { at: Date.now(), value: 'hologram' }, place: { at: Date.now(), value: 'roof' } } };
+    kept.save = { ...kept.save, set: { ...kept.save.set, back: { at: Date.now(), value: 'hologram' }, weather: { at: Date.now(), value: 'rain' } } };
     await settle(a, b);
     await a.on((g) => g.savePlayer({ name: 'Igor', face: 'you' }));
     await a.open();
     await settle(a, b);
     expect((await a.look()).back).toBe('lattice');
-    expect(net.all.get(code)!.save.set).toMatchObject({ back: { value: 'hologram' }, place: { value: 'roof' } });
+    expect(net.all.get(code)!.save.set).toMatchObject({ back: { value: 'hologram' }, weather: { value: 'rain' } });
     later();
     await a.on((g) => g.changeSettings({ back: 'moon' }));
     await settle(a);

@@ -4,9 +4,9 @@ import type { BoardResult, Deal, Done, Run } from './run.ts';
 import type { OpenRun, Save, Solo, Stamped } from './save.ts';
 
 /** The most of each that is kept for one player. 60,000 hands is ten a day for sixteen years. */
-export const LIMITS = { hands: 60_000, runs: 24, set: 24, records: 48 } as const;
-export const fits = ({ hands, runs, set, solo }: Save): boolean =>
-  size(hands) <= LIMITS.hands && size(runs) <= LIMITS.runs && size(set) <= LIMITS.set && size(solo.best) <= LIMITS.records && size(solo.last) <= LIMITS.records;
+export const LIMITS = { hands: 60_000, runs: 24, set: 24, told: 12, records: 48 } as const;
+export const fits = ({ hands, runs, set, told, solo }: Save): boolean =>
+  size(hands) <= LIMITS.hands && size(runs) <= LIMITS.runs && size(set) <= LIMITS.set && size(told) <= LIMITS.told && size(solo.best) <= LIMITS.records && size(solo.last) <= LIMITS.records;
 const size = (all: object): number => Object.keys(all).length;
 
 /**
@@ -22,9 +22,9 @@ export function readSave(value: unknown, latest = Infinity, skip = false): Save 
     const run = isRecord(v) && whole(v.at, latest) ? readRun(v.run) : null;
     return run && { at: (v as unknown as OpenRun).at, run };
   }, skip);
-  const solo = readSolo(value.solo, latest, skip);
-  if (!set || !hands || !runs || !solo || !whole(value.told, 9_999) || Object.entries(runs).some(([id, { run }]) => run.id !== id)) return null;
-  return { set, hands, told: Math.max(1, value.told), solo, runs };
+  const told = table(value.told, /^[a-z]{1,20}$/, (v) => (whole(v, 9_999) ? v : null), skip), solo = readSolo(value.solo, latest, skip);
+  if (!set || !hands || !runs || !solo || !told || Object.entries(runs).some(([id, { run }]) => run.id !== id)) return null;
+  return { set, hands, told, solo, runs };
 }
 function readSolo(value: unknown, latest: number, skip: boolean): Solo | null {
   if (!isRecord(value) || !whole(value.resets, 1_000_000)) return null;

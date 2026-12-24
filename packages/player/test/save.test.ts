@@ -26,7 +26,7 @@ function anySave(d: ReturnType<typeof dice>): Save {
   return {
     set: pick(['name', 'back', 'place'], () => ({ at: d(3), value: `v${d(3)}` })),
     hands: { ...pick(['aaaaaaaa', 'bbbbbbbb', 'cccccccc'], () => d(3)), ...pick(ids.map(endKey), () => 0) },
-    told: 1 + d(3),
+    told: pick(['back', 'room'], () => 1 + d(3)),
     solo: { resets: d(2), best: pick(['13.one.hand', '15.one.run'], () => d(4)), last: pick(['13', '15'], () => ({ at: d(3), value: d(3) })) },
     runs: Object.fromEntries(ids.filter(() => d(2)).map((id) => [id, { at: d(3), run: run(id, d(3), !!d(2), dice(d(3))) }])),
   };
@@ -115,7 +115,7 @@ describe('what is let in', () => {
     ['nothing', null], ['a list', []], ['a part missing', { ...good, hands: undefined }],
     ['a list for a table', { ...good, hands: [] }],
     ['a hand worth too much', { ...good, hands: { abcd1234: 1e9 } }], ['less than nothing', { ...good, hands: { abcd1234: -1 } }], ['half', { ...good, hands: { abcd1234: 1.5 } }],
-    ['a strange key', { ...good, hands: { '../../aa': 1 } }], ['a prototype', JSON.parse('{"set":{"__proto__":{"at":1,"value":1}},"hands":{},"told":1,"solo":{"resets":0,"best":{},"last":{}},"runs":{}}')],
+    ['a strange key', { ...good, hands: { '../../aa': 1 } }], ['a prototype', JSON.parse('{"set":{"__proto__":{"at":1,"value":1}},"hands":{},"told":{},"solo":{"resets":0,"best":{},"last":{}},"runs":{}}')],
     ['a long name', { ...good, set: { name: { at: 1, value: 'x'.repeat(41) } } }], ['unseen letters', { ...good, set: { name: { at: 1, value: 'a\u0007b' } } }], ['an object as a value', { ...good, set: { name: { at: 1, value: {} } } }],
     ['a clock far ahead', { ...good, set: { back: { at: 1001, value: 'koi' } } }],
     ['a run under another name', { ...good, runs: { b: good.runs.a } }], ['a broken run', { ...good, runs: { a: { at: 1, run: {} } } }],

@@ -71,7 +71,7 @@ export class Device {
   sync = () => this.on((g) => g.sync());
   /** What the player sees of it all. */
   look = () => this.on((g) => ({
-    player: g.player(), back: g.settings().back, xp: g.experience().xp, told: g.experience().told,
+    player: g.player(), back: g.settings().back, xp: g.experience().xp, told: g.experience().told, toldRooms: g.experience().toldRooms, room: g.settings().room,
     records: [13, 15, 17].map((n) => g.readRecords(n as 13)),
     runs: Object.fromEntries(g.keptSolo().runs.map((r) => [r.id, r])),
     first: ([13, 15, 17] as const).flatMap((cards) => (['one', 'two'] as const).map((mode) => g.readRun({ mode, cards })?.id)),

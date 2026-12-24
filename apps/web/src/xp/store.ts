@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import { endKey, shortKey } from '@scoop/player';
 import type { TableView } from '@scoop/protocol';
-import { readJson, settings, writeJson, type Back } from '../settings.ts';
+import { readJson, settings, writeJson } from '../settings.ts';
 import { isLast, type Run } from '../solo/run.ts';
-import { levelOf, matchEarned, roundEarned, soloEarned, UNLOCKS, type Earned } from './xp.ts';
+import { levelOf, matchEarned, opened, roundEarned, soloEarned, UNLOCKS, type Earned, type Unlock } from './xp.ts';
 
 /**
  * Experience as kept on the device: every hand that counted and what it gave, not a running total. Two tabs that both
@@ -16,11 +16,13 @@ interface Kept {
   hands: Record<string, number>;
   /** The highest level whose unlocks have been shown. */
   told: number;
+  /** The same for places, which came later. Without it, whoever was past their levels already hears about them once. */
+  toldRooms: number;
 }
 const KEY = 'scoop.xp';
-const nothing = (): Kept => ({ version: 1, hands: {}, told: 1 });
+const nothing = (): Kept => ({ version: 1, hands: {}, told: 1, toldRooms: 1 });
 
-export interface Experience { xp: number; level: number; into: number; of: number; told: number }
+export interface Experience { xp: number; level: number; into: number; of: number; told: number; toldRooms: number }
 
 let kept = read(), now = add(kept);
 const listeners = new Set<() => void>();
@@ -40,17 +42,19 @@ export const gainOf = (earned: readonly (Earned | null)[]): number => earned.red
 
 export const keptExperience = (): Readonly<Kept> => kept;
 /** Hands counted on another device. */
-export function addExperience(hands: Record<string, number>, told: number): void {
-  const next = together(kept, { version: 1, hands, told });
-  if (next.told > kept.told || Object.entries(hands).some(([key, xp]) => xp > (kept.hands[key] ?? -1))) save(next);
+export function addExperience(hands: Record<string, number>, told = 1, toldRooms = 1): void {
+  const next = together(kept, { version: 1, hands, told, toldRooms });
+  if (next.told > kept.told || next.toldRooms > kept.toldRooms || Object.entries(hands).some(([key, xp]) => xp > (kept.hands[key] ?? -1))) save(next);
 }
 
+/** What has opened and was not shown yet. */
+export const untold = ({ level, told, toldRooms }: Experience): Unlock[] => opened(Math.min(told, toldRooms), level).filter((u) => u.level > (u.kind === 'room' ? toldRooms : told));
 /** The unlocks up to this level have been shown. */
 export function tellUpTo(level: number): void {
-  if (level > kept.told) save({ ...kept, told: level });
+  if (level > kept.told || level > kept.toldRooms) save({ ...kept, told: Math.max(level, kept.told), toldRooms: Math.max(level, kept.toldRooms) });
 }
-/** A back you may use. The one in use always is, whatever happened to the rest. */
-export const hasBack = (back: Back, level: number): boolean => back === settings().back || UNLOCKS.some((u) => u.kind === 'back' && u.id === back && u.level <= level);
+/** A look you may use. The one in use always is, whatever happened to the rest. */
+export const has = <K extends Unlock['kind']>(kind: K, id: Extract<Unlock, { kind: K }>['id'], level: number): boolean => id === settings()[kind] || UNLOCKS.some((u) => u.kind === kind && u.id === id && u.level <= level);
 
 function earn(earned: (Earned | null)[], ended: Record<string, number> = {}): void {
   const fresh = earned.flatMap((e) => (e ? [[shortKey(e.key), e.xp] as const] : [])).concat(Object.entries(ended)).filter(([key]) => !Object.hasOwn(kept.hands, key));
@@ -69,18 +73,19 @@ function tell(): void {
 function together(a: Kept, b: Kept): Kept {
   const hands = { ...a.hands };
   for (const [key, xp] of Object.entries(b.hands)) hands[key] = Math.max(hands[key] ?? 0, xp);
-  return { version: 1, hands, told: Math.max(a.told, b.told) };
+  return { version: 1, hands, told: Math.max(a.told, b.told), toldRooms: Math.max(a.toldRooms, b.toldRooms) };
 }
-function add({ hands, told }: Kept): Experience {
+function add({ hands, told, toldRooms }: Pick<Kept, 'hands' | 'told' | 'toldRooms'>): Experience {
   const xp = Object.values(hands).reduce((sum, n) => sum + n, 0), at = levelOf(xp);
-  return { xp, ...at, told };
+  return { xp, ...at, told, toldRooms };
 }
 /** Whatever is on the device, without anything that makes no sense. */
 function read(): Kept {
-  const found = readJson<Partial<Kept>>(KEY), { hands, told } = nothing();
-  if (typeof found !== 'object' || !found || typeof found.hands !== 'object' || !found.hands) return { version: 1, hands, told };
+  const found = readJson<Partial<Kept>>(KEY), fresh = nothing(), { hands } = fresh;
+  if (typeof found !== 'object' || !found || typeof found.hands !== 'object' || !found.hands) return fresh;
   for (const [key, xp] of Object.entries(found.hands)) if (Number.isInteger(xp) && xp >= 0 && xp < 10_000) hands[key] = xp;
-  return { version: 1, hands, told: Number.isInteger(found.told) && found.told! > 0 ? Math.min(found.told!, add({ version: 1, hands, told }).level) : told };
+  const { level } = add(fresh), upTo = (n: unknown) => (Number.isInteger(n) && (n as number) > 0 ? Math.min(n as number, level) : 1);
+  return { ...fresh, told: upTo(found.told), toldRooms: upTo(found.toldRooms) };
 }
 if (typeof addEventListener === 'function') addEventListener('storage', (e) => {
   if (e.key !== null && e.key !== KEY) return;
@@ -91,7 +96,7 @@ if (typeof addEventListener === 'function') addEventListener('storage', (e) => {
     const before = kept;
     kept = together(theirs, before);
     // They saved without having seen something of ours. Put it back.
-    if (kept.told > theirs.told || Object.keys(kept.hands).length > Object.keys(theirs.hands).length) writeJson(KEY, kept);
+    if (kept.told > theirs.told || kept.toldRooms > theirs.toldRooms || Object.keys(kept.hands).length > Object.keys(theirs.hands).length) writeJson(KEY, kept);
   }
   tell();
 });

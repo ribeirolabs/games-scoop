@@ -54,12 +54,12 @@ test('refuses nonsense whole, and too much', () => {
 
 test('so many changes a day and no more, and tomorrow again', () => {
   box.object.create();
-  const change = (i: number) => sync(0, some({ told: 2 + i }));
+  const change = (i: number) => sync(0, some({ told: { back: 2 + i } }));
   for (let i = 0; i < 500; i++) expect(change(i)).toMatchObject({ rev: 2 + i });
   expect(change(500)).toBe('too-many-tries');
-  expect(sync(0)).toMatchObject({ save: { told: 501 } }); // reading still works
+  expect(sync(0)).toMatchObject({ save: { told: { back: 501 } } }); // reading still works
   vi.setSystemTime(Date.now() + DAY);
-  expect(change(500)).toMatchObject({ save: { told: 502 } });
+  expect(change(500)).toMatchObject({ save: { told: { back: 502 } } });
 });
 
 test('goes after a year with nobody, counted from the last visit', async () => {
