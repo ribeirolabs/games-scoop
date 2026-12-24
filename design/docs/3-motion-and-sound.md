@@ -36,6 +36,7 @@ Physics runs in fixed steps of 1/120 s, so it feels the same at any frame rate. 
 | Scooped | Your cards are swept away. "Scooped!" lands, then sags |
 | Standings | Points count up, players pass one place at a time, the crown moves last |
 | Match end | Podium from 4th to 1st, a drumroll in the dark before the winner, crown, confetti, cat |
+| A new card back | It turns over in the line under the result, with the sound of one card. With less motion it is just there. Nothing waits for it |
 | Hold | Holding anywhere on the table runs showdowns 2.6 times faster |
 
 Online, everyone watches the same showdown but may hold to speed it up. Run it locally from the server's result and wait for each player's "ready" before the next round.

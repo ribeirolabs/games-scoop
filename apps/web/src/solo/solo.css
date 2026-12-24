@@ -32,8 +32,8 @@
 .solo.record .page > :not(.next) { opacity: .12; }
 
 /* ---------- after a hand */
-.result .page { max-width: 640px; grid-template: "title title" "boards boards" "numbers numbers" "run run" "best next" / 1fr 1fr; --row: min(17.5vw, 124px, (100dvh - 460px) / 3); }
-.result.two .page { max-width: 500px; grid-template: "title title" "boards boards" "run run" "best next" / 1fr 1fr; --row: min(17.5vw, 104px, (100dvh - 330px) / 6); }
+.result .page { max-width: 640px; grid-template: "title title" "boards boards" "numbers numbers" "run run" "xp xp" "best next" / 1fr 1fr; --row: min(17.5vw, 124px, (100dvh - 460px) / 3); }
+.result.two .page { max-width: 500px; grid-template: "title title" "boards boards" "run run" "xp xp" "best next" / 1fr 1fr; --row: min(17.5vw, 104px, (100dvh - 330px) / 6); }
 .result header .home { position: absolute; right: 0; top: -4px; }
 .result .boards { grid-area: boards; display: grid; gap: 20px; padding: 8px; }
 .board { position: relative; padding: 10px 6px 10px 12px; }
@@ -57,6 +57,7 @@
 .numbers dt { color: #a9c0b4; line-height: 20px; }
 .numbers dd { font-size: 34px; line-height: 32px; }
 
+.solo .xp { grid-area: xp; pointer-events: auto; }
 .run { grid-area: run; display: grid; gap: 8px; }
 .run .sum { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .run .sum b { color: var(--gold-lit); font-size: 34px; line-height: 30px; }
@@ -84,7 +85,7 @@
 @media (min-width: 900px) {
   .result .page, .result.two .page {
     max-width: 1280px; padding: 18px 24px; gap: 18px 0; --row: clamp(72px, (100dvh - 390px) / 3, 128px);
-    grid-template: "title title" auto "boards boards" auto "run run" auto / 1fr 1fr;
+    grid-template: "title title" auto "boards boards" auto "run run" auto "xp xp" auto / 1fr 1fr;
   }
   .result h1 { padding: 0; }
   .result header { display: flex; align-items: baseline; gap: 24px; padding: 0 320px 0 8px; }
@@ -104,7 +105,7 @@
 }
 
 /* ---------- the end of a run */
-.run-end .page { max-width: 640px; grid-template: "title title" "total total" "run run" "numbers numbers" "home next" / 1fr 1fr; }
+.run-end .page { max-width: 640px; grid-template: "title title" "total total" "run run" "numbers numbers" "xp xp" "home next" / 1fr 1fr; }
 .run-end header { padding: 0; text-align: center; }
 .run-end .total { grid-area: total; height: clamp(72px, 15dvh, 150px); }
 .run-end .home { grid-area: home; }
@@ -129,6 +130,10 @@
   .solo .page { align-content: start; pointer-events: auto; }
 }
 
+/* Two boards and a new card back: the bars make way for it, once. */
+@media (max-width: 599px) {
+  .result.two .page:has(.xp-news) .bars { display: none; }
+}
 /* Above the line below the title, which can run as wide as the page. */
 @media (max-width: 599px) {
   .result header .home { top: -14px; }
@@ -145,17 +150,20 @@
   .result .run .sum, .result.two .run .sum { display: flex; align-self: auto; padding: 0; font-size: 20px; }
   .result .run .sum b, .result .numbers dd { font-size: 32px; line-height: 28px; }
   .result .bars { --tall: 24px; }
+  .result.one .bars { --tall: 12px; }
+  .result .xp { margin: 0 8px; min-height: 20px; }
+  .result .page:has(.xp-news) .bars { display: none; } /* a new card back needs the room, once */
   .result.one .best, .result.two .best { grid-area: best; place-self: auto; width: auto; margin: 4px; min-height: 40px; }
   .result .board { padding: 6px 4px 6px 12px; }
   .result .board .tally { font-size: 18px; left: 10px; top: 10px; }
   .result .board .tally b { font-size: 32px; line-height: 28px; }
 
-  .result.one .page { grid-template: "title title" auto "boards numbers" auto "boards run" 1fr "boards best" auto / 1.1fr 1fr; --row: max(56px, (100dvh - 116px) / 3); }
+  .result.one .page { grid-template: "title title" auto "boards numbers" auto "boards run" 1fr "boards xp" auto "boards best" auto / 1.1fr 1fr; --row: max(56px, (100dvh - 116px) / 3); }
   .result.one .boards { grid-template-columns: 1fr; }
-  .result.one .numbers { grid-area: numbers; justify-self: stretch; width: auto; margin: 8px; padding: 8px 14px; gap: 4px 12px; font-size: 20px; }
+  .result.one .numbers { grid-area: numbers; justify-self: stretch; width: auto; margin: 8px; padding: 4px 14px; gap: 0 12px; font-size: 20px; }
   .result.one .numbers > div { white-space: nowrap; }
 
-  .result.two .page, .result.one .page:has(.board + .board) { grid-template: "title title" auto "boards boards" auto "run run" auto "best best" auto / 1fr 1fr; --row: max(56px, (100dvh - 220px) / 3); }
+  .result.two .page, .result.one .page:has(.board + .board) { grid-template: "title title" auto "boards boards" auto "run run" auto "xp best" auto / 1fr 1fr; --row: max(56px, (100dvh - 220px) / 3); }
   .result.two .boards, .result.one .page:has(.board + .board) .boards { grid-template-columns: 1fr 1fr; gap: 24px; }
   .result .page:has(.board + .board) .board { padding-left: 54px; }
   .result .page:has(.board + .board) .board .name { width: 112px; font-size: 20px; }

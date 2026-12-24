@@ -19,6 +19,8 @@ import { forgetTable, hasSeatAt, rememberTable, usePlayer, type Player } from '.
 import { useNet } from './net.ts';
 import { go, setGuard } from './router.ts';
 import { AwayBar, Offline, SignalNews, Stopped, Watching } from './Signal.tsx';
+import { countTable } from '../xp/store.ts';
+import { matchEarned, roundEarned } from '../xp/xp.ts';
 import { useTable } from './useTable.ts';
 
 export function Solo({ mode, cards: asked }: { mode: 'one' | 'two'; cards: Cards | null }) {
@@ -53,6 +55,7 @@ const passing = (error: ErrorCode) => error === 'bad-message' || error === 'not-
 function SeatedTable({ code, me, onLost }: { code: string; me: Player; onLost(): void }) {
   const table = useTable(useNet(), code, me);
   const { view, error, link } = table;
+  useEffect(() => { if (view) countTable(view); }, [view]);
   const [leaving, setLeaving] = useState(false);
   const [wanted, setWanted] = useState<string | null>(null);
   const leave = (to = '#/') => {
@@ -149,9 +152,9 @@ export function LiveTable({ view, clockOffset, send, onLeave, onAskLeave = onLea
           />
         );
       case 'showdown': return <ShowdownScreen showdown={showdown!} seats={seats} you={you} onDone={() => { setWatched(round); if (phase === 'showdown') send({ type: 'next', round }); }} />;
-      case 'standings': return showdown && <StandingsScreen showdown={showdown} seats={seats} you={you} round={round} rounds={settings.rounds} deadline={phase === 'standings' ? local(view.deadline) : null} onNext={() => setWantsNext(true)} />;
+      case 'standings': return showdown && <StandingsScreen showdown={showdown} seats={seats} you={you} round={round} rounds={settings.rounds} deadline={phase === 'standings' ? local(view.deadline) : null} earned={roundEarned(view)} onNext={() => setWantsNext(true)} />;
       case 'stopped': return <Stopped view={view} onEnd={() => send({ type: 'end' })} onBack={back} onLeave={onLeave} />;
-      case 'match-end': return <MatchEndScreen seats={seats} you={you} facts={view.facts ?? null} onPlayAgain={you === view.host ? () => send({ type: 'start' }) : undefined} onHome={onLeave} />;
+      case 'match-end': return <MatchEndScreen seats={seats} you={you} facts={view.facts ?? null} earned={matchEarned(view)} onPlayAgain={you === view.host ? () => send({ type: 'start' }) : undefined} onHome={onLeave} />;
     }
   };
   return (

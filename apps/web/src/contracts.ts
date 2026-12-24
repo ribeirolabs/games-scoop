@@ -5,6 +5,7 @@
 import type { ClientMessage, ErrorCode, Face, MatchFacts, SeatIndex, SeatView, Showdown, TableView } from '@scoop/protocol';
 import type { Cards, Spots, TableSettings } from '@scoop/rules';
 import type { Card } from 'poker-hands';
+import type { Earned } from './xp/xp.ts';
 
 /** A solo run so far. Finished hands only. A round of two hands counts as one. */
 export interface SoloRun {
@@ -71,6 +72,8 @@ export interface StandingsProps {
   rounds: number;
   /** On this device's own Date.now(). */
   deadline: number | null;
+  /** What your hand gave in experience, for the corner. */
+  earned?: Earned | null;
   onNext(): void;
 }
 
@@ -80,6 +83,8 @@ export interface MatchEndProps {
   you: SeatIndex;
   /** null when there is nothing to tell. */
   facts: MatchFacts | null;
+  /** The same for winning the match. */
+  earned?: Earned | null;
   /** Host only. */
   onPlayAgain?(): void;
   onHome(): void;
