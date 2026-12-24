@@ -14,10 +14,10 @@ canvas.xp-back { width: 56px; object-fit: none; object-position: 62% 100%; }
 .xp-news > p:not(.unseen) { flex: 1; display: grid; }
 .xp-news > p:not(.unseen) > * { overflow: hidden; text-overflow: ellipsis; }
 .xp-news > .key { flex: none; min-width: 84px; padding: 0 8px; font-size: 22px; }
-.xp-news:not(.xp-hidden) .xp-back, .xp-corner .xp-back { animation: xp-turn .28s steps(5) both; }
+.xp-news:not(.xp-hidden) > .xp-back, .xp-corner .xp-back { animation: xp-turn .28s steps(5) both; }
 @keyframes xp-turn { from { transform: scaleX(0); } }
-.less-motion :is(.xp-news, .xp-corner) .xp-back { animation: none; }
-@media (prefers-reduced-motion: reduce) { .xp-news .xp-back, .xp-corner .xp-back { animation: none !important; } }
+.less-motion :is(.xp-news, .xp-corner) > .xp-back { animation: none; }
+@media (prefers-reduced-motion: reduce) { .xp-news > .xp-back, .xp-corner > .xp-back { animation: none !important; } }
 
 /* In the standings, where one --u is one unit of the stage. */
 .xp-corner { position: absolute; width: calc(var(--u) * 78); display: grid; gap: calc(var(--u) * 3); text-align: right; font-size: calc(var(--u) * 20); line-height: 1; white-space: nowrap; pointer-events: auto; }

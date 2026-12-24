@@ -19,7 +19,7 @@ export const room = (): Room => ROOMS[settings().room];
 /** For what is drawn in HTML: the waiting room's table, the solo results, and around the notch. */
 function dress(): void {
   const { tone, wall, front, rim, rimLow, scenery } = room(), { style } = document.documentElement;
-  const looks = { table: tone.base, ink: tone.label, wall, front, rim, 'rim-low': rimLow };
+  const looks = { table: tone.base, ink: tone.label, wall, front, floor: tone.base, rim, 'rim-low': rimLow };
   for (const [name, c] of Object.entries(looks)) if (scenery) style.setProperty(`--room-${name}`, c); else style.removeProperty(`--room-${name}`);
 }
 if (typeof document !== 'undefined') {
