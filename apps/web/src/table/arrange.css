@@ -1,4 +1,6 @@
 .tb { position: absolute; inset: 0; overflow: hidden; background: var(--night); padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+/* The room goes on under the notch, the edge of the table under the home indicator. */
+.tb-place { background: linear-gradient(var(--room-wall) calc(var(--safe-top) + var(--front-from, 50%)), var(--room-front) 0); }
 .tb-inner { position: relative; height: 100%; }
 /* --u is one stage unit in pixels, so words keep pace with the cards. */
 .tb-over { position: absolute; inset: 0; pointer-events: none; font-size: clamp(18px, calc(var(--u) * 18), 26px); line-height: 1.1; }
@@ -34,6 +36,8 @@
 [data-kind=wide] .tb-bar[data-desk] .tb-status { flex-wrap: wrap; align-content: center; gap: 0 .6em; font-size: .9em; line-height: 1; text-align: right; white-space: normal; text-wrap: balance; }
 
 .tb-you { display: flex; flex-direction: column; justify-content: center; white-space: nowrap; color: var(--quiet); }
+/* Words on the room get a plate. On a computer the canvas draws it, under your face. */
+.tb-place [data-kind=tall] .tb-you { margin-left: -8px; padding: 0 8px; background: var(--night); }
 .tb-you h1 { font-size: 1em; overflow: hidden; text-overflow: ellipsis; }
 .tb-you p { overflow: hidden; text-overflow: ellipsis; }
 .tb-total { color: var(--cream); }

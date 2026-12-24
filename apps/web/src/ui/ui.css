@@ -57,8 +57,8 @@ label:has(input:focus-visible) { outline: 4px solid #fff; outline-offset: 4px; z
 
 .faces legend { margin-bottom: 18px; }
 .faces > div { display: grid; grid-template-columns: repeat(4, 72px); justify-content: space-between; gap: 22px 0; padding: 0 4px; }
-.faces img, .backs img { display: block; box-shadow: 4px 0 0 var(--rim), -4px 0 0 var(--rim), 0 4px 0 var(--rim), 0 -4px 0 var(--rim); --rim: #3a2c4a; }
-.faces input:checked + img, .backs input:checked + img { --rim: var(--gold); }
+.faces img, .backs :is(img, canvas) { display: block; box-shadow: 4px 0 0 var(--rim), -4px 0 0 var(--rim), 0 4px 0 var(--rim), 0 -4px 0 var(--rim); --rim: #3a2c4a; }
+.faces input:checked + img, .backs input:checked + :is(img, canvas) { --rim: var(--gold); }
 .faces label:has(input:focus-visible), .backs label:has(input:focus-visible) { outline-offset: 6px; }
 .face { display: block; user-select: none; }
 .face.gone { filter: grayscale(1) brightness(0.75); }
