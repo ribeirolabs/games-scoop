@@ -132,7 +132,7 @@ function units(w: number, h: number) {
 describe('layout', () => {
   const cases = SIZES.flatMap(([w, h]) => [[1, 0], [1, 1], [1, 2], [1, 3], [2, 0]].flatMap(([b, o]) => [13, 15, 17].flatMap((each) => [false, true].map((waiting) => [w, h, b, each, o, waiting] as const))));
   it.each(cases)('%i by %i, %i board(s), %i cards each, %i others, waiting %s: all on screen, nothing on top of anything', (w, h, boards, each, others, waiting) => {
-    const u = units(w, h), at = layoutTable({ ...u, boards: boards as 1 | 2, cards: boards! * each, others: others!, waiting });
+    const u = units(w, h), at = layoutTable({ ...u, boards: boards as 1 | 2, cards: boards! * each, others: others!, waiting, clock: others! > 0 });
     const around = (x: number, y: number, k: number): Rect => ({ x: x - 29 * k, y: y - 43 * k, w: 58 * k, h: 86 * k });
     const hits = (a: Rect, b: Rect) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
     const spots = Array.from({ length: at.tabs ? 1 : boards! }, (_, b) => Array.from({ length: 13 }, (_, s) => around(...spotXY(at, b, s), at.boardScale))).flat();
@@ -149,6 +149,7 @@ describe('layout', () => {
     for (const r of fixed) for (const q of [...spots, ...hand]) expect(hits(r, q)).toBe(false);
     for (const r of hand) for (const q of spots) expect(hits(r, q)).toBe(false);
     fixed.forEach((r, i) => fixed.slice(i + 1).forEach((q) => expect(hits(r, q)).toBe(false)));
+    if (boards === 1) expect(hits(at.guide, at.you)).toBe(false);
     if (at.shelf) for (const r of [at.you, at.tables[0]!]) expect(hits(r, at.shelf)).toBe(false);
     if (boards === 1 && !others && at.kind === 'wide' && h >= 390) expect(at.shelf).not.toBeNull();
     // Buttons stay big enough to touch.
@@ -430,6 +431,36 @@ describe('the table', () => {
     scene.step(1 / 120);
     expect(scene.snapshot().phase).toBe('wait');
     vi.useRealTimers();
+  });
+
+  describe.each([1, 2])('without a clock, %i board(s)', (boards) => {
+    it('never runs out, warns or says anything about time', () => {
+      vi.useFakeTimers();
+      try {
+        const { scene } = setUp(boards, 0, { deadline: null, hand: { cards: [], sort: null } });
+        const at = scene.snapshot().layout!;
+        expect(at.clock).toBeNull();
+        scene.press({ hand: 0 });
+        scene.press({ hand: 0 });
+        const said = scene.snapshot().said;
+        for (let i = 0; i < 400; i++) { vi.setSystemTime(Date.now() + 1000); scene.step(1 / 60); }
+        vi.setSystemTime(Date.now() + 86_400_000 * 9);
+        scene.step(1 / 60);
+        expect(scene.snapshot()).toMatchObject({ hot: false, said });
+        expect(scene.snapshot().phase).toBe('play');
+        expect(scene.seconds()).toBeNull();
+      } finally { vi.useRealTimers(); }
+    });
+    it('comes back as it was left: cards, order and sort, with no second deal', () => {
+      const onHand = vi.fn(), { scene, props } = setUp(boards, 0, { deadline: null, onHand, hand: { cards: [], sort: null } });
+      scene.sortBy('suit');
+      scene.press({ hand: 2 });
+      scene.press({ hand: 2 });
+      const { cards } = scene.snapshot(), hand = onHand.mock.lastCall![0];
+      expect(hand).toEqual({ cards: cards.hand, sort: 'suit' });
+      const back = new TableScene({ ...props, boards: cards.boards as TableProps['boards'], hand }).snapshot();
+      expect(back).toMatchObject({ phase: 'play', cards, sort: 'suit' });
+    });
   });
 
   it('freezes when the clock ends, even with a card in the air', () => {

@@ -23,7 +23,7 @@ Physics runs in fixed steps of 1/120 s, so it feels the same at any frame rate. 
 | Drag | The card lifts, leans with speed and casts a longer shadow. A spot lights up under it |
 | Hold the hand or the table | Gold dots light up one by one in a ring around the finger, then a snap and a short buzz. With less motion the whole ring is there at once, still |
 | Someone sets | A double knock and a "Set" tag on their portrait |
-| Clock | The table's edge burns down like a fuse |
+| Clock | The table's edge burns down like a fuse. In solo there is no clock, and the edge is plain wood |
 | Last 10 seconds | A tick each second, louder and higher. The room darkens at the edges |
 | Last 5 | Ticks double, a heartbeat joins, the edges turn red, loose cards shake |
 | Showdown | Row by row. Their cards turn, then the winning cards jump one at a time, one note each, climbing across all three rows |

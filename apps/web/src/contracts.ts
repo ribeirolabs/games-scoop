@@ -18,6 +18,9 @@ export interface SoloRun {
   bestRun: number | null;
 }
 
+/** The cards still in the hand, left to right, and what they were last sorted by. */
+export interface HandOrder { cards: Card[]; sort: 'rank' | 'suit' | null }
+
 /** src/table/ArrangeScreen.tsx: the deal, dragging, the clock, setting, waiting for others. Buttons included. */
 export interface ArrangeProps {
   /** Changes for each new deal. The same id coming back means carry on without dealing again. */
@@ -26,10 +29,12 @@ export interface ArrangeProps {
   dealt: Card[];
   /** One board, or two for the solo mode. Read when `dealId` changes; after that the screen owns the arrangement. */
   boards: [Spots] | [Spots, Spots];
-  /** When the clock ends, on this device's own Date.now(). */
-  deadline: number;
-  /** Whole clock, in seconds, for how much of the rim is left. */
-  clock: number;
+  /** A hand left earlier, even days ago: it lies as it was, and is not dealt again. Read when `dealId` changes. */
+  hand?: HandOrder | undefined;
+  /** When the clock ends, on this device's own Date.now(). null without a clock, as in solo: nothing of it is drawn, and time never runs out. */
+  deadline: number | null;
+  /** Whole clock, in seconds, for how much of the rim is left. Only means something with a `deadline`. */
+  clock?: number;
   isSet: boolean;
   me: { name: string; face: Face; total: number };
   /** Everyone else, in turn order after you. Empty when alone. */
@@ -40,6 +45,8 @@ export interface ArrangeProps {
   run?: SoloRun;
   /** Every change, unthrottled. */
   onArrange(boards: Spots[]): void;
+  /** The deal has begun, or the cards in the hand changed. */
+  onHand?(hand: HandOrder): void;
   onSet(boards: Spots[]): void;
   /** Leave out when a set hand cannot be taken back. */
   onEdit?(): void;

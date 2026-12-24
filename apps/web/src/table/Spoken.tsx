@@ -74,7 +74,7 @@ export function Spoken({ scene, view, others }: { scene: TableScene; view: Table
       {boards.map((keys, i) => keys.length > 0 && group(keys, say.board(i + 1, boards.length), stops[i], `b${i}`))}
       {phase !== 'deal' && phase !== 'wait' && group(hand, say.yourHand(hand.length), stops.at(-1), 'hand')}
       <div className="tb-unseen">
-        <TimeLeft scene={scene} />
+        {scene.seconds() !== null && <TimeLeft scene={scene} />}
         {others.length > 0 && (
           <ul aria-label={say.others}>
             {others.map((o) => <li key={o.seat}>{say.player(o.name, signed(o.total), o.away ? text.arrange.away : !o.connected ? say.noSignal : o.set ? text.arrange.setTag : text.arrange.placed(o.placed))}</li>)}
@@ -88,9 +88,9 @@ export function Spoken({ scene, view, others }: { scene: TableScene; view: Table
 
 /** Never read by itself: a clock that speaks every second would drown the rest. */
 function TimeLeft({ scene }: { scene: TableScene }) {
-  const [left, set] = useState(() => Math.ceil(scene.seconds()));
+  const [left, set] = useState(() => Math.ceil(scene.seconds() ?? 0));
   useEffect(() => {
-    const id = setInterval(() => set(Math.ceil(scene.seconds())), 500);
+    const id = setInterval(() => set(Math.ceil(scene.seconds() ?? 0)), 500);
     return () => clearInterval(id);
   }, [scene]);
   return <p role="timer" aria-live="off">{say.timeLeft(Math.floor(left / 60), left % 60)}</p>;

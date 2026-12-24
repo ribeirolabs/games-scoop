@@ -64,6 +64,7 @@ Round: You +40, Bia +8, Marina −1, Teo −47. Match so far: You +54, Marina +2
 ## Solo
 Offline, against your own records. A hand scores its bonuses. A foul scores 0.
 
+- **No clock.** A hand waits as long as you like, also with the app closed. Asked for by Igor. The clock above is for playing online.
 - **Cards:** 13, 15 or 17 for each hand, 15 by default. More cards score more, so each number has its own records and its own open run. Records from before the choice are 13-card records.
 - **One hand:** 10 hands in a run. Records: best hand, best run.
 - **Two hands:** twice the cards (26, 30 or 34), two boards at once, 5 rounds in a run. Record: best round.

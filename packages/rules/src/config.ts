@@ -32,7 +32,6 @@ export const MIN_PLAYERS = 2;
  */
 export const SHOWDOWN_SECONDS = 60;
 export const STANDINGS_SECONDS = 45;
-export const SOLO_CLOCK = { one: 90, two: 150 } as const;
 export const SOLO_RUN = { one: 10, two: 5 } as const;
 
 export const POINTS = { row: 1, scoop: 3, foul: 6 } as const;

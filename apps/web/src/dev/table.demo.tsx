@@ -8,7 +8,7 @@ import { ArrangeScreen } from '../table/ArrangeScreen.tsx';
 /**
  * `#/dev/table?others=3&two=1&state=last10&bare=1`. States: deal, play, full, wait, last10, last5, lost, away, waiting-for-you.
  * `cards=15` or 17 deals more than are placed.
- * `first` is a first run, without records. `bare` hides the strip of switches, for screenshots.
+ * Alone there is no clock, so no last10 or last5. `first` is a first run, without records. `bare` hides the strip of switches, for screenshots.
  */
 const query = new URLSearchParams(location.hash.split('?')[1]);
 const EXAMPLE = 'As Jh 8h 6h 3h 5c 6d 7s Qs Qd 9d 8c 4c'.split(' ') as Card[];
@@ -30,9 +30,9 @@ function start(others: number, two: boolean, state: State) {
   const dealt = [...mine, ...DECK.filter((c) => !mine.includes(c))].slice(0, fresh ? 52 : (two ? 2 : 1) * each), hand = fresh ? shuffle(dealt).slice(0, (two ? 2 : 1) * each) : dealt;
   const some = (cards: Card[], full: boolean): Spots => emptySpots().map((_, i) => (i >= 8 ? cards[i - 8]! : full ? cards[[8, 9, 12, 10, 11, 7, 6, 5][i]!]! : i >= 3 && i < 6 ? cards[i + 2]! : null));
   const full = state === 'full' || state === 'wait', board = (cards: Card[]) => (fresh ? emptySpots() : some(cards, full));
-  const clock = two ? 150 : 90, left = state === 'last10' ? 12 : state === 'last5' ? 6 : fresh ? clock : clock - 18;
+  const clock = 90, left = state === 'last10' ? 12 : state === 'last5' ? 6 : fresh ? clock : clock - 18;
   return {
-    dealId: `${state}-${Math.random()}`, dealt: hand, clock, deadline: Date.now() + left * 1000, isSet: state === 'wait', others: people(others, state),
+    dealId: `${state}-${Math.random()}`, dealt: hand, clock, deadline: others ? Date.now() + left * 1000 : null, isSet: state === 'wait', others: people(others, state),
     boards: (two ? [board(EXAMPLE), board(SECOND)] : [board(EXAMPLE)]) as [Spots] | [Spots, Spots],
   };
 }

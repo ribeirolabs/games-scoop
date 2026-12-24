@@ -90,7 +90,7 @@ export function ArrangeScreen(props: ArrangeProps) {
             <div className="tb-bar" style={box(at.bar)}>
               {sort}
               {wide && <div className="tb-status"><Status view={view} others={others} /></div>}
-              {at.clock.box && <span style={{ flex: 'none', width: (at.clock.box.w + 4) * scale }} />}
+              {at.clock?.box && <span style={{ flex: 'none', width: (at.clock.box.w + 4) * scale }} />}
               {main || (wide && <span />)}
             </div>
           </div>
@@ -100,7 +100,7 @@ export function ArrangeScreen(props: ArrangeProps) {
   );
 }
 
-/** The clock goes on, so this is small, in place, and gone with any tap beside it. */
+/** A clock may be running, so this is small, in place, and gone with any tap beside it. */
 function AskReset({ two, at, answer }: { two: boolean; at: CSSProperties; answer(yes: boolean): void }) {
   const box = useRef<HTMLDivElement>(null), title = useId();
   useEffect(() => {

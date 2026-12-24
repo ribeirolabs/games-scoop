@@ -270,7 +270,7 @@ export const en = {
     how: {
       title: 'How to play', next: 'Next', points: 'See all the points', tryIt: 'Try a hand alone', step: (n: number) => `Step ${n}`,
       steps: [
-        { title: 'Get your cards', say: 'Everyone gets 15 and places 13 of them, in the same time. Four players get 13 each. The host can change the number.' },
+        { title: 'Get your cards', say: 'Everyone gets 15 and places 13 of them, at the same time. Four players get 13 each. The host can change the number.' },
         { title: 'Make three hands', say: '3 cards on top, 5 in the middle, 5 at the bottom. Each row has to beat the one above, or you foul.' },
         { title: 'Compare row by row', say: 'Win a row, win a point from that player. Win all three and that is a scoop: 3 more points. Strong hands pay a bonus.' },
       ],
@@ -295,7 +295,7 @@ export const en = {
       lastTwo: 'That leaves one player, so the game stops. The same link brings you back.', stopped: 'The same link brings you back.', stay: 'Stay', go: 'Leave' },
     game: { round: (round: number, rounds: number) => `Round ${round} of ${rounds}`, sittingDown: 'Sitting down',
       menu: 'Menu', goOn: 'Go on', clockGoesOn: 'The clock keeps going', leave: 'Leave the table', home: 'Home',
-      soloKept: 'The run is kept. A hand on the table keeps its clock going.',
+      soloKept: 'The run is kept, and the hand on the table waits for you.',
       calledOff: 'That round is called off. New cards.',
       /** The number of players changed, so the deck stretches further or less far. */
       cardsNow: (each: number, players: number) => `${['', '', 'Two', 'Three', 'Four'][players]} players now, ${each} cards each.`,

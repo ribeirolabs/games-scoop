@@ -25,13 +25,13 @@ const cards = (t: string): Card[] => parseCards(t);
 const short = (t: string): Spots => cards(t).map((c, i) => (i % 5 === 1 ? null : c));
 
 function made(mode: Mode, rounds: Spots[][], start: Records): { run: Run; records: Records } {
-  let run = newRun({ mode, cards: 13 }, `demo-${Math.random()}`, 0), records = start;
+  let run = newRun({ mode, cards: 13 }, `demo-${Math.random()}`), records = start;
   for (const boards of rounds) {
-    const filled = boards.flat().filter((c) => c !== null), rest = DECK.filter((c) => !filled.includes(c));
-    run = deal(run, [...filled, ...rest], 0);
-    const late = boards.flat().includes(null);
-    if (late) run = { ...run, deal: { ...run.deal!, boards } };
-    ({ run, records } = finish(run, records, late ? 1e9 : 1, late ? undefined : boards));
+    const rest = DECK.filter((c) => !boards.flat().includes(c)), full = boards.map((b) => b.map((c) => c ?? rest.shift()!));
+    ({ run, records } = finish(deal(run, full.flat()), records, full));
+    // Hands from when solo had a clock.
+    const last = run.done.at(-1)!, results = last.boards.map((b, i) => (boards[i]!.includes(null) ? { spots: boards[i]!, status: 'out-of-time' as const, bonuses: [0, 0, 0] as [number, number, number], points: 0 } : b));
+    run = { ...run, done: [...run.done.slice(0, -1), { ...last, boards: results, points: results.reduce((sum, b) => sum + b.points, 0) }] };
   }
   return { run, records };
 }
