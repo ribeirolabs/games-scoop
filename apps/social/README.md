@@ -26,5 +26,5 @@ About ten minutes of play, upright, 1080 by 1920 at 60 pictures a second, in par
 
 # The promo
 
-26 seconds for Reels, Shorts and the like: `npm run promo -- /some/folder`, about 4 minutes. `... /some/folder royal` films only that shot again, and `none` only puts it together.
+25 seconds for Reels, Shorts and the like: `npm run promo -- /some/folder`, about 4 minutes. `... /some/folder royal` films only that shot again, and `none` only puts it together.
 `promo.ts` has the shots, the camera and the words. `beat.ts` makes the music, so it is nobody else's. Every cut falls on a beat.

@@ -12,6 +12,8 @@ export interface Shot {
   settings?: { room?: string; back?: string };
   /** Plays up to the moment. */
   play(page: Page, wait: (ms: number) => Promise<void>, said: (words: RegExp) => Promise<void>): Promise<void>;
+  /** The name in a gold band, like the game's own Scoop! It comes out from behind the screen. */
+  band?: boolean;
   /** The background. */
   on: 'night' | 'felt';
   /** Size of the screen in the picture, and where its middle goes. */
@@ -59,11 +61,11 @@ export const SHOTS: Shot[] = [
   { name: 'friends', at: '#/dev/social/friends', ...desk, on: 'night', play: still },
   { name: 'scoop', at: '#/dev/social/scoop', ...phone, on: 'night', play: async (_, wait, said) => { await said(/scoop/i); await wait(3200); } },
   { name: 'foul', at: '#/dev/social/foul', ...tablet, on: 'felt', play: async (_, wait, said) => { await said(/foul/i); await wait(1500); } },
-  { name: 'royal', at: '#/dev/social/royal', ...phone, on: 'night', play: async (_, wait, said) => { await said(/royal/i); await wait(300); } },
+  { name: 'royal', band: true, at: '#/dev/social/royal', ...phone, scale: 1.4, middle: [806, 466], tilt: [8, -14, 4], on: 'night', play: async (_, wait, said) => { await said(/royal/i); await wait(300); } },
   { name: 'two-hands', at: '#/dev/social/two', ...desk, on: 'felt', play: still },
   { name: 'podium', at: '#/dev/social/podium', ...tablet, on: 'night', play: (_, wait) => wait(9500) },
   { name: 'backs', at: '#/settings', ...tablet, screen: [420, 474], scale: 1.14, on: 'felt', play: async (page, wait) => { await wait(300); await page.locator('.backs-all').first().evaluate((el) => el.scrollIntoView()); await wait(200); } },
   { name: 'aquarium', at: '#/dev/social/place', ...desk, on: 'night', settings: { room: 'aquarium' }, play: still },
 ];
 /** The one shown when a link is shared. */
-export const THUMBNAIL = 'hand';
+export const THUMBNAIL = 'royal';
