@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from 'react';
 import { CARDS_BEFORE, CARDS_OPTIONS, DEFAULT_SETTINGS, type Cards, type Spots } from '@scoop/rules';
+import { readRun as readOpenRun } from '@scoop/player';
 import { DECK, shuffle } from 'poker-hands';
 import { readJson, writeJson } from '../settings.ts';
 import { countRun } from '../xp/store.ts';
 import type { HandOrder } from '../contracts.ts';
-import { arrange, deal, finish, forgetBests, keepHand, lengthOf, newRun, NO_RECORDS, type Game, type Mode, type Records, type Run } from './run.ts';
+import { arrange, deal, finish, forgetBests, isLast, keepHand, lengthOf, newRun, NO_RECORDS, type Game, type Mode, type Records, type Run } from './run.ts';
 
 /**
  * Runs and records as kept on the device. Every change is saved before anything is drawn.
@@ -14,9 +15,13 @@ import { arrange, deal, finish, forgetBests, keepHand, lengthOf, newRun, NO_RECO
 const CHOICE = 'scoop.solo.cards';
 const nameFor = (name: string, cards: Cards) => (cards === CARDS_BEFORE ? name : `${name}.${cards}`);
 const recordsKey = (cards: Cards) => nameFor('scoop.solo.records', cards);
+/** Open runs that wait for the one in their place to end. They come from another device: here there is one at a time. */
+const WAITING = 'scoop.solo.waiting';
+/** How often the records were reset. */
+const RESETS = 'scoop.solo.resets';
 const runKey = ({ mode, cards }: Game) => nameFor(`scoop.solo.run.${mode}`, cards);
 
-let records: Record<Cards, Records>, runs: Map<string, Run>, choice: Cards;
+let records: Record<Cards, Records>, runs: Map<string, Run>, waiting: Run[], resets: number, choice: Cards;
 load();
 const listeners = new Set<() => void>();
 const tell = () => { for (const l of listeners) l(); };
@@ -29,6 +34,8 @@ export const useAnyRecords = (): boolean => useSyncExternalStore(onSolo, hasReco
 export const hasRecords = (): boolean => Object.values(records).some(({ one, two }) => [...Object.values(one), ...Object.values(two)].some((n) => n !== null));
 /** Every solo record goes, for good. Open runs keep their cards and points, and start new records from here. */
 export function resetRecords(): void {
+  writeJson(RESETS, ++resets);
+  keepWaiting(waiting.map(forgetBests));
   for (const cards of CARDS_OPTIONS) {
     records[cards] = NO_RECORDS;
     remove(recordsKey(cards));
@@ -67,7 +74,10 @@ export const moveHand = (game: Game, dealId: string, hand: HandOrder): void => c
 export const endRun = (game: Game): void => change(game, (run) => ({ ...run, over: true }));
 /** Only for a run that is over. An open one cannot be thrown away. */
 export function clearRun(game: Game): void {
-  if (readRun(game)?.over) save(game, null);
+  if (!readRun(game)?.over) return;
+  const next = waiting.find((run) => runKey(run) === runKey(game)) ?? null;
+  if (next) keepWaiting(waiting.filter((run) => run !== next));
+  save(game, next);
 }
 export function setHand(game: Game, dealId: string, boards: Spots[]): void {
   const { cards } = game, was = readRun(game);
@@ -79,11 +89,45 @@ export function setHand(game: Game, dealId: string, boards: Spots[]): void {
   countRun(now.run);
 }
 
+/** What other devices may know: every open run, the ones on the table first. */
+export interface Solo { resets: number; records: Record<Cards, Records>; runs: Run[] }
+export const keptSolo = (): Solo => ({ resets, records, runs: [...runs.values(), ...waiting].filter((run) => !isLast(run)) });
+/** All of it, from another device and this one together. The first run in the list for each game is the one to carry on. */
+export function putSolo(next: Solo): void {
+  const all = next.resets > resets ? next.runs.map(forgetBests) : next.runs, left = new Set(all);
+  if (next.resets !== resets) writeJson(RESETS, (resets = next.resets));
+  for (const cards of CARDS_OPTIONS) {
+    if (!same(next.records[cards], records[cards])) writeJson(recordsKey(cards), next.records[cards]);
+    // Always a new one, so that every screen looks again.
+    records[cards] = { ...next.records[cards] };
+    for (const mode of ['one', 'two'] as const) {
+      const game = { mode, cards }, was = readRun(game);
+      // The end of a run stays until you have seen it.
+      if (was && isLast(was)) continue;
+      const run = all.find((r) => runKey(r) === runKey(game)) ?? null;
+      if (run) left.delete(run);
+      if (!same(run, was)) keepRun(game, run);
+    }
+  }
+  if (!same([...left], waiting)) keepWaiting([...left]);
+  tell();
+}
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+function keepWaiting(next: Run[]): void {
+  waiting = next;
+  if (next.length) writeJson(WAITING, next);
+  else remove(WAITING);
+}
+
 function change(game: Game, how: (run: Run) => Run): void {
   const run = readRun(game), next = run && how(run);
   if (next && next !== run) save(game, next);
 }
 function save(game: Game, run: Run | null): void {
+  keepRun(game, run);
+  tell();
+}
+function keepRun(game: Game, run: Run | null): void {
   const key = runKey(game);
   if (run) {
     runs.set(key, run);
@@ -92,7 +136,6 @@ function save(game: Game, run: Run | null): void {
     runs.delete(key);
     remove(key);
   }
-  tell();
 }
 function remove(key: string): void {
   try { localStorage.removeItem(key); } catch { /* nothing to do */ }
@@ -103,6 +146,9 @@ function load(): void {
   choice = CARDS_OPTIONS.find((cards) => cards === kept) ?? DEFAULT_SETTINGS.cards;
   records = Object.fromEntries(CARDS_OPTIONS.map((cards) => [cards, loadRecords(cards)])) as Record<Cards, Records>;
   runs = new Map();
+  const count = readJson<number>(RESETS), others = readJson<unknown[]>(WAITING);
+  resets = Number.isSafeInteger(count) && count! > 0 ? count! : 0;
+  waiting = Array.isArray(others) ? others.map(readOpenRun).filter((run) => run !== null) : [];
   for (const mode of ['one', 'two'] as const) for (const cards of CARDS_OPTIONS) {
     const game = { mode, cards }, run = loadRun(game);
     if (!run) continue;

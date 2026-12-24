@@ -1,18 +1,22 @@
 import { readSettings } from '@scoop/engine';
 import { CODE_ALPHABET, CODE_LENGTH, type CreateTableResponse, type ErrorCode, type ServerMessage } from '@scoop/protocol';
 import { secureRandomInt } from 'poker-hands';
+import type { PlayerObject } from './player-object.ts';
+import { players } from './players.ts';
 import type { TableObject } from './table-object.ts';
 
+export { PlayerObject } from './player-object.ts';
 export { TableObject } from './table-object.ts';
 
 export interface Env {
   TABLES: DurableObjectNamespace<TableObject>;
+  PLAYERS: DurableObjectNamespace<PlayerObject>;
   LOOKUPS: RateLimit;
   CREATES: RateLimit;
   ALLOWED_ORIGINS: string;
 }
 
-/** Finds the right table and checks who may ask. The table itself lives in table-object.ts, the game in packages/engine. */
+/** Finds the right table or player and checks who may ask. Players are in players.ts. The table itself lives in table-object.ts, the game in packages/engine. */
 export default {
   async fetch(request, env): Promise<Response> {
     const origin = request.headers.get('Origin');
@@ -30,6 +34,7 @@ export default {
 
 async function route(request: Request, env: Env): Promise<Response> {
   const [, api, tables, rawCode, socket, extra] = new URL(request.url).pathname.split('/');
+  if (api === 'api' && tables === 'players' && socket === undefined) return players(request, env, rawCode, addressOf(request));
   if (api !== 'api' || tables !== 'tables' || extra !== undefined || (socket !== undefined && socket !== 'socket')) return new Response('Not found', { status: 404 });
   if (rawCode === undefined) return request.method === 'POST' ? create(request, env) : new Response('Use POST', { status: 405 });
   if (request.method !== 'GET') return new Response('Use GET', { status: 405 });

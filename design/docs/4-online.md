@@ -42,4 +42,30 @@ Send the arrangement as it changes, lightly throttled. If someone disconnects wi
 The "sit out" rule is for people who lost signal. Someone who is connected and runs out of time fouls. Igor confirmed the 1 minute and the away rule on 23 December 2026. They replace the earlier idea of the host choosing what happens. The new host and "13 placed" rules are proposals that nobody has confirmed yet. Igor asked for the stop when one player is left; what happens to the round cut short is our choice.
 
 ## Suggested technology
-TypeScript throughout, React for menus, canvas for the table, one shared rules package. For the table, one small stateful process each with WebSockets, such as a Cloudflare Durable Object per table, or a plain Node server with WebSockets if hosting that is easier. There is little to store: nothing needs a database at first. Solo records and experience stay on the device. A device counts its own rounds from the showdown it is sent.
+TypeScript throughout, React for menus, canvas for the table, one shared rules package. For the table, one small stateful process each with WebSockets, such as a Cloudflare Durable Object per table, or a plain Node server with WebSockets if hosting that is easier. There is little to store: nothing needs a database at first. Solo records and experience stay on the device, unless the player asks for a code (below). A device counts its own rounds from the showdown it is sent.
+
+## One player on several devices
+Asked for by Igor on 24 December 2026: play on a computer and a phone and keep the score, without an account. The details below are our choice.
+
+- **The code:** 12 letters and digits, `K7Q2-M9XD-4HTP`, made by the server. Whoever has it is that player. It is also the backup, and there is no other way back. Case, spaces and dashes do not matter.
+- **The link** keeps the code after the `#`, so no server sees it. The game takes it out of the address at once and asks before joining.
+- **Shared:** name, face, card back, experience, unlocks shown, solo records, open solo runs. **Not shared:** sound, music, vibration, motion, suit colours, and the number of cards chosen for solo.
+- **Without a code** nothing is sent, and nothing changes.
+
+| When both have something | |
+|---|---|
+| Experience | Every hand of both, each once |
+| Records | The best. After "Reset solo records" only those made since count, on every device that has heard of it |
+| Name, face, card back | From the code when joining. After that the latest change, each by itself |
+| The same run on both | The one with more hands played goes on. With as many on both, the one touched last |
+| A run finished on one, open on the other | It is finished |
+| A different run on each | Both are kept. The one touched last is on the table, and the other comes when it ends |
+| The same hand of the same run | The latest. It counts once, or twice if each device dealt its own cards |
+
+- **Clocks:** a change is always stamped later than what it replaces, by the server's clock. A device with a wrong clock wins or loses nothing by it.
+- **When it sends:** 3 seconds after a change; moved cards within a minute or when the page is left. It asks for news on opening the game, coming back to it, going to another page and when the network returns. No socket and no polling, so two devices side by side do not follow each other card by card.
+- **During a game** nothing that comes in changes the screen. In a solo run that went further elsewhere, a small button says so and takes you there.
+- **Tables** belong to the device that sat down. The same person opening the table's link on a second device is a second player there. Both count the experience of their own hands.
+- **Ending it:** "Stop using it here" leaves everything on the device. "Delete the saved copy" ends the code for every device, and each keeps what it has. A copy nobody opens for a year goes by itself, and the screen says so.
+
+A best made on a device that has not heard of a reset yet goes with the reset. Its experience and its run stay.

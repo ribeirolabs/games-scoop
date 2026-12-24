@@ -7,6 +7,7 @@ const GOOD = parseCards('4c 4s 2c Ts Th Td 7c 7h Ks Kh Kd Qs Qd'); // 0 + 12 + 6
 const FOUL = parseCards('Ks Kh Kd Ts Th Td 7c 7h 4c 4s 2c Qs Qd');
 const second = parseCards('Ac Ad 3h 5c 6d 7s 8c 9d 2h 5h 8h 9h Jh'); // 9 + 4 + 4
 const ONE_HAND = { mode: 'one', cards: 13 } as const;
+const ID = 'r-1-4c4s2cTs';
 const start = (cards: Card[] = GOOD) => deal(newRun(ONE_HAND, 'r'), cards);
 const play = (run: Run, records: Records, cards: Card[]) => finish(deal(run, cards), records, [cards]);
 
@@ -23,7 +24,7 @@ describe('one hand', () => {
     const extra = parseCards('2d 3d 5s 9c'), run = deal(newRun({ mode: 'one', cards: 17 }, 'r'), [...extra, ...GOOD]);
     expect(run.deal!.dealt).toHaveLength(17);
     expect(finish(run, NO_RECORDS, [GOOD]).run.done[0]).toMatchObject({ points: 18, boards: [{ status: 'played' }] });
-    expect(finish(arrange(run, 'r-1', [GOOD]), NO_RECORDS, [GOOD]).run.done[0]!.points).toBe(18);
+    expect(finish(arrange(run, run.deal!.id, [GOOD]), NO_RECORDS, [GOOD]).run.done[0]!.points).toBe(18);
     expect(finish(run, NO_RECORDS, [[...GOOD.slice(0, 12), null]]).run).toBe(run);
   });
   it('gives nothing for a foul', () => {
@@ -42,13 +43,13 @@ describe('one hand', () => {
 
 describe('no clock', () => {
   it('puts no time in a run, so nothing can run out', () => {
-    const run = keepHand(arrange(start(), 'r-1', [GOOD.map((c, i) => (i < 12 ? c : null))]), 'r-1', { cards: [GOOD[12]!], sort: 'suit' });
+    const run = keepHand(arrange(start(), ID, [GOOD.map((c, i) => (i < 12 ? c : null))]), ID, { cards: [GOOD[12]!], sort: 'suit' });
     expect(Object.keys(run).sort()).toEqual(['bestRunBefore', 'cards', 'deal', 'done', 'id', 'mode', 'over', 'version']);
     expect(Object.keys(run.deal!).sort()).toEqual(['boards', 'dealt', 'hand', 'id']);
   });
   it('keeps the order of the hand, for this deal only', () => {
     const run = start(), hand = { cards: [...GOOD].reverse(), sort: null };
-    expect(keepHand(run, 'r-1', hand).deal!.hand).toEqual(hand);
+    expect(keepHand(run, ID, hand).deal!.hand).toEqual(hand);
     expect(keepHand(run, 'r-9', hand)).toBe(run);
   });
 });
@@ -62,7 +63,7 @@ describe('no second chances', () => {
     const run = start(), twice = [...GOOD.slice(0, 12), GOOD[0]!];
     for (const board of [emptySpots(), second, twice]) expect(finish(run, NO_RECORDS, [board]).run).toBe(run);
     expect(arrange(run, 'r-9', [GOOD])).toBe(run);
-    expect(arrange(run, 'r-1', [second])).toBe(run);
+    expect(arrange(run, ID, [second])).toBe(run);
   });
 });
 

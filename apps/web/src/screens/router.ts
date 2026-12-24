@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { CARDS_OPTIONS, type Cards } from '@scoop/rules';
+import { codeFromPath } from '@scoop/player';
 import { CODE_ALPHABET, CODE_LENGTH } from '@scoop/protocol';
 
 /** Routes live in the hash, because the site may run from a subfolder. */
@@ -30,15 +31,25 @@ export const inviteLink = (code: string): string => location.href.split(/[?#]/)[
 /** Asked before the address moves away from here. It gets the address someone wanted. */
 type Guard = (wanted: string) => void;
 let guard: Guard | null = null;
-let current = typeof location === 'undefined' ? '' : location.hash;
+/** A player's code from a link, until someone looks at it. '' when the link is no good. */
+let playerCode: string | null = null;
+let current = typeof location === 'undefined' ? '' : address();
+/** Where to go. A player's code is taken out of the address before anything else happens: it is a key. Settings asks about it. */
+function address(): string {
+  const code = codeFromPath(location.hash);
+  if (code === null) return location.hash;
+  playerCode = code;
+  history.replaceState(null, '', '#/settings');
+  return location.hash;
+}
 const listeners = new Set<() => void>();
 export function setGuard(next: Guard | null): void {
   guard = next;
 }
 
 function moved(): void {
-  const wanted = location.hash;
-  if (wanted === current) return;
+  const linked = playerCode, wanted = address();
+  if (wanted === current && playerCode === linked) return;
   if (guard) {
     // Put the address back and ask. The browser's Back button ends up here too.
     location.hash = current;
@@ -58,4 +69,9 @@ const listen = (tell: () => void) => {
   listeners.add(tell);
   return () => { listeners.delete(tell); };
 };
+export const useLinkedPlayer = (): string | null => useSyncExternalStore(listen, () => playerCode);
+export function forgetLinkedPlayer(): void {
+  playerCode = null;
+  for (const tell of listeners) tell();
+}
 export const useHash = (): string => useSyncExternalStore(listen, () => current);

@@ -42,6 +42,7 @@ const SCREENS: Record<string, Screen> = {
   'end of a match': { at: 'menus/finished', ...live },
   'showdown while away': { at: 'menus/away-showdown', ready: '.away-bar', buttons: '.menu-key, .away-bar .key' },
   arranging: { at: 'menus/arranging', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide' },
+  'a run that went further elsewhere': { at: 'sync/further', ready: '.overtaken', buttons: '.overtaken button, .tb-bar button, .tb-guide' },
   menu: { at: 'menus/menu-over-game', ready: 'dialog[open]', buttons: 'dialog .key' },
   'the only one left': { at: 'menus/stopped', ready: '.stopped', buttons: '.stopped .key', upright: true },
   'watching while away': { at: 'menus/away-arranging', ready: '.watching', buttons: '.watching .key', upright: true },

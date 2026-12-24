@@ -313,6 +313,38 @@ export const en = {
     },
   },
 
+  /** One player on several devices. */
+  sync: {
+    title: 'Use on another device',
+    say: 'The same name, experience and solo games on both, with a code. No account.',
+    get: 'Get a code', getting: 'One moment', type: 'Type a code', show: 'Show',
+    yours: 'Your code', label: 'Player code',
+    how: 'On the other device: Settings, Use on another device, Type a code. Or open the link there.',
+    keep: 'Keep it to yourself: whoever has it plays as you. It is also your only way back, so write it down.',
+    expires: 'The saved copy goes when nobody opens the game for a year.',
+    copy: 'Copy', copyLink: 'Copy link', copied: 'Copied', copyFailed: 'Copy it by hand',
+    line: { ok: 'Up to date', sending: 'Sending', waiting: 'Waiting for a connection', full: 'The saved copy is full. New games stay on this device' },
+    gone: 'The saved copy is gone. Everything on this device is still here.',
+    close: 'Close', cancel: 'Cancel', back: 'Back',
+
+    typeTitle: 'Type your code', where: 'It is in Settings on your other device.', short: 'The code has 12 letters or numbers.', find: 'Find', finding: 'Looking',
+    /** Asked before the two become one. */
+    found: (name: string) => (name ? `Play as ${name}?` : 'Use this code?'), level: (level: number) => `Level ${level}`,
+    joins: 'Experience and solo games from both are put together, and the best records count. The name, face and card back come from the code.',
+    tables: 'A table you sit at stays on the device you sat down with.',
+    use: 'Use it here',
+    already: 'This device already uses this code.', other: 'This device uses another code. Stop using that one first, then open the link again.',
+    badLink: 'There is no code in that link.',
+
+    stop: 'Stop using it here', stopAsk: 'Stop using the code here?', stopSay: 'Everything stays on this device, but it no longer keeps up with the others. The code still works.', stopYes: 'Stop',
+    erase: 'Delete the saved copy', eraseAsk: 'Delete the saved copy?', eraseSay: 'The code stops working on every device. Each keeps what it has. This can’t be undone.', eraseYes: 'Delete', keepIt: 'Keep it',
+
+    further: 'You went further on your other device', catchUp: 'Go there',
+    ended: 'Finished on your other device', leave: 'Leave it',
+
+    errors: { 'no-player': 'Nobody has that code. Check it on your other device.', 'too-many-tries': 'Too many tries. Wait a minute.', 'bad-message': 'That did not work. Load the game again.', full: 'The saved copy is full.', 'no-signal': 'No connection. Try again in a moment.' },
+  },
+
   /** Lost signal and errors. */
   signal: {
     lost: (name: string) => `${name} lost signal`, back: (name: string) => `${name} is back`, held: 'Seat held', heldFor: 'Seat held for',

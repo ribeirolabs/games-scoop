@@ -19,6 +19,7 @@ import { forgetTable, hasSeatAt, rememberTable, usePlayer, type Player } from '.
 import { useNet } from './net.ts';
 import { go, setGuard } from './router.ts';
 import { AwayBar, Offline, SignalNews, Stopped, Watching } from './Signal.tsx';
+import { Overtaken } from '../sync/Overtaken.tsx';
 import { countTable } from '../xp/store.ts';
 import { matchEarned, roundEarned } from '../xp/xp.ts';
 import { useTable } from './useTable.ts';
@@ -26,10 +27,12 @@ import { useTable } from './useTable.ts';
 export function Solo({ mode, cards: asked }: { mode: 'one' | 'two'; cards: Cards | null }) {
   const [cards] = useState(() => asked ?? cardsFor(mode)), game = { mode, cards };
   const [menu, setMenu] = useState(false);
+  const [caught, setCaught] = useState(0);
   const run = useSyncExternalStore(onSolo, () => readRun(game)), home = () => go('#/');
   return (
     <>
-      <div className="fill"><SoloGame mode={mode} cards={cards} onHome={home} onMenu={() => setMenu(true)} /></div>
+      <div className="fill"><SoloGame key={caught} mode={mode} cards={cards} onHome={home} onMenu={() => setMenu(true)} /></div>
+      <Overtaken game={game} onCatchUp={() => setCaught(caught + 1)} />
       {menu && run && (
         <GameMenu
           heading={`${text.menus.alone[mode]}. ${text.solo.heading[mode](Math.max(1, run.done.length + (run.deal ? 1 : 0)), lengthOf(mode))}`} deadline={null}

@@ -1,4 +1,5 @@
 import type { Card } from 'poker-hands';
+import type { BoardResult, Deal, HandStatus, Mode, Run } from '@scoop/player';
 import type { HandOrder } from '../contracts.ts';
 import { emptySpots, isFoul, isLegalPlacement, placedCount, rowBonuses, rowsFromSpots, SOLO_RUN, SPOT_COUNT, type Cards, type Spots } from '@scoop/rules';
 
@@ -6,48 +7,9 @@ import { emptySpots, isFoul, isLegalPlacement, placedCount, rowBonuses, rowsFrom
  * A solo run, with no screen or storage of its own. Everything returns a new run.
  * There is no clock: a hand waits until it is set. The deal is part of the run, so closing the app does not change the cards.
  */
-export type Mode = 'one' | 'two';
+export type { BoardResult, Deal, Done, HandStatus, Mode, Run } from '@scoop/player';
 /** What a run is played with, start to end. `cards` is for each board, and 13 of them are placed. */
 export interface Game { mode: Mode; cards: Cards }
-/** Solo once had a clock. Nothing runs out of time now, but hands that did are still in people's runs. */
-export type HandStatus = 'played' | 'foul' | 'out-of-time';
-
-export interface Deal {
-  id: string;
-  dealt: Card[];
-  boards: Spots[];
-  /** The cards in the hand as they were left. Not there until the deal begins, nor in runs from before it was kept. */
-  hand?: HandOrder;
-}
-export interface BoardResult {
-  spots: Spots;
-  status: HandStatus;
-  /** Top, middle, bottom. All 0 unless played. */
-  bonuses: [number, number, number];
-  points: number;
-}
-/** One hand, or one round of two hands. */
-export interface Done {
-  id: string;
-  dealt: Card[];
-  boards: BoardResult[];
-  points: number;
-  /** The best hand (or round) before this one. null when there was none. */
-  bestBefore: number | null;
-}
-export interface Run {
-  version: 1;
-  id: string;
-  mode: Mode;
-  cards: Cards;
-  done: Done[];
-  /** The hand on the table. null while looking at a result. */
-  deal: Deal | null;
-  /** Best run before this one, known once the run ends. */
-  bestRunBefore: number | null;
-  /** The player has moved on to the end of the run. */
-  over: boolean;
-}
 export interface Records {
   one: { bestHand: number | null; bestRun: number | null };
   two: { bestRound: number | null; lastRun: number | null };
@@ -68,11 +30,13 @@ export const newRun = ({ mode, cards }: Game, id: string): Run => ({ version: 1,
 /** Puts new cards on the table. Does nothing while a hand is out or once the run is full, so nobody gets a second deal. */
 export function deal(run: Run, shuffled: readonly Card[]): Run {
   if (run.deal || isLast(run)) return run;
+  const dealt = shuffled.slice(0, cardsIn(run));
   return {
     ...run,
     deal: {
-      id: `${run.id}-${run.done.length + 1}`,
-      dealt: shuffled.slice(0, cardsIn(run)),
+      // Two devices can each deal this hand of the same run. The cards tell them apart.
+      id: `${run.id}-${run.done.length + 1}-${dealt.slice(0, 4).join('')}`,
+      dealt,
       boards: run.mode === 'one' ? [emptySpots()] : [emptySpots(), emptySpots()],
     },
   };

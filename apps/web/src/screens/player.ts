@@ -24,11 +24,17 @@ export function savePlayer(next: Player): void {
   writeJson(KEY, current);
   for (const tell of listeners) tell();
 }
-const listen = (tell: () => void) => {
+export const onPlayer = (tell: () => void) => {
   listeners.add(tell);
   return () => listeners.delete(tell);
 };
-export const usePlayer = (): Player => useSyncExternalStore(listen, player);
+export const usePlayer = (): Player => useSyncExternalStore(onPlayer, player);
+// Changed in another tab.
+if (typeof addEventListener === 'function') addEventListener('storage', (e) => {
+  if (e.key && e.key !== KEY) return;
+  current = read();
+  for (const tell of listeners) tell();
+});
 
 /**
  * Tables this device has a seat at, newest first. Someone who is away comes back through the same link or code,

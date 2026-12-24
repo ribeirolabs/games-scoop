@@ -1,0 +1,25 @@
+/* One player on several devices: a part of Settings, its dialogs, and the bar over a run that went on elsewhere. */
+.sync { display: flex; flex-direction: column; gap: 14px; line-height: 24px; }
+.sync-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 4px; }
+.sync-row .key { flex: none; width: 92px; padding: 0; }
+.sync-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; line-height: 24px; }
+.sync-head .key { flex: none; }
+/* For someone holding the other device at arm's length. */
+.sync-code { display: flex; flex-direction: column; align-items: center; padding: 12px 0; background: var(--felt); font-size: 80px; line-height: 72px; letter-spacing: 4px; user-select: text; -webkit-user-select: text; }
+.sync-words { display: flex; flex-direction: column; gap: 12px; line-height: 24px; }
+.sync-ends { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; }
+.sync-ends button { min-height: 44px; color: var(--quiet); text-decoration: underline; text-underline-offset: 4px; }
+.sync-found { display: flex; align-items: center; gap: 20px; }
+.sync-input { width: calc(100% - 8px); text-transform: uppercase; }
+/* Beside Menu on a phone, over the heading, which is about a run that has moved on. */
+.overtaken { position: absolute; z-index: 5; top: calc(var(--safe-top) + 3px); left: calc(var(--safe-left) + 8px); max-width: calc(100% - 100px); }
+.overtaken button { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0 12px; background: var(--night); box-shadow: 4px 0 0 var(--panel-edge), -4px 0 0 var(--panel-edge), 0 -4px 0 var(--panel-edge), 0 4px 0 var(--panel-shade); font-size: 20px; line-height: 18px; text-align: left; }
+.overtaken b { flex: none; font-weight: 400; color: var(--gold-lit); text-decoration: underline; text-underline-offset: 4px; }
+@media (min-width: 600px) {
+  .sync-row .key { width: 120px; }
+  .dialog.sync-dialog { width: min(600px, calc(100vw - 32px)); }
+  .sync-code { flex-direction: row; justify-content: center; gap: 28px; font-size: 72px; line-height: 72px; }
+  .overtaken { left: 50%; transform: translateX(-50%); max-width: 460px; }
+}
+/* On its side: between the score and Home. */
+@media (min-width: 600px) and (max-height: 500px) { .overtaken { left: calc(var(--safe-left) + 176px); transform: none; max-width: 400px; } }

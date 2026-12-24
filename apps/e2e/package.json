@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@scoop/protocol": "*",
+    "@scoop/player": "*",
     "@scoop/rules": "*",
     "poker-hands": "*"
   },

@@ -69,7 +69,8 @@ Where a still picture and the feel test disagree, the feel test wins: it is newe
 - **Levels:** level 2 takes 150 XP, and each one after that 75 more than the last. Backs open at levels 2, 3, 5, 7, 9, 11, 13 and 15; the even levels in between are kept free for rooms. A solo run gives about 190. At a run a day and two matches a week, the first back comes in the first run and the last after about five weeks. The numbers are in `apps/web/src/xp/xp.ts`.
 - **Where XP shows:** one quiet line after a solo hand and a run, a corner of the standings and the podium, and above the card backs in Settings. A new back takes the place of that line, once, with "Use it". Never while arranging: Settings opened from a game show only the backs you have, and no level.
 - **Card backs:** Keyhole, Moonlit and Palm court from the start. Then Harlequin, Pinstripe, Back wall, Carp pond, Bamboo, Matinee, House cat and Thirteen. Locked ones are dimmed and say their level. Everyone sees the whole table in their own back; it is not sent to anyone.
-- **XP stays on the device,** as a list of the hands that counted, so the same hand never counts twice. Resetting the solo records leaves it alone.
+- **Use on another device:** in Settings, under the name. "Get a code" shows a code big enough to read across a table, with Copy and Copy link. "Type a code" on the other device shows whose it is and asks before joining. After that one line says "Up to date", "Sending" or "Waiting for a connection". Not there in a build without a server. The rules are in `4-online.md`.
+- **XP stays on the device,** or on all that share a code, as a list of the hands that counted, so the same hand never counts twice. Resetting the solo records leaves it alone.
 - **Four colours:** spades dark, hearts red, diamonds blue, clubs green. A setting returns to two colours.
 
 ## Look
