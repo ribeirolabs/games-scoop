@@ -47,7 +47,7 @@ export const PARTS: Part[] = [
     async play(p) { await dealt(p); await p.arrange({ sort: 'suit', order: [1, 2, 0], foul: true, quick: 0.7 }); await set(p); await watch(p); },
   },
   {
-    name: 'cabin', says: 'Three players in the ship’s cabin. A close one lost', at: '#/t/K7Q2', kept: look('ships-cabin', 'deco'),
+    name: 'cabin', says: 'Three players in the ship’s cabin. The round won, the lead lost', at: '#/t/K7Q2', kept: look('ships-cabin', 'deco'),
     table: { seed: 1116, settings: settings(3), round: 6, totals: [9, -13, 4], me: ME, friends: [{ name: 'Nina', face: 'nina', pace: 16 }, { name: 'Dona', face: 'dona', pace: 13 }] },
     async play(p) { await dealt(p); await p.arrange({ sort: 'rank', order: [2, 1, 0], slip: 0 }); await set(p); await watch(p); },
   },
