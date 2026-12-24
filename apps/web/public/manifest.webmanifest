@@ -1,7 +1,7 @@
 {
   "name": "Scoop",
   "short_name": "Scoop",
-  "description": "Thirteen cards, three rows, ninety seconds. For 2 to 4 friends, or alone.",
+  "description": "Thirteen cards, three rows. For 2 to 4 friends, or alone.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

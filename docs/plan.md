@@ -11,7 +11,8 @@ The design and its build plan are in `design/`. This page says who builds what, 
 | `packages/engine` | One table's life as a pure state machine: no sockets, no timers, no host-specific code |
 | `apps/server` | Puts the engine on the internet |
 | `apps/web` | The game. `src/kit` is the shared canvas kit from the feel test |
-| `apps/e2e` | A whole match in four browsers, and two players when one leaves. `fit.spec.ts` checks that the buttons of each screen stay clear of the edges, status bar and home indicator on phones, a tablet and a computer. `sync.spec.ts` is one player on two devices. `npm run e2e`, about 7 minutes. It leaves a build with online play in `apps/web/dist` |
+| `apps/e2e` | A whole match in four browsers, and two players when one leaves. `fit.spec.ts` checks that the buttons of each screen stay clear of the edges, status bar and home indicator on phones, a tablet and a computer. `sync.spec.ts` is one player on two devices, and in two tabs. `npm run e2e`, about 10 minutes. It leaves a build with online play in `apps/web/dist` |
+| `apps/social` | The pictures for shared links and social media, made from the game with `npm run social`. Not in the game's download |
 
 `apps/web/src/contracts.ts` holds the props each part must accept.
 

@@ -3,6 +3,9 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import type { Plugin } from 'vite';
 
+/** Only for apps that show a link. The game never asks for it. */
+const NOT_KEPT = 'social.png';
+
 /** After the build, writes sw.js with the list of every file in it. A change to any file is a new version. */
 export function offline(): Plugin {
   let out = '';
@@ -13,7 +16,7 @@ export function offline(): Plugin {
     closeBundle() {
       const source = readFileSync(new URL('./sw.js', import.meta.url), 'utf8');
       const files = readdirSync(out, { recursive: true, withFileTypes: true })
-        .filter((f) => f.isFile() && !/^sw\.js$|\.(map|woff)$/.test(f.name)) // every browser with a service worker reads woff2
+        .filter((f) => f.isFile() && f.name !== NOT_KEPT && !/^sw\.js$|\.(map|woff)$/.test(f.name)) // every browser with a service worker reads woff2
         .map((f) => relative(out, join(f.parentPath, f.name)).split(sep).join('/'))
         .sort();
       const hash = createHash('sha256').update(source);
