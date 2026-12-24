@@ -49,7 +49,7 @@ export function StandingsScreen({ showdown, seats: live, you, round, rounds, dea
   const against = againstYou(showdown, you, showdown.seats);
 
   return (
-    <section className="st" data-less={less || undefined} aria-labelledby={id}>
+    <section className="st safe" data-less={less || undefined} aria-labelledby={id}>
       <div className="st-main" ref={main}>
         <div aria-hidden="true"><StageView scene={scene} label={t.after(round, rounds)} /></div>
         <h2 id={id} className="st-aloud">{t.after(round, rounds)}</h2>
