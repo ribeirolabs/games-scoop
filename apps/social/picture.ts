@@ -6,6 +6,7 @@ import type { Shot } from './shots.ts';
 export const WIDTH = 1200, HEIGHT = 630;
 const find = createRequire(new URL('../web/', import.meta.url)).resolve;
 const font = readFileSync(find('@fontsource/jacquard-24/files/jacquard-24-latin-400-normal.woff2')).toString('base64');
+const small = readFileSync(find('@fontsource/jersey-10/files/jersey-10-latin-400-normal.woff2')).toString('base64');
 
 /** A drawing from the game, as SVG. */
 function drawing(name: BitmapName, pixel: number, colour?: string): string {
@@ -48,4 +49,35 @@ export function picture({ on, scale, middle, tilt, screen: [w, h] }: Shot, scree
   <div class="suits">${(['spadeSmall', 'heartSmall', 'clubSmall', 'diamondSmall'] as const).map((s) => `<div>${drawing(s, 4)}</div>`).join('')}</div>
   <div class="name">Scoop</div>
   <div class="far"><div class="screen"><img src="data:image/png;base64,${screen.toString('base64')}"></div></div>`;
+}
+
+/** Where the game is in the film, and how many film pixels one of its own takes. Clear of the strips that apps cover. */
+export const GAME = { w: 392, h: 620, scale: 2.25, x: 99, y: 200 };
+
+/** What is around the game in the film, 1080 by 1920. The game itself goes on top. */
+export function filmFrame(): string {
+  const { back, suit } = LOOKS.night, rim = 10, w = GAME.w * GAME.scale, h = GAME.h * GAME.scale;
+  return `<!doctype html><style>
+    @font-face { font-family: Jacquard; src: url(data:font/woff2;base64,${font}); }
+    * { margin: 0; box-sizing: border-box; }
+    body { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: ${back} url("${pattern(suit)}"); }
+    .name { position: absolute; left: 99px; top: 72px; color: #f6ead0; font: 96px/96px Jacquard; }
+    .screen { position: absolute; left: ${GAME.x - rim}px; top: ${GAME.y - rim}px; width: ${w + rim * 2}px; height: ${h + rim * 2}px; background: #f6ead0; clip-path: ${steps(5)}; }
+  </style><div class="name">Scoop</div><div class="screen"></div>`;
+}
+
+/** The opening and closing card of the film. */
+export function filmCard(address = ''): string {
+  const { back, suit } = LOOKS.night;
+  return `<!doctype html><style>
+    @font-face { font-family: Jacquard; src: url(data:font/woff2;base64,${font}); }
+    @font-face { font-family: Jersey; src: url(data:font/woff2;base64,${small}); }
+    * { margin: 0; box-sizing: border-box; }
+    body { width: 1080px; height: 1920px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; background: ${back} url("${pattern(suit)}"); color: #f6ead0; }
+    .suits { display: flex; gap: 16px; }
+    .suits > * { display: grid; place-items: center; width: 88px; height: 120px; background: #f6ead0; clip-path: ${steps(4)}; }
+    .name { margin-top: 56px; font: 336px/300px Jacquard; }
+    .address { margin-top: 72px; font: 72px/72px Jersey; color: #ffd070; }
+  </style><div class="suits">${(['spadeSmall', 'heartSmall', 'clubSmall', 'diamondSmall'] as const).map((s) => `<div>${drawing(s, 8)}</div>`).join('')}</div>
+  <div class="name">Scoop</div>${address && `<div class="address">${address}</div>`}`;
 }
