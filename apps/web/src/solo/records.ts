@@ -3,7 +3,7 @@ import { CARDS_BEFORE, CARDS_OPTIONS, DEFAULT_SETTINGS, type Cards, type Spots }
 import { DECK, shuffle } from 'poker-hands';
 import { readJson, writeJson } from '../settings.ts';
 import type { HandOrder } from '../contracts.ts';
-import { arrange, deal, finish, keepHand, lengthOf, newRun, NO_RECORDS, type Game, type Mode, type Records, type Run } from './run.ts';
+import { arrange, deal, finish, forgetBests, keepHand, lengthOf, newRun, NO_RECORDS, type Game, type Mode, type Records, type Run } from './run.ts';
 
 /**
  * Runs and records as kept on the device. Every change is saved before anything is drawn.
@@ -23,6 +23,18 @@ const tell = () => { for (const l of listeners) l(); };
 /** The player's records with this many cards. null where there is none yet. */
 export const readRecords = (cards: Cards): Records => records[cards];
 export const useRecords = (cards: Cards): Records => useSyncExternalStore(onSolo, () => readRecords(cards));
+/** Whether there is any record to reset, with any number of cards. */
+export const useAnyRecords = (): boolean => useSyncExternalStore(onSolo, hasRecords);
+export const hasRecords = (): boolean => Object.values(records).some(({ one, two }) => [...Object.values(one), ...Object.values(two)].some((n) => n !== null));
+/** Every solo record goes, for good. Open runs keep their cards and points, and start new records from here. */
+export function resetRecords(): void {
+  for (const cards of CARDS_OPTIONS) {
+    records[cards] = NO_RECORDS;
+    remove(recordsKey(cards));
+    for (const mode of ['one', 'two'] as const) change({ mode, cards }, forgetBests);
+  }
+  tell();
+}
 /** How many cards the next run is dealt. Asked for on the "Play alone" page. */
 export const readCards = (): Cards => choice;
 export const useCards = (): Cards => useSyncExternalStore(onSolo, readCards);
@@ -76,9 +88,12 @@ function save(game: Game, run: Run | null): void {
     writeJson(key, run);
   } else {
     runs.delete(key);
-    try { localStorage.removeItem(key); } catch { /* nothing to do */ }
+    remove(key);
   }
   tell();
+}
+function remove(key: string): void {
+  try { localStorage.removeItem(key); } catch { /* nothing to do */ }
 }
 
 function load(): void {

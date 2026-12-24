@@ -31,7 +31,7 @@ export function RunEndScreen({ run, records, onAgain, onHome }: { run: Run; reco
         <RunBars mode={mode} points={points} counted={counted} latest={done ? points.indexOf(Math.max(...points)) : undefined} />
         <dl className="numbers" aria-label={t.records}>
           <div><dt>{t.bestOfRun[mode]}</dt><dd>{Math.max(...points)}</dd></div>
-          <div><dt>{mode === 'one' ? t.bestRun : t.bestRound}</dt><dd className={record && done ? 'pays' : ''}>{(mode === 'one' ? records.one.bestRun : records.two.bestRound) ?? 0}</dd></div>
+          <div><dt>{mode === 'one' ? t.bestRun : t.bestRound}</dt><dd className={record && done ? 'pays' : ''}>{(mode === 'one' ? records.one.bestRun : records.two.bestRound) ?? '–'}</dd></div>
           <div><dt>{t.average[mode]}</dt><dd>{oneDecimal(averageOf(run))}</dd></div>
           <div><dt>{t.clean[mode]}</dt><dd>{t.outOf(cleanHands(run), points.length)}</dd></div>
         </dl>

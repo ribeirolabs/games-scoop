@@ -107,6 +107,9 @@ export function finish(run: Run, records: Records, boards: Spots[]): { run: Run;
   };
 }
 
+/** A run that no longer knows of any record from before it. Its cards and points stay. */
+export const forgetBests = (run: Run): Run => ({ ...run, bestRunBefore: null, done: run.done.map((d) => ({ ...d, bestBefore: null })) });
+
 /** A full board, whatever is left in the hand. */
 function scoreBoard(spots: Spots): BoardResult {
   const rows = rowsFromSpots(spots)!, status: HandStatus = isFoul(rows) ? 'foul' : 'played';
