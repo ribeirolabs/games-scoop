@@ -67,7 +67,7 @@ export function filmFrame(): string {
 }
 
 /** The opening and closing card of the film. */
-export function filmCard(address = ''): string {
+export function filmCard(address = '', note = ''): string {
   const { back, suit } = LOOKS.night;
   return `<!doctype html><style>
     @font-face { font-family: Jacquard; src: url(data:font/woff2;base64,${font}); }
@@ -77,7 +77,26 @@ export function filmCard(address = ''): string {
     .suits { display: flex; gap: 16px; }
     .suits > * { display: grid; place-items: center; width: 88px; height: 120px; background: #f6ead0; clip-path: ${steps(4)}; }
     .name { margin-top: 56px; font: 336px/300px Jacquard; }
-    .address { margin-top: 72px; font: 72px/72px Jersey; color: #ffd070; }
+    .address { margin-top: 72px; font: 96px/88px Jersey; color: #ffd070; }
+    .note { margin-top: 28px; font: 64px/64px Jersey; color: #cdb9d8; }
   </style><div class="suits">${(['spadeSmall', 'heartSmall', 'clubSmall', 'diamondSmall'] as const).map((s) => `<div>${drawing(s, 8)}</div>`).join('')}</div>
-  <div class="name">Scoop</div>${address && `<div class="address">${address}</div>`}`;
+  <div class="name">Scoop</div>${address && `<div class="address">${address}</div>`}${note && `<div class="note">${note}</div>`}`;
+}
+
+/** Where the game is in the promo. The words go above it, below what the apps cover. */
+export const WINDOW = { w: 1080, h: 1480, y: 440 };
+
+/** What is behind the promo, and the edge of the game's window. */
+export function promoBack(): string {
+  const { back, suit } = LOOKS.night;
+  return `<!doctype html><style>* { margin: 0; } body { position: relative; width: 1080px; height: 1920px; background: ${back} url("${pattern(suit)}"); } i { position: absolute; left: 0; top: ${WINDOW.y - 16}px; width: 1080px; height: 8px; background: #f2b63c; box-shadow: 0 8px #a8661f; }</style><i></i>`;
+}
+
+/** One line or two of words, on nothing. */
+export function promoWords(words: string): string {
+  return `<!doctype html><style>
+    @font-face { font-family: Jersey; src: url(data:font/woff2;base64,${small}); }
+    * { margin: 0; } body { width: 1080px; height: ${WINDOW.y - 16}px; display: flex; align-items: flex-end; justify-content: center; }
+    p { padding-bottom: 34px; font: 120px/100px Jersey; text-align: center; white-space: pre-line; color: #f6ead0; }
+  </style><p>${words}</p>`;
 }

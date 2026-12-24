@@ -23,3 +23,8 @@ About ten minutes of play, upright, 1080 by 1920 at 60 pictures a second, in par
 - `npm run join -w @scoop/social -- /some/folder 30.4` puts them together as `scoop.mp4`, with the times in `times.txt`. The number is where in `friends` the opening scoop starts. Needs `ffmpeg`, as filming does.
 
 `parts.ts` has the deals and what happens. `player.ts` is the thumb that plays. `clock.js` holds the game's time still and moves it one picture at a time, so nothing is ever skipped, and writes the sound on that same clock. Online rounds run on the real engine in the page: `apps/web/src/dev/filmNet.ts`.
+
+# The promo
+
+26 seconds for Reels, Shorts and the like: `npm run promo -- /some/folder`, about 4 minutes. `... /some/folder royal` films only that shot again, and `none` only puts it together.
+`promo.ts` has the shots, the camera and the words. `beat.ts` makes the music, so it is nobody else's. Every cut falls on a beat.
