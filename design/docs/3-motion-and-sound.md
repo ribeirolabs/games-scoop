@@ -42,4 +42,5 @@ Online, everyone watches the same showdown but may hold to speed it up. Run it l
 All sounds are generated with Web Audio, with no files. Notes come from a C minor pentatonic scale. Igor makes beats, so expect him to replace some of these with his own samples: keep each sound behind a named function, as in `S`.
 
 - Browsers block sound until the first touch. Start audio on a tap, before the first deal.
+- On iPhone, sound plays in silent mode and follows the volume buttons, like a video. That stops music from other apps, so the game only holds the phone's audio while Card sounds is on and the page is in sight.
 - Phones may vibrate on key moments. iPhones ignore it, so never rely on it.

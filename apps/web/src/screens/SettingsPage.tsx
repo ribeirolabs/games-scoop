@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from 'react';
+import { playsInSilentMode } from '../kit/sound.ts';
 import { spriteUrl } from '../kit/sprites.ts';
 import { changeSettings, useSettings, type Settings } from '../settings.ts';
 import { text } from '../text/index.ts';
@@ -30,7 +31,7 @@ export function SettingsPage() {
 /** All but the name and face, which count from the next table. In a game this is everything there is to change. */
 export function SettingsPanels({ children }: { children?: ReactNode }) {
   const t = text.menus.settings, settings = useSettings(), backs = useId();
-  const flip = (name: Flag) => <Switch key={name} label={t[name][0]!} say={t[name][1]!} on={settings[name]} onFlip={(on) => changeSettings({ [name]: on })} />;
+  const flip = (name: Flag) => <Switch key={name} label={t[name][0]!} say={name === 'sound' && playsInSilentMode ? t.soundOnPhone : t[name][1]!} on={settings[name]} onFlip={(on) => changeSettings({ [name]: on })} />;
   return (
     <div className="settings-panels">
       <section className="panel">

@@ -10,9 +10,23 @@ let asked = -Infinity, waiting: number | null = null;
 let away = false;
 const GRACE = 300, STUCK = 1000;
 
+/**
+ * iPhone and iPad only, from iOS 16.4: how the phone treats this page's audio. Left alone, silent mode mutes it. 'playback' is
+ * heard like a video, but stops music from other apps, so it is held only while sounds are on and the page is in sight.
+ * No type does one without the other. A Mac has this too and does not need it: it has no touch screen.
+ */
+const phone = typeof navigator !== 'undefined' && /^(iP|Mac)/.test(navigator.platform ?? '') && navigator.maxTouchPoints > 0
+  ? (navigator as Navigator & { audioSession?: { type: string } }).audioSession : undefined;
+export const playsInSilentMode = !!phone;
+function treatAs(type: 'playback' | 'auto'): void {
+  try { if (phone) phone.type = type; } catch { /* then silent mode mutes it, as before */ }
+}
+
 /** Starts the audio, or starts it again. Only works during a gesture; `unlock` below sees to those, so calling this is a head start. */
 export function wake(): void {
   if (ac) { if (ac.state !== 'running') ac.resume().then(() => { waiting = null; }, () => { /* not a gesture for this browser: the next one tries again */ }); return; }
+  if (phone && !settings().sound) return; // even audio at volume 0 would stop the music
+  treatAs('playback'); // before the audio is made
   try {
     const mine = ac = new AudioContext(); away = false;
     mine.addEventListener('statechange', () => { if (mine === ac && mine.state === 'interrupted') away = true; }); // iOS: a call, a lock
@@ -20,15 +34,16 @@ export function wake(): void {
     const cp = ac.createDynamicsCompressor(); out.connect(cp); cp.connect(ac.destination);
     noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const a = noise.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
     if (ac.state !== 'running') wake(); // Safari starts it asleep, even in a gesture
-  } catch { ac = null }
+  } catch { ac = null; treatAs('auto') }
 }
 const running = (): boolean => ac?.state === 'running';
+function drop(): void { ac?.close().catch(() => { /* already gone */ }); ac = null; waiting = null; }
 /** The end of a touch counts as a gesture for audio, its start does not. So this listens to every gesture on the page, whatever the screen. */
 function unlock(): void {
   const now = performance.now();
   // After a lock or another app, iOS can say it is running and play nothing, or stay asleep for good. New audio made during
   // a gesture is what works when the page opens, so do not trust the old one. The same if it was asked a while ago and still sleeps.
-  if (ac && (away || (!running() && waiting !== null && now - waiting > STUCK))) { ac.close().catch(() => { /* already gone */ }); ac = null; waiting = null; }
+  if (ac && (away || (!running() && waiting !== null && now - waiting > STUCK))) drop();
   if (running()) { waiting = null; return; }
   waiting ??= now;
   asked = now;
@@ -40,7 +55,12 @@ if (typeof document !== 'undefined') {
   for (const name of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(name, unlock, true);
   addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') unlock(); }, true);
   // Back from another app or a locked screen. Some browsers allow this without a touch.
-  document.addEventListener('visibilitychange', () => { if (document.hidden) away = true; else if (ac) wake(); });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) { if (ac) wake(); return; } // on an iPhone still as 'auto': only a touch may stop someone's music
+    away = true;
+    // 'playback' would go on behind a locked screen, with a player on it. Audio paused from here gets neither.
+    if (phone) { treatAs('auto'); ac?.suspend().catch(() => { /* already gone */ }); }
+  });
 }
 /** Sounds made while asleep would pile up and all play at once on waking. Only the one from the gesture that wakes it may wait. */
 const heard = (): boolean => !!ac && settings().sound && (running() || performance.now() - asked < GRACE);
@@ -91,5 +111,7 @@ export const S = {
 };
 
 onSettings(() => {
+  // 'auto' first: iOS keeps hold of the phone's audio for as long as a type is asked for.
+  if (phone && !settings().sound) { treatAs('auto'); drop(); }
   if (ac) out.gain.value = settings().sound ? 0.55 : 0;
 });

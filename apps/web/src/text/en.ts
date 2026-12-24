@@ -288,7 +288,7 @@ export const en = {
     },
     settings: {
       title: 'Settings', nameAndFace: 'Name and face', noName: 'No name yet', change: 'Change',
-      music: ['Music', 'Low and jazzy'], sound: ['Card sounds', 'Deals, swaps and the clock'], vibration: ['Vibration', 'Phones only, last 10 seconds'],
+      music: ['Music', 'Low and jazzy'], sound: ['Card sounds', 'Deals, swaps and the clock'], soundOnPhone: 'Plays in silent mode. Stops other music', vibration: ['Vibration', 'Phones only, last 10 seconds'],
       lessMotion: ['Less motion', 'No card flips or flicker'], fourColours: ['Four colours', 'A colour for each suit'],
       back: 'Card back', backs: { lattice: 'Keyhole', moon: 'Moonlit', palm: 'Palm court' },
     },
