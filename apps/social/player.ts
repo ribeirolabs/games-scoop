@@ -14,6 +14,8 @@ export class Player {
   private idle = 0;
   private seed: number;
   frames = 0;
+  /** Under 1 moves the thumb faster. */
+  pace = 1;
   readonly page: Page;
   private readonly shoot: Shoot;
 
@@ -39,7 +41,7 @@ export class Player {
   async wait(ms: number): Promise<void> {
     for (let i = Math.round((ms * FPS) / 1000); i > 0; i--) await this.frame();
   }
-  think(low: number, high = low * 1.5): Promise<void> { return this.wait(this.some(low, high)); }
+  think(low: number, high = low * 1.5): Promise<void> { return this.wait(this.some(low, high) * this.pace); }
   /** Watches until something is there. */
   async until(there: () => boolean, most = 40_000): Promise<void> {
     for (let ms = 0; !(await this.page.evaluate(there)); ms += 100) {
@@ -50,7 +52,7 @@ export class Player {
 
   // ---------- the thumb
   private async glide(x: number, y: number, ms?: number): Promise<void> {
-    const [x0, y0] = [this.x, this.y], far = Math.hypot(x - x0, y - y0), n = Math.max(4, Math.round(((ms ?? this.some(110, 150) + far * 0.55) * FPS) / 1000)), bend = this.some(-0.08, 0.08);
+    const [x0, y0] = [this.x, this.y], far = Math.hypot(x - x0, y - y0), n = Math.max(4, Math.round(((ms ?? this.some(110, 150) + far * 0.55) * this.pace * FPS) / 1000)), bend = this.some(-0.08, 0.08);
     for (let i = 1; i <= n; i++) {
       const t = i / n, k = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2, arc = Math.sin(Math.PI * k) * bend;
       this.x = x0 + (x - x0) * k - (y - y0) * arc;
@@ -60,13 +62,13 @@ export class Player {
       await this.frame();
     }
   }
-  private async press(ms = this.some(50, 85)): Promise<void> {
+  private async press(ms = this.some(50, 85) * this.pace): Promise<void> {
     this.down = true;
     await this.page.mouse.down();
     await this.wait(ms);
     await this.page.mouse.up();
     this.down = false;
-    await this.wait(this.some(20, 60));
+    await this.wait(this.some(20, 60) * this.pace);
   }
   async tap(x: number, y: number): Promise<void> {
     await this.glide(x + this.some(-3, 3), y + this.some(-3, 3));
