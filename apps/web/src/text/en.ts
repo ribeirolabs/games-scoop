@@ -265,6 +265,8 @@ export const en = {
       bestHand: 'Best hand', bestRun: 'Best run', bestRound: 'Best round', lastRun: 'Last run',
       cards: 'Cards for each hand',
       cardsSay: (cards: number) => `${cards === 13 ? 'You place all 13.' : `You place 13 and leave ${cards - 13} out.`} Each number has its own records.`,
+      reset: 'Reset solo records', resetAsk: 'Reset your solo records?', resetSay: 'Best hands, rounds and runs, with 13, 15 and 17 cards. This can’t be undone.',
+      resetKeeps: 'A run in progress is kept.', keep: 'Keep them', resetYes: 'Reset',
       open: (cards: number) => `Your run with ${cards} cards is still open.`,
     },
     how: {

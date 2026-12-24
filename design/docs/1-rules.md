@@ -68,4 +68,5 @@ Offline, against your own records. A hand scores its bonuses. A foul scores 0.
 - **Cards:** 13, 15 or 17 for each hand, 15 by default. More cards score more, so each number has its own records and its own open run. Records from before the choice are 13-card records.
 - **One hand:** 10 hands in a run. Records: best hand, best run.
 - **Two hands:** twice the cards (26, 30 or 34), two boards at once, 5 rounds in a run. Record: best round.
+- **Reset:** a small button under Play alone, there once a record exists. It asks first, then clears every record, for all three numbers of cards. A run in progress keeps its cards and points, and starts new records. Asked for by Igor.
 - After a hand, the player can ask to see the best those cards could do, out of all that were dealt. Only after, never during.

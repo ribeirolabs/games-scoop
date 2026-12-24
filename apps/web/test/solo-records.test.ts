@@ -171,3 +171,54 @@ describe('no clock', () => {
     expect(solo.readRun(one(13))).toMatchObject({ done: [late], deal: { id: 'old-2' } });
   });
 });
+
+describe('reset', () => {
+  const KEYS = [13, 15, 17].map((n) => (n === 13 ? 'scoop.solo.records' : `scoop.solo.records.${n}`));
+  const NONE = { one: { bestHand: null, bestRun: null }, two: { bestRound: null, lastRun: null } };
+  const done = (points: number, bestBefore: number | null) => ({ id: 'x', dealt: GOOD, boards: [{ spots: GOOD, status: 'played', bonuses: [0, 12, 6], points }], points, bestBefore });
+
+  it('is offered for any one record, and for nothing else', async () => {
+    save('scoop.solo.run.one', oldRun());
+    expect((await open()).hasRecords()).toBe(false);
+    save('scoop.solo.records.17', { two: { bestRound: null, lastRun: 0 } });
+    expect((await open()).hasRecords()).toBe(true);
+  });
+
+  it('clears every record, here and in another tab, and touches nothing else', async () => {
+    for (const key of KEYS) save(key, oldRecords);
+    save('scoop.solo.cards', 17);
+    save('scoop.settings', { name: 'Igor' });
+    const other = await open(), hear = storage, solo = await open();
+    solo.resetRecords();
+    for (const key of KEYS) hear({ key });
+    for (const tab of [solo, other, await open()]) {
+      expect(tab.hasRecords()).toBe(false);
+      for (const cards of [13, 15, 17] as const) expect(tab.readRecords(cards)).toEqual(NONE);
+      expect(tab.readCards()).toBe(17);
+    }
+    expect([...kept.keys()].sort()).toEqual(['scoop.settings', 'scoop.solo.cards']);
+  });
+
+  it('keeps an open run, which then sets the first records', async () => {
+    save('scoop.solo.records', oldRecords);
+    save('scoop.solo.run.one', oldRun({ done: Array.from({ length: 9 }, () => done(5, 40)) as never }));
+    const solo = await open(), was = solo.readRun(one(13))!;
+    solo.resetRecords();
+    const run = solo.readRun(one(13))!;
+    expect(run.deal).toEqual(was.deal);
+    expect(run.done).toEqual(was.done.map((d) => ({ ...d, bestBefore: null })));
+    solo.setHand(one(13), 'old-1', [GOOD]);
+    expect(solo.readRun(one(13))).toMatchObject({ bestRunBefore: null });
+    expect(solo.readRun(one(13))!.done.at(-1)).toMatchObject({ points: 18, bestBefore: null });
+    expect((await open()).readRecords(13)).toEqual({ ...NONE, one: { bestHand: 18, bestRun: 63 } });
+  });
+
+  it('takes the old best out of a run that has just ended', async () => {
+    save('scoop.solo.records', oldRecords);
+    save('scoop.solo.run.one', oldRun({ deal: null, bestRunBefore: 160, done: Array.from({ length: 10 }, () => done(5, 40)) as never }));
+    const solo = await open();
+    solo.resetRecords();
+    expect(kept.get('scoop.solo.run.one')).not.toMatch(/160|40/);
+    expect(solo.readRun(one(13))!.done).toHaveLength(10);
+  });
+});

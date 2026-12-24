@@ -120,7 +120,7 @@ function Numbers({ run, records, fresh }: { run: Run; records: Records; fresh: b
   const average = averageOf(run);
   return (
     <dl className="numbers" aria-label={t.records}>
-      <div><dt>{t.bestHand}</dt><dd className={fresh ? 'pays' : ''}>{records.one.bestHand ?? 0}</dd></div>
+      <div><dt>{t.bestHand}</dt><dd className={fresh ? 'pays' : ''}>{records.one.bestHand ?? '–'}</dd></div>
       <div><dt>{t.bestRun}</dt><dd>{records.one.bestRun ?? '–'}</dd></div>
       <div><dt>{t.average.one}</dt><dd>{oneDecimal(average)}</dd></div>
       <div><dt>{t.clean.one}</dt><dd>{t.outOf(cleanHands(run), run.done.length)}</dd></div>
