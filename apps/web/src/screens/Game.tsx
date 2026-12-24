@@ -30,7 +30,7 @@ export function Solo({ mode, cards: asked }: { mode: 'one' | 'two'; cards: Cards
       <div className="fill"><SoloGame mode={mode} cards={cards} onHome={home} onMenu={() => setMenu(true)} /></div>
       {menu && run && (
         <GameMenu
-          heading={`${text.menus.alone[mode]}. ${text.solo.heading[mode](Math.max(1, run.done.length + (run.deal ? 1 : 0)), lengthOf(mode))}`} deadline={run.deal?.deadline ?? null}
+          heading={`${text.menus.alone[mode]}. ${text.solo.heading[mode](Math.max(1, run.done.length + (run.deal ? 1 : 0)), lengthOf(mode))}`} deadline={null}
           leave={text.menus.game.home} leaveSay={text.menus.game.soloKept} onLeave={home} onClose={() => setMenu(false)}
         />
       )}

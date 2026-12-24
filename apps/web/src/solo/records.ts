@@ -2,7 +2,8 @@ import { useSyncExternalStore } from 'react';
 import { CARDS_BEFORE, CARDS_OPTIONS, DEFAULT_SETTINGS, type Cards, type Spots } from '@scoop/rules';
 import { DECK, shuffle } from 'poker-hands';
 import { readJson, writeJson } from '../settings.ts';
-import { arrange, deal, finish, lengthOf, newRun, NO_RECORDS, resume, type Game, type Mode, type Records, type Run } from './run.ts';
+import type { HandOrder } from '../contracts.ts';
+import { arrange, deal, finish, keepHand, lengthOf, newRun, NO_RECORDS, type Game, type Mode, type Records, type Run } from './run.ts';
 
 /**
  * Runs and records as kept on the device. Every change is saved before anything is drawn.
@@ -43,34 +44,27 @@ export function onSolo(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-/** Picks up the open run, or deals the first hand of a new one. */
+/** Leaves an open run as it is, or deals the first hand of a new one. */
 export function openRun(game: Game): void {
-  const run = readRun(game);
-  if (!run) return save(game, deal(newRun(game, newId(), Date.now()), shuffle(DECK), Date.now()));
-  save(game, resume(run, Date.now()));
-  checkClock(game);
+  if (!readRun(game)) save(game, deal(newRun(game, newId()), shuffle(DECK)));
 }
-export const nextHand = (game: Game): void => change(game, (run) => deal(run, shuffle(DECK), Date.now()));
-export const moveCards = (game: Game, dealId: string, boards: Spots[]): void => change(game, (run) => arrange(run, dealId, boards, Date.now()));
+export const nextHand = (game: Game): void => change(game, (run) => deal(run, shuffle(DECK)));
+export const moveCards = (game: Game, dealId: string, boards: Spots[]): void => change(game, (run) => arrange(run, dealId, boards));
+export const moveHand = (game: Game, dealId: string, hand: HandOrder): void => change(game, (run) => keepHand(run, dealId, hand));
 export const endRun = (game: Game): void => change(game, (run) => ({ ...run, over: true }));
 /** Only for a run that is over. An open one cannot be thrown away. */
 export function clearRun(game: Game): void {
   if (readRun(game)?.over) save(game, null);
 }
 export function setHand(game: Game, dealId: string, boards: Spots[]): void {
-  if (readRun(game)?.deal?.id === dealId) settle(game, boards);
-}
-/** Ends the hand if its time is up. */
-export function checkClock(game: Game): void {
-  if (readRun(game)?.deal) settle(game);
-}
-
-function settle(game: Game, boards?: Spots[]): void {
-  const { cards } = game, was = readRun(game)!, now = finish(was, records[cards], Date.now(), boards);
+  const { cards } = game, was = readRun(game);
+  if (was?.deal?.id !== dealId) return;
+  const now = finish(was, records[cards], boards);
   if (now.run === was) return;
   if (now.records !== records[cards]) writeJson(recordsKey(cards), (records[cards] = now.records));
   save(game, now.run);
 }
+
 function change(game: Game, how: (run: Run) => Run): void {
   const run = readRun(game), next = run && how(run);
   if (next && next !== run) save(game, next);
@@ -97,9 +91,14 @@ function load(): void {
     if (run) runs.set(runKey(game), run);
   }
 }
+/** Runs from when solo had a clock also hold a `deadline` and the time they were last `seen`. Both mean nothing now, however late it is. */
 function loadRun(game: Game): Run | null {
-  const run = readJson<Run>(runKey(game));
-  return run?.version === 1 && run.mode === game.mode && Array.isArray(run.done) && (run.deal || run.done.length) ? { ...run, cards: game.cards } : null;
+  const kept = readJson<Run & { seen?: number; deal: { deadline?: number } | null }>(runKey(game));
+  if (kept?.version !== 1 || kept.mode !== game.mode || !Array.isArray(kept.done) || !(kept.deal || kept.done.length)) return null;
+  const { seen: _, ...run } = kept;
+  if (!run.deal) return { ...run, cards: game.cards };
+  const { deadline: __, ...deal } = run.deal;
+  return { ...run, cards: game.cards, deal };
 }
 function loadRecords(cards: Cards): Records {
   const kept = readJson<Partial<Records>>(recordsKey(cards));

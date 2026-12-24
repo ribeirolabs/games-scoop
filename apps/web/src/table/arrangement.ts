@@ -16,14 +16,14 @@ export type Sort = 'rank' | 'suit';
 /** A tap fills the bottom row first, then the middle, then the top. */
 export const FILL_ORDER = [8, 9, 10, 11, 12, 3, 4, 5, 6, 7, 0, 1, 2] as const;
 
-/** Anything on the boards that was not dealt, or is there twice, goes back to the hand. */
-export function arrange(dealt: readonly Card[], boards: readonly Spots[]): Arrangement {
+/** Anything on the boards that was not dealt, or is there twice, goes back to the hand. The hand keeps the order in `left`, as far as that goes. */
+export function arrange(dealt: readonly Card[], boards: readonly Spots[], left: readonly Card[] = []): Arrangement {
   const free = new Set(dealt);
   const clean = boards.map((b) => emptySpots().map((_, i) => {
     const card = b[i];
     return card && free.delete(card) ? card : null;
   }));
-  return { boards: clean, hand: dealt.filter((c) => free.has(c)) };
+  return { boards: clean, hand: [...new Set([...left, ...dealt])].filter((c) => free.has(c)) };
 }
 
 export function spotOf(a: Arrangement, card: Card): Spot | null {

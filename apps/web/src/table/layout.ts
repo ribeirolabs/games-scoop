@@ -7,7 +7,7 @@ import { PETS_H } from './corner.ts';
  * `scale` is how many screen pixels one unit is. Buttons need it to stay big enough to touch.
  */
 export interface Rect { x: number; y: number; w: number; h: number }
-export interface LayoutInput { W: number; H: number; scale: number; boards: 1 | 2; /** Dealt, for all boards together. */ cards: number; others: number; waiting: boolean }
+export interface LayoutInput { W: number; H: number; scale: number; boards: 1 | 2; /** Dealt, for all boards together. */ cards: number; others: number; waiting: boolean; clock: boolean }
 export interface Layout {
   /** `wide` is the computer layout. `tall` is phones and tablets held upright. */
   kind: 'tall' | 'wide';
@@ -26,8 +26,8 @@ export interface Layout {
   hand: { x: number; y: number; w: number; pitch: number; rowPitch: number; arc: number; turn: number; perRow: number; /** Rows it has room for, when fewer should sit in the middle of that room. */ middle: number };
   tray: Rect | null;
   panels: Rect[];
-  /** Middle of the clock. `box` is its frame, when it has one. */
-  clock: { x: number; y: number; box: Rect | null };
+  /** Middle of the clock. `box` is its frame, when it has one. null without a clock: its room goes to what is beside it. */
+  clock: { x: number; y: number; box: Rect | null } | null;
   /** Right edge of the row names, from the middle of the board. */
   labels: { x: number; size: number } | null;
   /** Alone on a computer: the lamp's middle, and the cat's shelf, steam included. */
@@ -55,7 +55,7 @@ export function layoutTable(input: LayoutInput): Layout {
   return input.W >= WIDE_FROM ? wide(input) : tall(input);
 }
 
-function tall({ W, H, scale, boards, cards, others, waiting }: LayoutInput): Layout {
+function tall({ W, H, scale, boards, cards, others, waiting, clock }: LayoutInput): Layout {
   const touch = 44 / scale, guideW = Math.max(62, 66 / scale), two = boards === 2, away = waiting && others > 0;
   const head = Math.max(50, touch + 8), foot = 68 / scale, line = Math.max(20, 18 / scale), bottom = H - foot - line;
   const bar = { x: 12, y: H - foot + 8 / scale, w: W - 24, h: 48 / scale };
@@ -95,15 +95,15 @@ function tall({ W, H, scale, boards, cards, others, waiting }: LayoutInput): Lay
     boardX: two ? [W / 2, W / 2] : [W / 2], boardY,
     // The feel test's hand: 53 apart, never wider than 320 plus a card.
     hand: { x: W / 2, y: handY, w: Math.min(W - 16, 340 * widest + cardW), pitch: 53 * (two ? 0.8 : 1) * s, rowPitch: rowPitch * hs * s, arc: arc * s, turn: two ? 0 : 0.066 / ends, perRow, middle: 0 },
-    clock: { x: others ? W / 2 + 8 : W - 12 - guideW - 48, y: head / 2 + 2, box: null },
+    clock: clock ? { x: others ? W / 2 + 8 : W - 12 - guideW - 48, y: head / 2 + 2, box: null } : null,
     labels: W / 2 - (FIVE / 2) * s > 66 ? { x: -(FIVE / 2) * s - 14, size: 20 } : null,
-    you: { x: 14, y: 4, w: others ? W / 2 - 50 : W - guideW - 116, h: head - 6 },
+    you: { x: 14, y: 4, w: others ? W / 2 - 50 : W - guideW - (clock ? 116 : 36), h: head - 6 },
     guide: { x: W - 12 - guideW, y: 3, w: guideW, h: touch },
     setWidth: 0, lamp: null, shelf: null,
   };
 }
 
-function wide({ W, H, scale, boards, cards, others }: LayoutInput): Layout {
+function wide({ W, H, scale, boards, cards, others, clock }: LayoutInput): Layout {
   const touch = 44 / scale, guideW = Math.max(96, 100 / scale), two = boards === 2, barH = Math.max(34, touch), grow = clamp(H / 560, 1, 1.25);
   const handScale = two ? 0.76 * grow : grow, trayH = (two ? CH + 72 : CH + 12) * handScale;
   const tray = { x: 20, y: H - 8 - trayH, w: W - 40, h: trayH }, bar = { x: 20, y: tray.y - 8 - barH, w: W - 40, h: barH };
@@ -128,7 +128,7 @@ function wide({ W, H, scale, boards, cards, others }: LayoutInput): Layout {
     boardScale: s, handScale, boardX, boardY: top + Math.max(0, room - ROWS * s) / 2 + (CH / 2) * s,
     hand: { x: W / 2, y: tray.y + 6 + (CH / 2) * handScale, w: tray.w - 20, pitch: PITCH_X * handScale, rowPitch: 62 * handScale, arc: 0, turn: 0, perRow: Math.ceil(cards / boards), middle: two ? 2 : 0 },
     panels: others === 1 ? [seat.top] : others === 2 ? [seat.left, seat.right] : others === 3 ? [seat.left, seat.top, seat.right] : [],
-    clock: { x: box.x + box.w / 2, y: box.y + box.h / 2, box },
+    clock: clock ? { x: box.x + box.w / 2, y: box.y + box.h / 2, box } : null,
     labels: labelled ? { x: -(FIVE / 2) * s - 14, size: two || tight ? 17 : 24 } : null,
     you: two ? { x: 14, y: 8, w: W - guideW - 54, h: 34 } : others ? { x: 11, y: 11, w: 190, h: 60 } : chalk,
     lamp: alone ? table.x + table.w / 2 : null, shelf,

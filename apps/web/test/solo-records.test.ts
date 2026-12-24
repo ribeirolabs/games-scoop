@@ -1,6 +1,6 @@
 import { parseCards } from 'poker-hands';
 import { emptySpots, type Cards } from '@scoop/rules';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Game, Run } from '../src/solo/run.ts';
 
 const GOOD = parseCards('4c 4s 2c Ts Th Td 7c 7h Ks Kh Kd Qs Qd'); // pays 18
@@ -13,12 +13,15 @@ const one = (cards: Cards): Game => ({ mode: 'one', cards });
 /** What the game kept before there was a choice: no number of cards anywhere. */
 const oldRun = (more: Partial<Run> = {}) => ({
   version: 1, id: 'old', mode: 'one', done: [], bestRunBefore: null, over: false, seen: Date.now(),
-  deal: { id: 'old-1', dealt: GOOD, boards: [emptySpots().with(8, 'Ks')], deadline: Date.now() + 60_000 }, ...more,
+  deal: { id: 'old-1', dealt: GOOD, boards: [emptySpots().with(8, 'Ks')], deadline: Date.now() + 60_000 } as Run['deal'], ...more,
 });
 const oldRecords = { one: { bestHand: 40, bestRun: 160 }, two: { bestRound: 77, lastRun: 210 } };
 
+/** Hears what the browser says when another tab saves. */
+let storage: (e: { key: string | null }) => void;
 beforeEach(() => {
   kept = new Map();
+  vi.stubGlobal('addEventListener', (name: string, f: typeof storage) => { if (name === 'storage') storage = f; });
   vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => kept.set(k, v), removeItem: (k: string) => kept.delete(k) });
 });
 
@@ -83,5 +86,88 @@ describe('the choice', () => {
       solo.openRun({ mode, cards: 17 });
       expect(new Set(solo.readRun({ mode, cards: 17 })!.deal!.dealt).size).toBe(cards);
     }
+  });
+});
+
+describe('no clock', () => {
+  afterEach(() => { vi.useRealTimers(); });
+  const second = parseCards('Ac Ad 3h 5c 6d 7s 8c 9d 2h 5h 8h 9h Jh'); // pays 17
+  const MODES = [['one', 'scoop.solo.run.one', GOOD, [GOOD], 18], ['two', 'scoop.solo.run.two', [...GOOD, ...second], [GOOD, second], 35]] as const;
+  const DAY = 86_400_000;
+
+  for (const [mode, key, dealt, full, points] of MODES) {
+    const game: Game = { mode, cards: 13 }, some = full.map((b, i) => b.map((c, spot) => (spot > 6 + i ? c : null)));
+    const withClock = (left: number, boards: unknown = some) => oldRun({ mode, deal: { id: 'old-1', dealt, boards, deadline: Date.now() + left } as never });
+
+    it.each([['long past', -30 * DAY], ['just past', -1], ['to come', 60_000]])(`opens an old saved hand as it was, with a deadline %s, and it can still be set: ${mode}`, async (_, left) => {
+      save(key, withClock(left));
+      const solo = await open();
+      solo.openRun(game);
+      const { deal, done } = solo.readRun(game)!;
+      expect(done).toEqual([]);
+      expect(deal).toEqual({ id: 'old-1', dealt, boards: some });
+      expect(solo.runInProgress(game)).toEqual({ hand: 1, of: mode === 'one' ? 10 : 5 });
+      solo.setHand(game, 'old-1', full.map((b) => [...b]));
+      expect(solo.readRun(game)!.done[0]).toMatchObject({ points, boards: full.map(() => ({ status: 'played' })) });
+    });
+
+    it(`leaves a full old hand on the table too, until the player sets it: ${mode}`, async () => {
+      save(key, withClock(-DAY, full));
+      const solo = await open();
+      solo.openRun(game);
+      expect(solo.readRun(game)).toMatchObject({ done: [], deal: { boards: full } });
+      expect(read('scoop.solo.records')).toBeNull();
+    });
+
+    it(`waits for days, open or closed: ${mode}`, async () => {
+      vi.useFakeTimers();
+      let solo = await open();
+      solo.openRun(game);
+      const { id, dealt: cards } = solo.readRun(game)!.deal!, boards = some.map(() => emptySpots().with(8, cards[0]!)).map((b, i) => (i ? emptySpots() : b));
+      solo.moveCards(game, id, boards);
+      const hand = { cards: cards.slice(1).reverse(), sort: null };
+      solo.moveHand(game, id, hand);
+      const was = solo.readRun(game);
+      expect(vi.getTimerCount()).toBe(0);
+      vi.advanceTimersByTime(3 * DAY);
+      expect(solo.readRun(game)).toBe(was);
+      solo = await open();
+      solo.openRun(game);
+      expect(solo.readRun(game)).toEqual(was);
+      solo.moveCards(game, id, some.map(() => emptySpots()));
+      expect(solo.readRun(game)!.deal!.boards).toEqual(some.map(() => emptySpots()));
+    });
+
+    it(`agrees in two tabs, also when the other one still has the clock: ${mode}`, async () => {
+      save(key, withClock(-DAY));
+      const a = await open(), hearA = storage;
+      a.openRun(game);
+      const b = await open(), hearB = storage;
+      b.openRun(game);
+      a.moveCards(game, 'old-1', full.map((x) => [...x]));
+      hearB({ key });
+      expect(b.readRun(game)!.deal!.boards).toEqual(full);
+      save(key, withClock(-1)); // a tab from before this version
+      hearA({ key });
+      expect(a.readRun(game)).toMatchObject({ done: [], deal: { boards: some } });
+      expect(a.readRun(game)!.deal).not.toHaveProperty('deadline');
+      b.setHand(game, 'old-1', full.map((x) => [...x]));
+      hearA({ key });
+      expect(a.readRun(game)).toMatchObject({ deal: null, done: [{ points }] });
+      a.setHand(game, 'old-1', full.map((x) => [...x])); // too late: not twice
+      expect(a.readRun(game)!.done).toHaveLength(1);
+    });
+  }
+
+  it('keeps hands that ran out of time, and the records', async () => {
+    const late = { id: 'old-1', dealt: GOOD, boards: [{ spots: emptySpots(), status: 'out-of-time', bonuses: [0, 0, 0], points: 0 }], points: 0, bestBefore: 40 };
+    save('scoop.solo.run.one', oldRun({ done: [late as never], deal: null }));
+    save('scoop.solo.records', oldRecords);
+    const solo = await open();
+    solo.openRun(one(13));
+    expect(solo.readRun(one(13))!.done).toEqual([late]);
+    expect(solo.readRecords(13)).toEqual(oldRecords);
+    solo.nextHand(one(13));
+    expect(solo.readRun(one(13))).toMatchObject({ done: [late], deal: { id: 'old-2' } });
   });
 });
