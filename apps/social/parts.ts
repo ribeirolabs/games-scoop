@@ -43,6 +43,11 @@ export const PARTS: Part[] = [
     async play(p) { await dealt(p); await p.arrange({ sort: 'suit', order: [1, 2, 0], foul: true, quick: 0.7 }); await set(p); await watch(p); },
   },
   {
+    name: 'cabin', says: 'Three players in the ship’s cabin. A close one lost', at: '#/t/K7Q2', kept: look('ships-cabin', 'deco'),
+    table: { seed: 1116, settings: settings(3), round: 6, totals: [9, -13, 4], me: ME, friends: [{ name: 'Nina', face: 'nina', pace: 16 }, { name: 'Dona', face: 'dona', pace: 13 }] },
+    async play(p) { await dealt(p); await p.arrange({ sort: 'rank', order: [2, 1, 0], slip: 0 }); await set(p); await watch(p); },
+  },
+  {
     name: 'two-hands', says: 'Alone, two hands at once', at: '#/alone/two/13', kept: look('back-room', 'palm'), seed: 5,
     solo: { mode: 'two', cards: 13, done: [31, 22], bestHand: 44 },
     async play(p) {
@@ -64,6 +69,11 @@ export const PARTS: Part[] = [
     name: 'royal', says: 'Three players. A royal flush', at: '#/t/K7Q2', kept: look(),
     table: { seed: 1008, settings: settings(3), round: 6, totals: [-14, 23, -9], me: ME, friends: [{ name: 'Dona', face: 'dona', pace: 12 }, { name: 'Kenji', face: 'kenji', pace: 19 }] },
     async play(p) { await dealt(p); await p.arrange({ sort: 'suit', order: [2, 0, 1], slip: 1 }); await set(p); await watch(p); },
+  },
+  {
+    name: 'friend-fouls', says: 'Two players at the aquarium. The other one fouls', at: '#/t/K7Q2', kept: look('aquarium', 'pinstripe'),
+    table: { seed: 17, settings: settings(2), round: 5, totals: [-7, 7], me: ME, friends: [{ name: 'Kenji', face: 'kenji', pace: 18, foul: true }] },
+    async play(p) { await dealt(p); await p.arrange({ sort: 'suit', drag: [2], order: [2, 1, 0] }); await set(p); await watch(p); },
   },
   {
     name: 'card-back', says: 'A card back unlocked, and used', at: '#/alone/one/15', seed: 12,
@@ -88,9 +98,19 @@ export const PARTS: Part[] = [
     },
   },
   {
+    name: 'fours', says: 'Three players in the projection booth. Four of a kind, twice', at: '#/t/K7Q2', kept: look('projection-booth', 'harlequin'),
+    table: { seed: 1154, settings: settings(3), round: 7, totals: [-20, 12, 8], me: ME, friends: [{ name: 'Rafa', face: 'rafa', pace: 15 }, { name: 'Nina', face: 'nina', pace: 20 }] },
+    async play(p) { await dealt(p); await p.arrange({ sort: 'rank', order: [2, 1, 0], quick: 0.9 }); await set(p); await watch(p); },
+  },
+  {
     name: 'scooped', says: 'Two players on the night train. Scooped', at: '#/t/K7Q2', kept: look('night-train', 'bricks'),
     table: { seed: 9, settings: settings(2), round: 2, totals: [4, -4], me: ME, friends: [{ name: 'Nina', face: 'nina', pace: 15 }] },
     async play(p) { await dealt(p); await p.arrange({ sort: 'rank', doubt: 2 }); await set(p); await watch(p); },
+  },
+  {
+    name: 'four-players', says: 'Four players on the rooftop', at: '#/t/K7Q2', kept: look('rooftop', 'koi'),
+    table: { seed: 51, settings: settings(4), round: 8, totals: [5, 18, -12, -11], me: ME, friends: [{ name: 'Dona', face: 'dona', pace: 13 }, { name: 'Rafa', face: 'rafa', pace: 17 }, { name: 'Kenji', face: 'kenji', pace: 11 }] },
+    async play(p) { await dealt(p); await p.arrange({ sort: 'suit', slip: 2 }); await set(p); await watch(p); },
   },
   {
     name: 'record', says: 'Alone at the aquarium. A new best hand', at: '#/alone/one/15', kept: look('aquarium', 'cat'), seed: 37,
@@ -101,6 +121,11 @@ export const PARTS: Part[] = [
     name: 'seventeen', says: 'Three players, 17 cards each, in the laundromat', at: '#/t/K7Q2', kept: look('laundromat', 'bamboo'),
     table: { seed: 12, settings: settings(3, 17), round: 5, totals: [3, -10, 7], me: ME, friends: [{ name: 'Rafa', face: 'rafa', pace: 21 }, { name: 'Dona', face: 'dona', pace: 16 }] },
     async play(p) { await dealt(p); await p.arrange({ sort: 'suit', order: [0, 2, 1], drag: [0] }); await set(p); await watch(p); },
+  },
+  {
+    name: 'duel', says: 'Two players in the mountain hut. A good hand lost on points', at: '#/t/K7Q2', kept: look('mountain-hut', 'cat'),
+    table: { seed: 77, settings: settings(2), round: 9, totals: [16, -16], me: ME, friends: [{ name: 'Dona', face: 'dona', pace: 16 }] },
+    async play(p) { await dealt(p); await p.arrange({ sort: 'rank', drag: [1] }); await set(p); await watch(p); },
   },
   {
     name: 'podium', says: 'The last round, and the podium', at: '#/t/K7Q2', kept: look('mountain-hut', 'thirteen'),
