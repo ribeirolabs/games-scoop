@@ -76,7 +76,8 @@ Where a still picture and the feel test disagree, the feel test wins: it is newe
 - **What a place changes:** the table, its edge and what is around it, while arranging, waiting and at the showdown, alone and with friends. Only the table's own colours: the waiting room, the boards after a solo hand, the podium. Nothing: the menus, the standings, the end of a run and everybody's hands laid open. Those have no table, and stay the same dark page.
 - **As easy to read everywhere:** every table is exactly as light as the back room's, only the hue differs. `asLightAs` in `apps/web/src/rooms/colour.ts` works that out and a test holds it. Words never lie on a room, always on the table, a panel or a dark plate. Nothing in a place reacts to the cards.
 - **What moves in a place:** one or two slow things around the table, never behind a card. Less motion stops them.
-- **XP stays on the device,** as a list of the hands that counted, so the same hand never counts twice. Resetting the solo records leaves it alone.
+- **Use on another device:** in Settings, under the name. "Get a code" shows a code big enough to read across a table, with Copy and Copy link. "Type a code" on the other device shows whose it is and asks before joining. After that one line says "Up to date", "Sending" or "Waiting for a connection". Not there in a build without a server. The rules are in `4-online.md`.
+- **XP stays on the device,** or on all that share a code, as a list of the hands that counted, so the same hand never counts twice. Resetting the solo records leaves it alone.
 - **Four colours:** spades dark, hearts red, diamonds blue, clubs green. A setting returns to two colours.
 
 ## Look

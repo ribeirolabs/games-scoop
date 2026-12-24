@@ -4,6 +4,7 @@ import { cardsEach, MIN_PLAYERS, type TableSettings } from '@scoop/rules';
 import { text } from '../text/index.ts';
 import { Back, Plus } from '../art/icons.tsx';
 import { Button, clockText, FaceImg, Sheet, TableShape, useWide } from '../ui/index.ts';
+import { copyText } from '../ui/copy.ts';
 import { inviteLink } from './router.ts';
 import { TableSettingsDialog } from './TableForm.tsx';
 
@@ -108,21 +109,4 @@ function InviteButtons({ code }: { code: string }) {
       {said === 'failed' && <p className="lobby-link">{url}</p>}
     </>
   );
-}
-
-/** Browsers offer the clipboard on secure pages only. A phone on the home network needs the old way. */
-async function copyText(value: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(value);
-    return true;
-  } catch {
-    const box = document.createElement('textarea');
-    box.value = value;
-    box.style.cssText = 'position:fixed;opacity:0';
-    document.body.append(box);
-    box.select();
-    const worked = document.execCommand('copy');
-    box.remove();
-    return worked;
-  }
 }

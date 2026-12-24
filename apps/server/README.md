@@ -1,11 +1,13 @@
 # Server
 
-A Cloudflare Worker with one Durable Object per table. It also serves the built game.
+A Cloudflare Worker with one Durable Object per table, and one per player who asked for a code. It also serves the built game.
 
 | File | What it does |
 |---|---|
 | `src/worker.ts` | HTTP routes, who may ask, how often, finding the table |
 | `src/table-object.ts` | Sockets, storage and the alarm for one table |
+| `src/players.ts` | HTTP routes for player codes |
+| `src/player-object.ts` | Storage for one player. What is kept and how copies are joined is in `packages/player` |
 | `wrangler.jsonc` | Settings: allowed sites, limits, bindings |
 
 The game itself is in `packages/engine`. To move to another host, such as Node on Fly.io, write these two files again: pass events to `step`, store the table it returns, send `viewFor` to each seat, and call `step` with `wake` at `wakeAt`.
@@ -53,3 +55,11 @@ The free plan allows 100,000 requests and 13,000 GB-s of running time a day, and
 - Looking up or joining: 60 a minute per address. Making tables: 10 a minute. Both in `wrangler.jsonc`.
 - A table goes after 30 minutes with nobody there, or 6 hours with nothing happening. Both in `packages/engine/src/table.ts`.
 - If a new version changes the shape of `Table`, raise `TABLE_VERSION` there. Tables from before are then forgotten.
+
+## Player codes
+One player on several devices, with a code and no account. Cloudflare needs no setup for it: the new class and its migration go along with the next deploy.
+- **The code** is 12 characters, 60 bits. It comes in the body of a request, never in the address, and is stored nowhere: the object's name is a SHA-256 of it. Someone who has lost it cannot be helped.
+- **Cost:** `test/player-cost.test.ts` plays a day on two devices with the real client: 4 solo runs and 14 visits are about 135 requests and 290 rows written, so about 350 such players fit in a free day, if nobody is at a table. The object has no sockets or timers, and Cloudflare does not charge for one that is idle.
+- **Limits:** 60 requests a minute per address, right or wrong, and 10 new codes, both counted apart from tables. 128 KB a message, 60,000 hands and 500 changes a day per player. All but the first two are in `packages/player` and `src/player-object.ts`.
+- **They go** after a year without anyone opening the game, or a week if the code was never used.
+- Going back to a version from before player codes needs care: Cloudflare does not undo a migration by itself. The tables are not touched by it.

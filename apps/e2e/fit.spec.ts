@@ -53,6 +53,7 @@ const SCREENS: Record<string, Screen> = {
   'arranging alone': { at: 'table?others=0&state=play&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide' },
   'arranging two hands': { at: 'table?two=1&cards=17&state=full&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide' },
   'hand set, waiting': { at: 'table?others=3&state=wait&bare=1', ready: '.tb-edit', buttons: '.tb-bar button, .tb-guide' },
+  'a run that went further elsewhere': { at: 'sync/further', ready: '.overtaken', buttons: '.overtaken button, .tb-bar button, .tb-guide' },
   menu: { at: 'menus/menu-over-game', ready: 'dialog[open]', buttons: 'dialog .key' },
   'the only one left': { at: 'menus/stopped', ready: '.stopped', buttons: '.stopped .key', upright: true },
   'watching while away': { at: 'menus/away-arranging', ready: '.watching', buttons: '.watching .key', upright: true },
