@@ -1,5 +1,5 @@
 /* --u is one stage unit, so words here are the same size as words on the canvas. */
-.st { position: absolute; inset: 0; overflow: hidden; background: var(--night); container-type: size; }
+.st { overflow: hidden; background: var(--night); container-type: size; }
 .st > * { --u: min(100cqw / 390, 100cqh / 660, 1.7px); position: absolute; left: 0; right: 0; }
 .st-main { top: 0; bottom: calc(var(--u) * 104); }
 .st-end .st-main { bottom: calc(var(--u) * 116); }

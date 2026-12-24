@@ -19,7 +19,7 @@ export function ShowdownScreen({ showdown, seats, you, onDone }: ShowdownProps) 
 
   return (
     <>
-      <StageView scene={scene} label={text.showdown.label} />
+      <div className="safe"><StageView scene={scene} label={text.showdown.label} /></div>
       <p role="status" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap', pointerEvents: 'none' }}>{said}</p>
     </>
   );
