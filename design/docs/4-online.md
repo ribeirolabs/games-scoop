@@ -4,7 +4,7 @@ What the design needs. The technology is a suggestion, so check current docs and
 
 ## The server owns
 - The shuffle (use a cryptographic random source), the deal, and who is in which seat
-- The clock: send a deadline, not ticks. Clients draw the countdown
+- The clock: send a deadline, not ticks. Clients draw the countdown. It takes 0:30 to 5:00 in whole steps of 15 seconds and refuses the rest
 - How many cards a round deals: the table's setting, or fewer when the deck is short (`1-rules.md`)
 - Checking hands: 13 different cards out of the ones dealt, in rows of 3, 5 and 5
 - Scoring, with the shared rules code

@@ -68,8 +68,8 @@ test('four players finish a match, through lost signal, a missed clock and a rel
     await igor.page.goto(`${igor.wire.url}#/new`);
     await igor.nameYourself();
     await igor.button(menus.who.next).click();
-    for (const [group, option] of [[menus.table.rounds, '5'], [menus.table.clock, '1:00']] as const)
-      await igor.page.getByRole('group', { name: group }).getByRole('radio', { name: option, exact: true }).check();
+    await igor.page.getByRole('group', { name: menus.table.rounds }).getByRole('radio', { name: '5', exact: true }).check();
+    await igor.setClock(60);
     await igor.button(menus.table.create).click();
     const code = await igor.page.locator('.code-big').innerText();
     expect(igor.view.settings).toEqual({ rounds: 5, clock: 60, seats: 4, bonuses: true, cards: 15 });
@@ -233,14 +233,39 @@ test('two players: when one leaves, the other is asked, and it goes on when they
     await igor.page.goto(`${igor.wire.url}#/new`);
     await igor.nameYourself();
     await igor.button(menus.who.next).click();
+    await igor.setClock(150);
     await igor.button(menus.table.create).click();
     code = await igor.page.locator('.code-big').innerText();
     await marina.page.goto(`${marina.wire.url}#/t/${code}`);
     await marina.nameYourself();
     await marina.button(menus.join.sit).click();
+    await expect(marina.page.getByText(menus.lobby.rounds(10, '2:30'))).toBeVisible();
+  });
+
+  await test.step('the host changes the clock from the waiting room, by hand, held down and with the keyboard', async () => {
+    const { less, more, clock, settings, done } = menus.table, value = igor.page.getByRole('spinbutton', { name: clock });
+    await igor.button(settings).click();
+    const before = marina.told;
+    await igor.button(more).hover();
+    await igor.page.mouse.down();
+    await expect(value).toHaveText('5:00');
+    await igor.page.mouse.up();
+    await expect(igor.button(more)).toBeDisabled();
+    await marina.sees('5:00', (v) => v.settings.clock === 300);
+    expect(marina.told - before, 'one message for the whole hold, or two on a slow machine').toBeLessThanOrEqual(2);
+    await value.press('Home');
+    await expect(igor.button(less)).toBeDisabled();
+    await value.press('ArrowUp');
+    await expect(value).toHaveText('0:45');
+    await marina.sees('0:45', (v) => v.settings.clock === 45);
+    await igor.setClock(150);
+    await igor.button(done).click(); // at once: what is still waiting to be sent goes with it
+    await marina.sees('2:30', (v) => v.settings.clock === 150);
     await marina.button(menus.lobby.imReady).click();
     await igor.button(menus.lobby.start).click();
     await both((p) => p.canArrange(1));
+    expect(igor.view.deadline).toBe(marina.view.deadline);
+    expect(igor.view.deadline! - Date.now()).toBeGreaterThan(130_000);
   });
 
   await test.step('the menu shows the clock, and closing it gives the keyboard back', async () => {
