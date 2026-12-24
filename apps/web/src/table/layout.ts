@@ -63,7 +63,7 @@ function tall({ W, H, scale, boards, cards, others, waiting, clock }: LayoutInpu
   const touch = 44 / scale, guideW = Math.max(62, 66 / scale), two = boards === 2, away = waiting && others > 0;
   const head = Math.max(50, touch + 8), foot = 68 / scale, line = Math.max(20, 18 / scale), bottom = H - foot - line;
   const bar = { x: 12, y: H - foot + 8 / scale, w: W - 24, h: 48 / scale };
-  const status = { x: 12, y: bottom, w: W - 24, h: line };
+  const status = { x: 12, y: bottom + 4, w: W - 24, h: line }; // clear of the table's edge
   let top = head;
   let tabs: Rect[] | null = null, panels: Rect[] = [];
   if (two) {
