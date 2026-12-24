@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
+import { endKey, shortKey } from '@scoop/player';
 import type { TableView } from '@scoop/protocol';
 import { readJson, settings, writeJson } from '../settings.ts';
-import type { Run } from '../solo/run.ts';
+import { isLast, type Run } from '../solo/run.ts';
 import { levelOf, matchEarned, opened, roundEarned, soloEarned, UNLOCKS, type Earned, type Unlock } from './xp.ts';
 
 /**
@@ -11,6 +12,7 @@ import { levelOf, matchEarned, opened, roundEarned, soloEarned, UNLOCKS, type Ea
  */
 interface Kept {
   version: 1;
+  /** Also the solo runs that ended, with 0, so that a copy of one on another device does not open again. */
   hands: Record<string, number>;
   /** The highest level whose unlocks have been shown. */
   told: number;
@@ -32,11 +34,18 @@ export function onExperience(listener: () => void): () => void {
 }
 export const useExperience = (): Experience => useSyncExternalStore(onExperience, experience);
 
-export const countRun = (run: Run): void => earn(run.done.map(soloEarned));
+export const countRun = (run: Run): void => earn(run.done.map(soloEarned), isLast(run) ? { [endKey(run.id)]: 0 } : {});
 /** Everything the table says about what you finished. It says so again on every change, which does no harm. */
 export const countTable = (view: TableView): void => earn([roundEarned(view), matchEarned(view)]);
 /** What these gave, all together. 0 for what never counted. */
-export const gainOf = (earned: readonly (Earned | null)[]): number => earned.reduce((sum, e) => sum + (e ? (kept.hands[short(e.key)] ?? 0) : 0), 0);
+export const gainOf = (earned: readonly (Earned | null)[]): number => earned.reduce((sum, e) => sum + (e ? (kept.hands[shortKey(e.key)] ?? 0) : 0), 0);
+
+export const keptExperience = (): Readonly<Kept> => kept;
+/** Hands counted on another device. */
+export function addExperience(hands: Record<string, number>, told = 1, toldRooms = 1): void {
+  const next = together(kept, { version: 1, hands, told, toldRooms });
+  if (next.told > kept.told || next.toldRooms > kept.toldRooms || Object.entries(hands).some(([key, xp]) => xp > (kept.hands[key] ?? -1))) save(next);
+}
 
 /** What has opened and was not shown yet. */
 export const untold = ({ level, told, toldRooms }: Experience): Unlock[] => opened(Math.min(told, toldRooms), level).filter((u) => u.level > (u.kind === 'room' ? toldRooms : told));
@@ -47,8 +56,8 @@ export function tellUpTo(level: number): void {
 /** A look you may use. The one in use always is, whatever happened to the rest. */
 export const has = <K extends Unlock['kind']>(kind: K, id: Extract<Unlock, { kind: K }>['id'], level: number): boolean => id === settings()[kind] || UNLOCKS.some((u) => u.kind === kind && u.id === id && u.level <= level);
 
-function earn(earned: (Earned | null)[]): void {
-  const fresh = earned.flatMap((e) => (e ? [[short(e.key), e.xp] as const] : [])).filter(([key]) => !Object.hasOwn(kept.hands, key));
+function earn(earned: (Earned | null)[], ended: Record<string, number> = {}): void {
+  const fresh = earned.flatMap((e) => (e ? [[shortKey(e.key), e.xp] as const] : [])).concat(Object.entries(ended)).filter(([key]) => !Object.hasOwn(kept.hands, key));
   if (fresh.length) save({ ...kept, hands: { ...kept.hands, ...Object.fromEntries(fresh) } });
 }
 /** Together with whatever another tab saved in the meantime. */
@@ -74,23 +83,10 @@ function add({ hands, told, toldRooms }: Pick<Kept, 'hands' | 'told' | 'toldRoom
 function read(): Kept {
   const found = readJson<Partial<Kept>>(KEY), fresh = nothing(), { hands } = fresh;
   if (typeof found !== 'object' || !found || typeof found.hands !== 'object' || !found.hands) return fresh;
-  for (const [key, xp] of Object.entries(found.hands)) if (Number.isInteger(xp) && xp > 0 && xp < 10_000) hands[key] = xp;
+  for (const [key, xp] of Object.entries(found.hands)) if (Number.isInteger(xp) && xp >= 0 && xp < 10_000) hands[key] = xp;
   const { level } = add(fresh), upTo = (n: unknown) => (Number.isInteger(n) && (n as number) > 0 ? Math.min(n as number, level) : 1);
   return { ...fresh, told: upTo(found.told), toldRooms: upTo(found.toldRooms) };
 }
-/** Eight letters for a hand (cyrb53, cut to 41 bits). After 30,000 hands, the next one looks like an old one once in a hundred million. */
-function short(key: string): string {
-  let a = 0xdeadbeef, b = 0x41c6ce57;
-  for (let i = 0; i < key.length; i++) {
-    const c = key.charCodeAt(i);
-    a = Math.imul(a ^ c, 2654435761);
-    b = Math.imul(b ^ c, 1597334677);
-  }
-  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
-  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
-  return ((4294967296 * (2097151 & b) + (a >>> 0)) % 36 ** 8).toString(36).padStart(8, '0');
-}
-
 if (typeof addEventListener === 'function') addEventListener('storage', (e) => {
   if (e.key !== null && e.key !== KEY) return;
   const theirs = read();

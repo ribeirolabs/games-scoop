@@ -21,13 +21,16 @@ export interface Settings {
 
 const KEY = 'scoop.settings';
 export const systemWantsLessMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-const defaults: Settings = { sound: true, music: true, vibration: true, lessMotion: systemWantsLessMotion, fourColours: true, back: 'lattice', room: 'back-room' };
+export const defaultSettings: Settings = { sound: true, music: true, vibration: true, lessMotion: systemWantsLessMotion, fourColours: true, back: 'lattice', room: 'back-room' };
 
-let current: Settings = { ...defaults, ...readJson<Partial<Settings>>(KEY) };
-// A back there is no picture of would stop the table from being drawn.
-if (!BACKS.includes(current.back)) current = { ...current, back: defaults.back };
-// The same for a place nobody knows.
-if (!ROOM_IDS.includes(current.room)) current = { ...current, room: defaults.room };
+let current = read();
+function read(): Settings {
+  const kept = { ...defaultSettings, ...readJson<Partial<Settings>>(KEY) };
+  // A back there is no picture of would stop the table from being drawn, and so would a place nobody knows.
+  if (!BACKS.includes(kept.back)) kept.back = defaultSettings.back;
+  if (!ROOM_IDS.includes(kept.room)) kept.room = defaultSettings.room;
+  return kept;
+}
 const listeners = new Set<() => void>();
 
 export const settings = (): Settings => current;
@@ -41,6 +44,12 @@ export function onSettings(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 export const useSettings = (): Settings => useSyncExternalStore(onSettings, settings);
+// Two tabs: whatever was saved last is the truth, in both. Otherwise the next change here would undo the one there.
+if (typeof addEventListener === 'function') addEventListener('storage', (e) => {
+  if (e.key && e.key !== KEY) return;
+  current = read();
+  for (const tell of listeners) tell();
+});
 
 /** Storage can be blocked or full. The game goes on without it. */
 export function readJson<T>(key: string): T | null {

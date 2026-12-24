@@ -8,6 +8,7 @@ import { BackLink, Button, FaceImg, Page, SuitImg, Switch } from '../ui/index.ts
 import { has, useExperience } from '../xp/store.ts';
 import { UNLOCKS } from '../xp/xp.ts';
 import { LevelBar } from '../xp/XpLine.tsx';
+import { PlayerCode } from '../sync/PlayerCode.tsx';
 import { usePlayer } from './player.ts';
 import { WhoDialog } from './Who.tsx';
 
@@ -25,6 +26,7 @@ export function SettingsPage() {
           <Button height={44} onClick={() => setChanging(true)}>{t.change}</Button>
         </div>
         <hr />
+        <PlayerCode />
       </SettingsPanels>
       {changing && <WhoDialog onClose={() => setChanging(false)} />}
     </Page>

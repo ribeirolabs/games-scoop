@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useSettings } from './settings.ts';
 import { text } from './text/index.ts';
 import { Alone } from './screens/Alone.tsx';
@@ -10,6 +10,7 @@ import { NewTable } from './screens/NewTable.tsx';
 import { PointsPage } from './screens/Points.tsx';
 import { parseRoute, useHash, type Route } from './screens/router.ts';
 import { SettingsPage } from './screens/SettingsPage.tsx';
+import { hold } from './sync/sync.ts';
 import './screens/screens.css';
 
 function screenOf(route: Route) {
@@ -31,6 +32,8 @@ const titles: Partial<Record<Route['name'], string>> = {
 export function App() {
   const hash = useHash(), route = parseRoute(hash), { lessMotion } = useSettings();
   const root = useRef<HTMLDivElement>(null), first = useRef(true);
+  const playing = route.name === 'table' || (route.name === 'alone' && route.mode !== null);
+  useLayoutEffect(() => hold(playing), [playing]);
   useEffect(() => {
     const name = route.name === 'table' ? text.menus.join.table(route.code) : titles[route.name];
     document.title = name ? `${name}, ${text.title}` : text.title;

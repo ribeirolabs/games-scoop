@@ -168,7 +168,7 @@ describe('no clock', () => {
     expect(solo.readRun(one(13))!.done).toEqual([late]);
     expect(solo.readRecords(13)).toEqual(oldRecords);
     solo.nextHand(one(13));
-    expect(solo.readRun(one(13))).toMatchObject({ done: [late], deal: { id: 'old-2' } });
+    expect(solo.readRun(one(13))).toMatchObject({ done: [late], deal: { id: expect.stringMatching(/^old-2-/) } });
   });
 });
 
@@ -196,7 +196,7 @@ describe('reset', () => {
       for (const cards of [13, 15, 17] as const) expect(tab.readRecords(cards)).toEqual(NONE);
       expect(tab.readCards()).toBe(17);
     }
-    expect([...kept.keys()].sort()).toEqual(['scoop.settings', 'scoop.solo.cards']);
+    expect([...kept.keys()].sort()).toEqual(['scoop.settings', 'scoop.solo.cards', 'scoop.solo.resets']);
   });
 
   it('keeps an open run, which then sets the first records', async () => {

@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Puts the engine on the internet. One Durable Object per table.",
+  "description": "Puts the engine on the internet. One Durable Object per table, and one per player with a code.",
   "scripts": {
     "dist": "node -e \"require('fs').mkdirSync('../web/dist', { recursive: true })\"",
     "dev": "npm run -s dist && wrangler dev --ip 0.0.0.0 --port 8787 --var \"ALLOWED_ORIGINS:*\"",
@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@scoop/engine": "*",
+    "@scoop/player": "*",
     "@scoop/protocol": "*",
     "@scoop/rules": "*",
     "poker-hands": "*"
