@@ -223,6 +223,8 @@ export const en = {
     table: {
       fresh: 'New table', yours: 'Your table', open: 'Open',
       rounds: 'Rounds', clock: 'Clock for each hand', seats: 'Seats', bonuses: 'Bonus points', cards: 'Cards each',
+      less: 'Less time', more: 'More time',
+      clockAloud: (minutes: number, seconds: number) => [minutes && `${minutes} minute${minutes === 1 ? '' : 's'}`, seconds && `${seconds} seconds`].filter(Boolean).join(' '),
       on: 'On', off: 'Off',
       about: (minutes: number) => `About ${minutes} minutes at most`,
       create: 'Open the table', creating: 'Opening',

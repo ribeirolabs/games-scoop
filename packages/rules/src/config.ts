@@ -1,6 +1,7 @@
 /** Every number someone might want to tune, in one place. */
 export const ROUNDS_OPTIONS = [5, 10, 20] as const;
-export const CLOCK_OPTIONS = [60, 90, 120] as const; // seconds
+/** Seconds for each hand: any whole number of steps from `min` to `max`. */
+export const CLOCK = { min: 30, max: 300, step: 15 } as const;
 export const SEATS_OPTIONS = [2, 3, 4] as const;
 /** Cards to choose from. 13 are placed, the rest are not used. */
 export const CARDS_OPTIONS = [13, 15, 17] as const;
@@ -10,13 +11,17 @@ export const CARDS_BEFORE: Cards = 13;
 
 export interface TableSettings {
   rounds: (typeof ROUNDS_OPTIONS)[number];
-  clock: (typeof CLOCK_OPTIONS)[number];
+  /** Seconds. See `isClock`. */
+  clock: number;
   seats: (typeof SEATS_OPTIONS)[number];
   bonuses: boolean;
   /** The most each player gets. One deck may not stretch that far: see `cardsEach`. */
   cards: Cards;
 }
 export const DEFAULT_SETTINGS: TableSettings = { rounds: 10, clock: 90, seats: 4, bonuses: true, cards: 15 };
+
+export const isClock = (value: unknown): value is number =>
+  Number.isInteger(value) && (value as number) >= CLOCK.min && (value as number) <= CLOCK.max && (value as number) % CLOCK.step === 0;
 
 const DECK_SIZE = 52;
 /** What a round really deals to each. Four players share one deck, so they get 13 whatever the setting. */

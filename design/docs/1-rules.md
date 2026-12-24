@@ -5,7 +5,7 @@
 ## A round
 1. Each player gets 15 cards from one 52-card deck (13 and 17 are options). 2 to 4 players. See "How many cards" below.
 2. Everyone arranges 13 of them at the same time: 3 cards on top, 5 in the middle, 5 at the bottom. The rest are not used, and nobody else ever sees them.
-3. The clock is 1:30 by default (1:00 and 2:00 are options).
+3. The clock is 1:30 by default (0:30 to 5:00 in steps of 15 seconds).
 4. Each row must be at least as strong as the one above it. If not, the hand is a **foul**. Equal is legal.
 5. The top row has only three kinds of hand: high card, pair, three of a kind. No straights or flushes.
 6. When the clock ends: all 13 spots filled means the hand counts as it is. An empty spot means a foul. Cards left over do not matter.

@@ -27,8 +27,8 @@ class Raw {
 }
 
 test('makes a table, and shows who is there before you sit down', async () => {
-  const code = await makeTable(server.url, { seats: 3 });
-  const settings = { ...DEFAULT_SETTINGS, seats: 3 };
+  const code = await makeTable(server.url, { seats: 3, clock: 150 });
+  const settings = { ...DEFAULT_SETTINGS, seats: 3, clock: 150 };
   expect(await (await api(`/${code}`)).json()).toEqual({ seats: [], open: 3, phase: 'waiting', host: null, settings });
   expect(code).toMatch(/^[A-HJ-NP-Z2-9]{4}$/);
   await new Raw(code).hello();

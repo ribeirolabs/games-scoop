@@ -1,5 +1,5 @@
 import { FACES, NAME_MAX, type ClientMessage, type Face } from '@scoop/protocol';
-import { CARDS_BEFORE, CARDS_OPTIONS, CLOCK_OPTIONS, ROUNDS_OPTIONS, SEATS_OPTIONS, SPOT_COUNT, type Spots, type TableSettings } from '@scoop/rules';
+import { CARDS_BEFORE, CARDS_OPTIONS, isClock, ROUNDS_OPTIONS, SEATS_OPTIONS, SPOT_COUNT, type Spots, type TableSettings } from '@scoop/rules';
 import { isCard } from 'poker-hands';
 
 /** Far more than any real message needs. */
@@ -52,7 +52,7 @@ export function readMessage(text: unknown): ClientMessage | null {
 export function readSettings(value: unknown): TableSettings | null {
   if (!isRecord(value)) return null;
   const { rounds, clock, seats, bonuses, cards = CARDS_BEFORE } = value as unknown as TableSettings;
-  const ok = ROUNDS_OPTIONS.includes(rounds) && CLOCK_OPTIONS.includes(clock) && SEATS_OPTIONS.includes(seats) && typeof bonuses === 'boolean' && CARDS_OPTIONS.includes(cards);
+  const ok = ROUNDS_OPTIONS.includes(rounds) && isClock(clock) && SEATS_OPTIONS.includes(seats) && typeof bonuses === 'boolean' && CARDS_OPTIONS.includes(cards);
   return ok ? { rounds, clock, seats, bonuses, cards } : null;
 }
 

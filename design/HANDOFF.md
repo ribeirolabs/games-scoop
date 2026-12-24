@@ -23,6 +23,7 @@ Approved 23 December 2026. Working from a phone-first set of screens and a playa
 - **On a phone:** arrange, tap **Set hand**, see the others while you wait, tap **Edit hand** to go back.
 - **Motion:** the "Punchy" setting. "Calm" became the Less motion option.
 - **Cards:** 15 dealt by default, 13 placed. 13 and 17 are options, and four players always get 13. Asked for by Igor after the pictures and the feel test were made, so those still show 13.
+- **Online clock:** 1:30 by default, 0:30 to 5:00 in steps of 15 seconds. Asked for by Igor, so the pictures still show three choices.
 - **No help** while arranging.
 
 ## Where the test and the real game differ

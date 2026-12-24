@@ -4,7 +4,7 @@
  *   Back, Forward       arrows (5 x 7)
  *   Close, Check        (7 x 7, 9 x 6)
  *   Reset               the table is emptied (11 x 11)
- *   Plus                an open seat (8 x 8)
+ *   Plus, Minus         an open seat, more and less (8 x 8)
  *   Copy, Share         the invite link (9 x 10)
  *   Hourglass           the clock (9 x 10)
  *   Spade, Heart, Club, Diamond            suits (11 x 11, Heart 11 x 10)
@@ -55,6 +55,7 @@ export const Close = icon('close', 3);
 export const Reset = icon('reset', 2);
 export const Check = icon('check', 3);
 export const Plus = icon('plus');
+export const Minus = icon('minus');
 export const Copy = icon('copy', 2);
 export const Share = icon('share', 2);
 export const Hourglass = icon('hourglass', 3);
