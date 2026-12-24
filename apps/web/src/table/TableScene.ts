@@ -51,7 +51,7 @@ export const spotName = (spot: number) => {
   return `${text.cards.rows[row]} ${row === 0 ? spot + 1 : ((spot - 3) % 5) + 1}`;
 };
 
-/** Survives leaving the screen and coming back in the same round. */
+/** Survives leaving the screen and coming back in the same round. Solo keeps its own, in `hand`, which another tab may have changed. */
 let latest: { dealId: string; cards: Arrangement; sort: Sort | null } | null = null;
 
 export class TableScene implements Scene {
@@ -76,7 +76,8 @@ export class TableScene implements Scene {
   private table = { y: 0, h: 0 };
   private oval: Oval | null = null;
   private seats: Seat[] = [];
-  private left: number;
+  /** Seconds. null without a clock. */
+  private left: number | null;
   private beat = 0;
   private asking = false;
   /** A finger that is down, on a card or beside them. Nothing moves until it lets go, slides or has held long enough. */
@@ -88,14 +89,14 @@ export class TableScene implements Scene {
 
   constructor(private props: TableProps) {
     this.dealId = props.dealId;
-    const back = latest?.dealId === props.dealId ? latest : null;
-    this.cards = back?.cards ?? arrange(props.dealt, props.boards);
-    this.sort = back?.sort ?? null;
+    const back = !props.hand && latest?.dealId === props.dealId ? latest : null;
+    this.cards = back?.cards ?? arrange(props.dealt, props.boards, props.hand?.cards);
+    this.sort = back?.sort ?? props.hand?.sort ?? null;
     this.isSet = props.isSet;
     this.left = this.timeLeft();
-    this.over = this.left <= 0;
+    this.over = this.left === 0;
     // Coming back in the middle of a round, even after a reload: no second deal.
-    this.begun = !!back || this.isSet || this.cards.boards.flat().some(Boolean) || props.clock - this.left > 6;
+    this.begun = !!back || !!props.hand || this.isSet || this.cards.boards.flat().some(Boolean) || (this.left !== null && props.clock! - this.left > 6);
     this.dealing = !this.begun && !this.over;
     this.view = this.look();
   }
@@ -109,7 +110,7 @@ export class TableScene implements Scene {
   private look(): TableView {
     return {
       phase: this.phase, cards: this.cards, complete: isComplete(this.cards), dragging: !!this.drag, filling: !!this.late, asking: this.asking, picked: this.picked, sort: this.sort, board: this.board,
-      layout: this.at, scale: this.stage && this.at ? this.pixels() : 1, hot: this.left <= 10, said: this.said,
+      layout: this.at, scale: this.stage && this.at ? this.pixels() : 1, hot: this.hot, said: this.said,
     };
   }
   private tell(): void {
@@ -122,8 +123,12 @@ export class TableScene implements Scene {
   private get phase(): TablePhase {
     return this.over ? 'over' : this.isSet ? 'wait' : this.dealing ? 'deal' : 'play';
   }
-  seconds = (): number => this.left;
-  private timeLeft = (): number => Math.max(0, (this.props.deadline - Date.now()) / 1000);
+  /** null without a clock. */
+  seconds = (): number | null => this.left;
+  private get hot(): boolean {
+    return this.left !== null && this.left <= 10;
+  }
+  private timeLeft = (): number | null => (this.props.deadline === null ? null : Math.max(0, (this.props.deadline - Date.now()) / 1000));
   private pixels(): number {
     return this.stage!.canvas.getBoundingClientRect().width / this.stage!.W;
   }
@@ -136,7 +141,7 @@ export class TableScene implements Scene {
     let changed = false;
     if (props.deadline !== was.deadline) {
       this.left = this.timeLeft();
-      if (this.over && this.left > 0) { this.over = false; changed = true; }
+      if (this.over && this.left !== 0) { this.over = false; changed = true; }
     }
     if (props.isSet !== was.isSet) {
       this.doubtAt = 0;
@@ -191,7 +196,7 @@ export class TableScene implements Scene {
     if (!stage) return;
     const { props } = this, boards = props.boards.length === 2 ? 2 : 1, first = !this.at || !this.seats.length;
     const was = this.at, scale = this.pixels();
-    const at = (this.at = layoutTable({ W: stage.W, H: stage.H, scale, boards, cards: props.dealt.length, others: props.others.length, waiting: this.isSet }));
+    const at = (this.at = layoutTable({ W: stage.W, H: stage.H, scale, boards, cards: props.dealt.length, others: props.others.length, waiting: this.isSet, clock: props.deadline !== null }));
     const target = at.tables[0]!, resized = first || !was || was.kind !== at.kind || was.bar.y !== at.bar.y || was.tables[0]!.w !== target.w;
     if (this.seats.length !== props.others.length) this.seats = props.others.map((view, i) => ({ view, shape: panelShape(at.panels[i]!), hop: 0, v: 0, setAt: -9 }));
     if (resized || still) {
@@ -245,6 +250,7 @@ export class TableScene implements Scene {
     const stage = this.stage!, hand = this.cards.hand.map((c) => this.bodies.get(c)!), n = hand.length, quick = n > 17 ? 0.6 : 1, turn = feel().tilt;
     this.begun = true;
     latest = { dealId: this.dealId, cards: this.cards, sort: null };
+    this.tellHand();
     for (const c of hand) { c.ts = this.at!.handScale; c.s = c.ts * 0.9; }
     await stage.wait(150);
     for (let i = 0; i < n; i++) {
@@ -290,6 +296,10 @@ export class TableScene implements Scene {
     this.cards = next;
     latest = { dealId: this.dealId, cards: next, sort: this.sort };
     if (next.boards !== was.boards) this.props.onArrange(this.spots());
+    this.tellHand();
+  }
+  private tellHand(): void {
+    this.props.onHand?.({ cards: [...this.cards.hand], sort: this.sort });
   }
   private spots = (): Spots[] => this.cards.boards.map((b) => [...b]);
   private done(): void {
@@ -632,12 +642,13 @@ export class TableScene implements Scene {
     });
   }
   private tick(): void {
-    const was = this.left, left = (this.left = this.timeLeft()), k = Math.ceil(left);
+    const was = this.left, left = (this.left = this.timeLeft());
     if (this.doubtAt && Date.now() > this.doubtAt) { // the server never agreed
       this.doubtAt = 0;
       if (this.isSet !== this.props.isSet) { this.become(this.props.isSet); this.layout(); }
     }
-    if (this.over) return;
+    if (this.over || left === null || was === null) return;
+    const k = Math.ceil(left);
     if (!left) return this.timeUp();
     if (was > 10 !== left > 10) this.tell();
     if (this.phase !== 'play') return;
@@ -672,7 +683,8 @@ export class TableScene implements Scene {
   // ---------- drawing
   draw(): void {
     const stage = this.stage!, at = this.at!, wide = at.kind === 'wide', { props } = this;
-    const [part, hot] = [Math.min(1, this.left / props.clock), this.left <= 10.01];
+    // Without a clock the rim is plain wood.
+    const [part, hot] = this.left === null ? [0, false] : [Math.min(1, this.left / props.clock!), this.left <= 10.01];
     stage.cover(COL.night);
     if (this.oval) this.flame(...drawOval(stage, this.oval, part, hot), hot, part);
     else this.drawFlat(part, hot);
@@ -780,7 +792,9 @@ export class TableScene implements Scene {
     }
   }
   private drawClock(hot: boolean): void {
-    const stage = this.stage!, { x, y, box } = this.at!.clock, g = stage.g, k = Math.ceil(this.left), hop = this.clockHop;
+    const { clock } = this.at!;
+    if (!clock || this.left === null) return;
+    const stage = this.stage!, { x, y, box } = clock, g = stage.g, k = Math.ceil(this.left), hop = this.clockHop;
     if (box) frame(stage, box, hot ? '#8c2b26' : '#0c0812', hot ? COL.coral : '#4b3668', undefined, 3);
     const z = 1 + hop * (feel().shake ? 0.55 : 0.2) * (box ? 0.5 : 1);
     g.save();
@@ -792,7 +806,7 @@ export class TableScene implements Scene {
   }
   /** The room closes in. */
   private drawDread(): void {
-    if (this.phase !== 'play' || this.left > 10) return;
+    if (this.phase !== 'play' || this.left === null || this.left > 10) return;
     const stage = this.stage!, { W } = stage, g = stage.g, tall = this.at!.kind === 'tall', top = tall ? this.table.y + 12 : 0, H = tall ? this.table.y + this.table.h : stage.H, a = (1 - this.left / 10) * 0.5 + this.beat * 0.2;
     const colour = this.left < 5 ? '#8c1226' : '#1a0612';
     for (let i = 0; i < 5; i++) {

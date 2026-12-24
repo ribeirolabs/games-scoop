@@ -1,10 +1,11 @@
-import { useId, useLayoutEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import type { Face } from '@scoop/protocol';
-import { Back } from '../art/icons.tsx';
+import { Back, Minus, Plus } from '../art/icons.tsx';
 import { S, wake } from '../kit/sound.ts';
 import { text } from '../text/index.ts';
 import { useLanding } from './hooks.ts';
 import { FaceImg } from './Pictures.tsx';
+import { Repeat } from './repeat.ts';
 
 type Look = 'gold' | 'violet' | 'dark' | 'low' | 'cream';
 interface Shape { look?: Look; height?: 44 | 48 | 56 | 60 | 64; className?: string; children: ReactNode }
@@ -38,6 +39,57 @@ export function Choice<T extends string | number | boolean>({ label, value, opti
           </label>
         ))}
       </div>
+    </fieldset>
+  );
+}
+
+/**
+ * A number between two buttons, in the same three columns as a Choice. Press and hold a button to go on.
+ * One stop for the keyboard, like radio buttons: the arrows, Page up and down, Home and End work on the number.
+ */
+export function Stepper({ label, value, min, max, step, show, aloud, less, more, onPick }: {
+  label: string; value: number; min: number; max: number; step: number; show(value: number): string; aloud(value: number): string; less: string; more: string; onPick(value: number): void;
+}) {
+  const now = useRef(value);
+  now.current = value;
+  /** A screen reader on a button does not hear the number change by itself. */
+  const [said, setSaid] = useState('');
+  /** false once there is nowhere further to go. */
+  const go = (to: number): boolean => {
+    const next = Math.min(max, Math.max(min, to));
+    if (next === now.current) return false;
+    now.current = next;
+    tap();
+    onPick(next);
+    return next > min && next < max;
+  };
+  const latest = useRef(go);
+  latest.current = go;
+  const [repeat] = useState(() => new Repeat());
+  useEffect(() => () => repeat.stop(), []);
+
+  const button = (by: number, name: string, icon: ReactNode) => {
+    const press = () => { const goesOn = latest.current(now.current + by); setSaid(aloud(now.current)); return goesOn; };
+    return (
+      // Not `disabled`, which would drop the keyboard when the last step is taken.
+      <button type="button" tabIndex={-1} aria-label={name} aria-disabled={by < 0 ? value <= min : value >= max}
+        onPointerDown={(e) => { if (e.button === 0) repeat.start(press); }} onPointerUp={repeat.stop} onPointerLeave={repeat.stop} onPointerCancel={repeat.stop}
+        onContextMenu={(e) => e.preventDefault()} onClick={(e) => { if (repeat.isTap(e.detail)) press(); }}>{icon}</button>
+    );
+  };
+  const keys: Record<string, () => number> = {
+    ArrowUp: () => now.current + step, ArrowRight: () => now.current + step, ArrowDown: () => now.current - step, ArrowLeft: () => now.current - step,
+    PageUp: () => now.current + 4 * step, PageDown: () => now.current - 4 * step, Home: () => min, End: () => max,
+  };
+  return (
+    <fieldset className="choice stepper">
+      <legend>{label}</legend>
+      <div onKeyDown={(e) => { const to = keys[e.key]; if (to && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); go(to()); } }}>
+        {button(-step, less, <Minus pixel={2} colour="currentColor" />)}
+        <div role="spinbutton" tabIndex={0} aria-label={label} aria-valuenow={value} aria-valuemin={min} aria-valuemax={max} aria-valuetext={aloud(value)}>{show(value)}</div>
+        {button(step, more, <Plus pixel={2} colour="currentColor" />)}
+      </div>
+      <span className="unseen" role="status">{said}</span>
     </fieldset>
   );
 }

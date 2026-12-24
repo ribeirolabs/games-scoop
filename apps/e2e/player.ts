@@ -1,6 +1,6 @@
 import { expect, type Browser, type BrowserContextOptions, type Page } from '@playwright/test';
 import type { SeatView, ServerMessage, Showdown, TableView } from '@scoop/protocol';
-import { emptySpots, SPOT_COUNT, type Spots } from '@scoop/rules';
+import { CLOCK, emptySpots, SPOT_COUNT, type Spots } from '@scoop/rules';
 import { suitOf, valueOf, type Card } from 'poker-hands';
 import { legalHand } from '../../packages/engine/test/legal.ts';
 import { en } from '../web/src/text/en.ts';
@@ -17,6 +17,8 @@ export class Player {
   checked = new Set<number>();
   /** How each round of this match ended, as sent. */
   shown = new Map<number, Showdown>();
+  /** How many times the server told them about the table. */
+  told = 0;
   problems: string[] = [];
   readonly name: string;
   readonly page: Page;
@@ -54,6 +56,7 @@ export class Player {
     if (facts && phase !== 'finished') this.problems.push(`was told the match facts in ${phase}, round ${round}`);
     if (showdown) this.shown.set(round, showdown);
     this.view = message.view;
+    this.told++;
   }
 
   seat(name = this.name): SeatView {
@@ -65,6 +68,13 @@ export class Player {
   }
   button(name: string) {
     return this.page.getByRole('button', { name, exact: true });
+  }
+  /** The clock in the table settings, with its buttons. A press at a time, as people do. */
+  async setClock(seconds: number): Promise<void> {
+    const { less, more, clock } = en.menus.table, value = this.page.getByRole('spinbutton', { name: clock });
+    const steps = (seconds - Number(await value.getAttribute('aria-valuenow'))) / CLOCK.step;
+    for (let i = 0; i < Math.abs(steps); i++) await this.button(steps < 0 ? less : more).click();
+    await expect(value).toHaveAttribute('aria-valuenow', String(seconds));
   }
   async nameYourself(): Promise<void> {
     await this.page.getByLabel(en.menus.who.name).fill(this.name);

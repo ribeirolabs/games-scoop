@@ -48,6 +48,13 @@ label:has(input:focus-visible) { outline: 4px solid #fff; outline-offset: 4px; z
 .choice input:disabled { cursor: default; }
 .choice input:disabled + span { background: var(--panel-low); box-shadow: 0 4px 0 #1c1428; color: #8a6aa6; }
 
+.stepper [role]:not(.unseen), .stepper button { flex: 1; display: flex; align-items: center; justify-content: center; height: 48px; padding: 0; border: 0; font: inherit; font-size: 22px; line-height: 1; color: var(--cream); }
+.stepper [role]:not(.unseen) { background: var(--pit); box-shadow: 0 4px 0 var(--line); font-size: 26px; }
+.stepper button { background: #3a2c4a; box-shadow: 0 4px 0 var(--panel-low); cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.stepper button:active:not([aria-disabled='true']) { transform: translateY(4px); box-shadow: none; }
+.stepper button[aria-disabled='true'] { background: var(--panel-low); box-shadow: 0 4px 0 #1c1428; color: #6a5480; cursor: default; }
+.stepper :focus-visible { outline: 4px solid #fff; outline-offset: 4px; z-index: 1; }
+
 .faces legend { margin-bottom: 18px; }
 .faces > div { display: grid; grid-template-columns: repeat(4, 72px); justify-content: space-between; gap: 22px 0; padding: 0 4px; }
 .faces img, .backs img { display: block; box-shadow: 4px 0 0 var(--rim), -4px 0 0 var(--rim), 0 4px 0 var(--rim), 0 -4px 0 var(--rim); --rim: #3a2c4a; }

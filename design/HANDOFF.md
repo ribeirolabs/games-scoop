@@ -23,6 +23,7 @@ Approved 23 December 2026. Working from a phone-first set of screens and a playa
 - **On a phone:** arrange, tap **Set hand**, see the others while you wait, tap **Edit hand** to go back.
 - **Motion:** the "Punchy" setting. "Calm" became the Less motion option.
 - **Cards:** 15 dealt by default, 13 placed. 13 and 17 are options, and four players always get 13. Asked for by Igor after the pictures and the feel test were made, so those still show 13.
+- **Online clock:** 1:30 by default, 0:30 to 5:00 in steps of 15 seconds. Asked for by Igor, so the pictures still show three choices.
 - **No help** while arranging.
 
 ## Where the test and the real game differ
@@ -49,7 +50,7 @@ The feel test is a prototype of motion, so it cuts corners. The real game must n
 | A round cut short by that? | It counts with two finished hands, otherwise it is called off |
 | Is A-2-3-4-5 the lowest straight? | Yes. Some tables rank it second highest |
 | Two pairs in the middle or bottom, any bonus? | No |
-| Clock for two hands at once (solo) | 2:30. The picture shows 2:14 left, but no limit was ever chosen |
+| Clock in solo | None, with one hand or two. The pictures still show one. Asked for by Igor |
 | The cards a player left out, shown at the showdown? | No. Never sent |
 | More time with 17 cards? | No, same clocks |
 | Language | Screens are in English. Keep all text in one file so Portuguese is easy to add |

@@ -412,6 +412,20 @@ export const BITMAPS = art({
       '...#...',
     ],
   },
+  /** Less of something. Lines up with plus. */
+  minus: {
+    ink: { '#': '#a8505f' },
+    rows: [
+      '........',
+      '........',
+      '........',
+      '########',
+      '########',
+      '........',
+      '........',
+      '........',
+    ],
+  },
   /** An open seat. */
   plus: {
     ink: { '#': '#a8505f' },

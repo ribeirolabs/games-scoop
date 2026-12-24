@@ -11,7 +11,7 @@ export const MenuKey = ({ onOpen }: { onOpen(): void }) => <Button height={44} c
 
 interface GameMenuProps {
   heading: string;
-  /** On this device's own Date.now(). The clock does not stop for a menu, so it shows on every page of it. */
+  /** On this device's own Date.now(), null without a clock. The clock does not stop for a menu, so it shows on every page of it. */
   deadline: number | null;
   /** The last button, and what pressing it does to the game, when it does not ask. */
   leave: string;

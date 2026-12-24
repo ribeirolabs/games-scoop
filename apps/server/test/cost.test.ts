@@ -1,6 +1,6 @@
 import { createTable, readMessage, step, viewFor, wakeAt, type Table, type TableEvent } from '@scoop/engine';
 import { STILL_HERE, STILL_HERE_ANSWER } from '@scoop/protocol';
-import { DEFAULT_SETTINGS, emptySpots } from '@scoop/rules';
+import { CLOCK, DEFAULT_SETTINGS, emptySpots } from '@scoop/rules';
 import { secureRandomInt } from 'poker-hands';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { TableClient } from '../../web/src/contracts.ts';
@@ -13,7 +13,7 @@ const add = (what: string) => { count[what] = (count[what] ?? 0) + 1; };
 
 /** The table object's job without the network, so a 20-minute match takes a moment. One alarm, moved as needed. */
 class Room {
-  table: Table = createTable('K7QZ', DEFAULT_SETTINGS, { now: Date.now() });
+  table: Table = createTable('K7QZ', { ...DEFAULT_SETTINGS }, { now: Date.now() });
   sockets = new Set<Line>();
   alarm: ReturnType<typeof setTimeout> | undefined;
   alarmAt = 0;
@@ -56,10 +56,15 @@ class Line {
   close() { this.readyState = 3; }
 }
 
-beforeEach(() => { vi.useFakeTimers(); room = new Room(); });
+beforeEach(() => { vi.useFakeTimers(); for (const what in count) delete count[what]; room = new Room(); });
 afterEach(() => vi.useRealTimers());
 
-test('a full match of 4 players and 10 rounds stays cheap', async () => {
+test.each([
+  { clock: 90, thinks: 0, limit: 1_500 },
+  // Everyone uses nearly all of the longest clock. More of "still here", and nothing else.
+  { clock: CLOCK.max, thinks: 215_000, limit: 2_000 },
+])('a full match of 4 players and 10 rounds stays cheap with $clock seconds a hand', async ({ clock, thinks, limit }) => {
+  room.table.settings.clock = clock;
   const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms);
   const start = Date.now(), players: TableClient[] = [];
   for (let i = 0; i < 4; i++) {
@@ -72,6 +77,7 @@ test('a full match of 4 players and 10 rounds stays cheap', async () => {
   await wait(1_000);
 
   for (let round = 1; round <= 10; round++) {
+    await wait(thinks);
     // Each places 13 cards, thinks, swaps ten times, sets, and takes 70 seconds over it.
     const hands = players.map((p) => ({ spots: emptySpots(), goal: legalHand(p.state().view!.hand!.dealt) }));
     for (let move = 0; move < 23; move++) {
@@ -94,7 +100,7 @@ test('a full match of 4 players and 10 rounds stays cheap', async () => {
 
   const total = Object.values(count).reduce((a, b) => a + b);
   console.log(`${Math.round((Date.now() - start) / 60_000)} minutes, ${total} counted, ${Math.floor(100_000 / total)} matches a day`, count);
-  expect(total).toBeLessThan(1_500);
+  expect(total).toBeLessThan(limit);
   // Moving the alarm is not the same as it going off: when everyone presses on it never does.
   expect(count.alarms ?? 0).toBe(0);
 });
