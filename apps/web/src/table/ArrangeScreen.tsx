@@ -32,7 +32,7 @@ export function ArrangeScreen(props: ArrangeProps) {
     el.addEventListener('touchstart', (e) => { if (e.cancelable && !(e.target as Element).closest('button')) e.preventDefault(); }, { signal, passive: false });
     return () => off.abort();
   }, [scene]);
-  const { layout: at, scale, phase } = view, two = view.cards.boards.length === 2, wide = at?.kind === 'wide';
+  const { layout: at, scale, phase } = view, two = view.cards.boards.length === 2, wide = at?.kind === 'wide', keys = at?.keys;
   const box = (r: Rect): CSSProperties => ({ left: r.x * scale, top: r.y * scale, width: r.w * scale, height: r.h * scale });
   const free = phase === 'play', slow = arranging(others);
 
@@ -41,17 +41,21 @@ export function ArrangeScreen(props: ArrangeProps) {
   const lines = (row: number): Rect => ({ x: x - 158 * k, y: at!.boardY + (93 * row - 43) * k, w: 316 * k, h: 86 * k });
   const middle: Rect = at ? { x: at.tables[0]!.x, y: at.boardY - 43 * k, w: at.tables.at(-1)!.x + at.tables.at(-1)!.w - at.tables[0]!.x, h: 272 * k } : { x: 0, y: 0, w: 0, h: 0 };
 
-  const main = phase === 'wait' ? (
-    onEdit && others.length > 0 && <button type="button" className="tb-button tb-edit" disabled={!slow.length} onClick={scene.editHand}>{t.edit}</button>
+  const waiting = phase === 'wait' && (!keys || others.length > 0); // alone on a computer the buttons stay, dark, until the result
+  const inBar = (r?: Rect) => (r && at ? { style: box({ ...r, x: r.x - at.bar.x, y: 0 }) } : {});
+  const main = waiting ? (
+    onEdit && others.length > 0 && <button type="button" className="tb-button tb-edit" {...inBar(keys?.set)} disabled={!slow.length} onClick={scene.editHand}>{t.edit}</button>
   ) : (
-    <button type="button" className="tb-button tb-set" disabled={!free || !view.complete || view.filling} onClick={scene.setHand}>{two ? t.setBoth : t.set}</button>
+    <button type="button" className="tb-button tb-set" {...inBar(keys?.set)} disabled={!free || !view.complete || view.filling} onClick={scene.setHand}>{two ? t.setBoth : t.set}</button>
   );
   const by = view.sort === 'rank' ? 'suit' : 'rank'; // the button says what a press will do
-  const sort = (phase !== 'wait' || wide) && (
-    <button type="button" className="tb-button" disabled={!free || !view.cards.hand.length} onClick={() => scene.sortBy(by)}>{by === 'rank' ? t.byRank : t.bySuit}</button>
+  const sort = (keys ? !waiting : phase !== 'wait' || wide) && (
+    <button type="button" className="tb-button" {...inBar(keys?.sort)} disabled={!free || !view.cards.hand.length} onClick={() => scene.sortBy(by)}>{by === 'rank' ? t.byRank : t.bySuit}</button>
   );
-  // A hold means nothing to a keyboard or a screen reader, so they get unseen buttons, about where the gestures are.
-  // Never `disabled`: that would throw the keyboard's focus away.
+  // A computer has room for buttons that do what the holds do.
+  const plain = (r: Rect, label: string, on: boolean, act: () => void) => <button type="button" className="tb-button" {...inBar(r)} aria-disabled={!on} onClick={() => { if (on) act(); }}>{label}</button>;
+  // Elsewhere a hold means nothing to a keyboard or a screen reader, so they get unseen buttons, about where the gestures are.
+  // Neither is ever `disabled`: that would throw the keyboard's focus away.
   const key = (r: Rect, label: string, on: boolean, act: () => void) => (
     <button type="button" className="tb-key" style={box(r)} aria-label={label} aria-disabled={!on} onClick={act} />
   );
@@ -77,8 +81,8 @@ export function ArrangeScreen(props: ArrangeProps) {
               </button>
             ))}
             <Spoken scene={scene} view={view} others={others} />
-            {phase === 'play' && key(lines(0), two ? t.resetBoth : t.reset, scene.canReset(), scene.askReset)}
-            {phase === 'play' && key(lines(2), t.fill, scene.canFill(), scene.fill)}
+            {!keys && phase === 'play' && key(lines(0), two ? t.resetBoth : t.reset, scene.canReset(), scene.askReset)}
+            {!keys && phase === 'play' && key(lines(2), t.fill, scene.canFill(), scene.fill)}
             {view.asking && <AskReset two={two} at={box(middle)} answer={scene.answer} />}
             {at.status && <div className="tb-status" style={box(at.status)}><Status view={view} others={others} /></div>}
             {wide && phase === 'wait' && others.length > 0 && at.tray && (
@@ -87,12 +91,20 @@ export function ArrangeScreen(props: ArrangeProps) {
                 {onEdit && slow.length > 0 && <p>{t.canChange(t.and(slow.map((o) => o.name)), slow.length > 1)}</p>}
               </div>
             )}
-            <div className="tb-bar" style={box(at.bar)}>
+            {keys ? (
+              <div className="tb-bar" style={box(at.bar)} data-desk>
+                <div className="tb-status" {...inBar(waiting ? keys.waiting : keys.status)}><Status view={view} others={others} /></div>
+                {!waiting && plain(keys.reset, two ? t.resetBoth : t.reset, scene.canReset(), scene.askReset)}
+                {sort}
+                {!waiting && plain(keys.fill, t.fill, scene.canFill(), scene.fill)}
+                {main}
+              </div>
+            ) : <div className="tb-bar" style={box(at.bar)}>
               {sort}
               {wide && <div className="tb-status"><Status view={view} others={others} /></div>}
               {at.clock?.box && <span style={{ flex: 'none', width: (at.clock.box.w + 4) * scale }} />}
               {main || (wide && <span />)}
-            </div>
+            </div>}
           </div>
         )}
       </div>
