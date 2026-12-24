@@ -8,7 +8,8 @@
     "social": "node make.ts",
     "typecheck": "tsc -p .",
     "video": "node video.ts",
-    "join": "node join.ts"
+    "join": "node join.ts",
+    "promo": "node promo.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
