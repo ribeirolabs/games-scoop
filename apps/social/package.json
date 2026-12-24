@@ -1,0 +1,16 @@
+{
+  "name": "@scoop/social",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Takes the pictures for shared links and social media from the game itself. Not part of the game.",
+  "scripts": {
+    "social": "node make.ts",
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "sharp": "^0.35.5",
+    "vite": "^8.4.5"
+  }
+}
