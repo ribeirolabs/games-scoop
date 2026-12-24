@@ -32,7 +32,7 @@ function steps(s: number): string {
 }
 
 /** The whole picture as a page: the name on the left, the screen on the right, as in games-pontinhos. */
-export function picture({ on, scale, middle, tilt, screen: [w, h] }: Shot, screen: Buffer): string {
+export function picture({ on, scale, middle, tilt, band, screen: [w, h] }: Shot, screen: Buffer): string {
   const { back, suit } = LOOKS[on], rim = 8 / scale;
   return `<!doctype html><style>
     @font-face { font-family: Jacquard; src: url(data:font/woff2;base64,${font}); }
@@ -41,12 +41,14 @@ export function picture({ on, scale, middle, tilt, screen: [w, h] }: Shot, scree
     .name { position: absolute; left: 72px; top: 262px; color: #f6ead0; font: 192px/160px Jacquard; }
     .suits { position: absolute; left: 80px; top: 176px; display: flex; gap: 8px; }
     .suits > * { display: grid; place-items: center; width: 44px; height: 60px; background: #f6ead0; box-shadow: 0 4px #cdb591; clip-path: polygon(0 4px, 4px 4px, 4px 0, 40px 0, 40px 4px, 44px 4px, 44px 60px, 40px 60px, 40px 64px, 4px 64px, 4px 60px, 0 60px); }
+    .band { position: absolute; left: 0; top: 136px; width: 100%; height: 340px; background: #f2b63c; box-shadow: inset 0 12px #ffe1a0, inset 0 -12px #ffe1a0, 0 12px #a8661f, 0 -4px #a8661f; }
+    .band ~ .name { color: #1c1226; text-shadow: 0 6px #c98a1e; }
     .far { position: absolute; left: ${middle[0]}px; top: ${middle[1]}px; perspective: 1700px; filter: drop-shadow(0 26px 22px #0009); }
     .screen { position: absolute; width: ${w + rim * 2}px; height: ${h + rim * 2}px; left: ${-w / 2 - rim}px; top: ${-h / 2 - rim}px; padding: ${rim}px; background: #f6ead0; clip-path: ${steps(rim * 0.75)};
       transform: rotateX(${tilt[0]}deg) rotateY(${tilt[1]}deg) rotateZ(${tilt[2]}deg) scale(${scale}); }
     img { display: block; width: ${w}px; height: ${h}px; clip-path: ${steps(rim * 0.5)}; }
   </style>
-  <div class="suits">${(['spadeSmall', 'heartSmall', 'clubSmall', 'diamondSmall'] as const).map((s) => `<div>${drawing(s, 4)}</div>`).join('')}</div>
+  ${band ? '<div class="band"></div>' : ''}<div class="suits">${(['spadeSmall', 'heartSmall', 'clubSmall', 'diamondSmall'] as const).map((s) => `<div>${drawing(s, 4)}</div>`).join('')}</div>
   <div class="name">Scoop</div>
   <div class="far"><div class="screen"><img src="data:image/png;base64,${screen.toString('base64')}"></div></div>`;
 }
