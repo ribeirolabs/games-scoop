@@ -62,13 +62,12 @@ const places: Part = {
 };
 
 const SHOTS: Shot[] = [
-  { name: 'hook', part: part('friends'), from: 31.26, seconds: 2, view: [whole(318), whole(318, 362)], words: [[0, 'This is a scoop.']] },
-  { name: 'hurry', part: hurry, from: 0, seconds: 5.5, view: [whole(365, 372), whole(365, 372)], words: [[0, 'Take 13 cards.'], [2, 'Make three hands.']] },
+  { name: 'hurry', part: hurry, from: 0.2, seconds: 5.5, view: [whole(365, 372), whole(365, 372)], words: [[0, 'Take 13 cards.'], [2, 'Make three hands.']] },
   { name: 'rows', part: part('friends'), from: 18.43, seconds: 2, view: [whole(268), whole(262, 376)], words: [[0, 'Beat your friends,\nrow by row.']] },
   { name: 'rows-2', part: part('friends'), from: 22.66, seconds: 1.5, view: [whole(268), whole(262, 376)], words: [[0, 'Beat your friends,\nrow by row.']] },
   { name: 'royal', part: part('royal'), from: 28.645, seconds: 2.5, view: [whole(268), whole(262, 372)], words: [[0, 'A great row pays extra.']] },
   { name: 'foul', part: part('foul'), from: 14.91, seconds: 2, view: [whole(350), whole(350, 372)], words: [[0, 'Wrong order?\nFoul.']] },
-  { name: 'win', part: part('fours'), from: 34.745, seconds: 3.5, view: [whole(318), whole(318, 372)], words: [[0, 'Win all three.']] },
+  { name: 'win', part: part('fours'), from: 34.245, seconds: 4, view: [whole(318), whole(318, 372)], words: [[0, 'Win all three.'], [1.5, 'This is a scoop.']] },
   { name: 'places', part: places, from: 12, seconds: 4, view: [whole(268), whole(268)], words: [[0, 'For 2 to 4 friends.\nOr alone.']] },
 ];
 const CARD = 3.5;
@@ -144,8 +143,8 @@ for (const shot of SHOTS) {
   for (let i = 0; i < n; i++) all[to + i] = (raw.readInt16LE(i * 2) / 32768) * 2.6 * Math.min(1, i / 200, (n - i) / 1500);
   to += shot.seconds * 48000;
 }
-// It holds its breath before the last scoop.
-const music = beat(end, 0.5, [[win - 0.5, win + 1]], total);
+// It holds its breath before the scoop. There is only one: a second makes it feel like the film starts again.
+const music = beat(end, 0, [[win - 0.5, win + 1.5]], total);
 const mixed = Buffer.alloc(all.length * 2);
 for (let i = 0; i < all.length; i++) mixed.writeInt16LE(Math.round(Math.max(-1, Math.min(1, (all[i]! + music[i]! * 0.55) * 0.5)) * 32767), i * 2);
 writeFileSync(`${dir}/promo.pcm`, mixed);
