@@ -4,7 +4,7 @@ import type { ArrangeProps } from '../contracts.ts';
 import { buzz, CH, COL, CW, drawCard, feel, hiss, newCard, px, S, stepCard, still, wake, type CardBody, type Scene, type Stage } from '../kit/index.ts';
 import { settings } from '../settings.ts';
 import { text } from '../text/index.ts';
-import { arrange, cardAt, clearBoards, fillRest, isComplete, nextFree, place, sortHand, spotOf, toHand, type Arrangement, type Sort, type Spot } from './arrangement.ts';
+import { arrange, cardAt, clearBoards, fillRest, inOrder, isComplete, landing, moveTo, sortHand, spotOf, tap, together, toHand, whereIs, type Arrangement, type Place, type Sort, type Spot } from './arrangement.ts';
 import { drawLamp, drawShelf } from './corner.ts';
 import { Press } from './hold.ts';
 import { handXY, inside, layoutTable, spotXY, zoneAt, type Layout } from './layout.ts';
@@ -24,8 +24,8 @@ export interface TableView {
   filling: boolean;
   /** "Reset the table?" is on screen. */
   asking: boolean;
-  /** Picked up with the keyboard. */
-  picked: Card | null;
+  /** Lifted, waiting to be told where to go. All in the hand, or all in one row. */
+  selected: readonly Card[];
   sort: Sort | null;
   /** The board in use. On a phone, the one on screen. */
   board: number;
@@ -36,14 +36,17 @@ export interface TableView {
   /** The last thing to read aloud. `n` tells two equal ones apart. */
   said: { text: string; n: number };
 }
-interface Drag { body: CardBody; card: Card; pointer: number; gx: number; gy: number }
+/** `cards` come along, `card` is the one under the finger. `picked`: they are the selection. */
+interface Drag { body: CardBody; card: Card; cards: readonly Card[]; picked: boolean; pointer: number; gx: number; gy: number }
 
 /** How long to trust a press before the server agrees, ms. */
 const DOUBT = 4000;
 /** The ring around a held finger, from its middle, in screen pixels. Wide enough to see past a fingertip. */
 const RING = { finger: 46, mouse: 26 };
 const DOTS = 16;
-const mouse = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;
+/** Between two cards landing, seconds. */
+const RUN = 0.05;
+const how = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches ? 'click' : 'tap';
 const say = text.arrange.aloud;
 export const cardName = (card: Card) => say.card(text.cards.rank[valueOf(card)] ?? String(valueOf(card)), say.suits[suitOf(card)]);
 export const spotName = (spot: number) => {
@@ -69,7 +72,11 @@ export class TableScene implements Scene {
   private gap = -1;
   /** Already placed, but still on their way from the hand. null when nothing is being filled. */
   private late: Set<Card> | null = null;
-  private picked: Card | null = null;
+  private selected: readonly Card[] = [];
+  /** Where the cards being dragged would land. */
+  private aim: readonly Spot[] = [];
+  /** Moved, but still waiting to take off: seconds left. They go one after another. */
+  private readonly queue = new Map<Card, number>();
   private sort: Sort | null = null;
   private board = 0;
   private at: Layout | null = null;
@@ -109,7 +116,7 @@ export class TableScene implements Scene {
   snapshot = (): TableView => this.view;
   private look(): TableView {
     return {
-      phase: this.phase, cards: this.cards, complete: isComplete(this.cards), dragging: !!this.drag, filling: !!this.late, asking: this.asking, picked: this.picked, sort: this.sort, board: this.board,
+      phase: this.phase, cards: this.cards, complete: isComplete(this.cards), dragging: !!this.drag, filling: !!this.late, asking: this.asking, selected: this.selected, sort: this.sort, board: this.board,
       layout: this.at, scale: this.stage && this.at ? this.pixels() : 1, hot: this.hot, said: this.said,
     };
   }
@@ -174,6 +181,7 @@ export class TableScene implements Scene {
     if (!set) return;
     this.asking = false;
     this.hurryFill();
+    this.selected = [];
     this.letGo();
     if (this.dealing) this.endDeal();
   }
@@ -188,7 +196,9 @@ export class TableScene implements Scene {
   }
   leave(): void {
     this.late = null;
-    this.letGo();
+    this.selected = [];
+    this.queue.clear();
+    this.pressed = this.drag = this.hover = null;
     this.stage = null;
   }
   layout(): void {
@@ -213,9 +223,9 @@ export class TableScene implements Scene {
   private settle(): void {
     const at = this.at, stage = this.stage;
     if (!at || !stage || this.over) return;
-    const { drag, cards } = this, rest = drag ? cards.hand.filter((c) => c !== drag.card) : cards.hand;
+    const { drag, cards } = this, rest = drag ? cards.hand.filter((c) => !drag.cards.includes(c)) : cards.hand;
     // The hand opens a gap where the dragged card would land.
-    this.gap = !drag || this.hover ? -1 : this.handAt(drag.body, rest.length + 1);
+    this.gap = !drag || this.hover || this.missed() ? -1 : this.handAt(drag.body, rest.length + 1);
     const count = rest.length + (this.gap >= 0 ? 1 : 0);
     if (!this.dealing) rest.forEach((card, i) => {
       const j = this.gap >= 0 && i >= this.gap ? i + 1 : i, [x, y, r] = handXY(at, j, count);
@@ -224,14 +234,24 @@ export class TableScene implements Scene {
       if (this.isSet) Object.assign(this.bodies.get(card)!, { ty: stage.H + CH, tr: 0 });
     });
     cards.boards.forEach((spots, board) => spots.forEach((card, spot) => {
-      if (!card || card === drag?.card || this.late?.has(card)) return;
+      if (!card || drag?.cards.includes(card) || this.late?.has(card)) return;
       const [x, y] = spotXY(at, board, spot);
       Object.assign(this.bodies.get(card)!, { tx: x + this.aside(board), ty: y, tr: 0, ts: at.boardScale * (this.isSet ? 0.93 : 1), z: 5 });
     }));
     for (const [card, c] of this.bodies) {
-      c.held = card === drag?.card || card === this.picked;
-      if (card === this.picked) { c.ts *= 1.1; c.ty -= 12; c.z = 98; }
+      const dragged = !!drag?.cards.includes(card);
+      c.picked = this.selected.includes(card) && !dragged;
+      c.held = c.picked || dragged;
+      // It keeps its place in the pile, so it never hides the corner of the next card.
+      if (c.picked) { c.ty -= at.hand.lift * c.ts; if (c.z === 5) c.z = 6; }
     }
+    if (!drag) return;
+    // The others stick out behind the one under the finger, to the left and up.
+    const behind = drag.cards.filter((c) => c !== drag.card), step = Math.min(19, 76 / behind.length);
+    behind.forEach((card, i) => {
+      const n = behind.length - i;
+      Object.assign(this.bodies.get(card)!, { tx: drag.body.tx - n * step, ty: drag.body.ty - n * step * 0.4, tr: -0.02 * n, ts: drag.body.ts, z: 99 - n });
+    });
   }
   /** On a phone the other board waits next to the screen. */
   private aside(board: number): number {
@@ -294,6 +314,8 @@ export class TableScene implements Scene {
     if (!keepSort) this.sort = null;
     else if (this.sort && next.hand !== was.hand) next = sortHand(next, this.sort);
     this.cards = next;
+    // What moved is not selected any more, whoever moved it.
+    this.selected = this.selected.filter((c) => together(whereIs(was, c), whereIs(next, c)));
     latest = { dealId: this.dealId, cards: next, sort: this.sort };
     if (next.boards !== was.boards) this.props.onArrange(this.spots());
     this.tellHand();
@@ -317,38 +339,33 @@ export class TableScene implements Scene {
     const [x, y] = spotXY(at, to.board, to.spot);
     void stage.wait(90).then(() => stage.spark(x + this.aside(to.board), y + 36 * at.boardScale, 5, ['#8a3654', COL.felt2]));
   }
-  private put(card: Card, to: Spot): void {
-    const other = cardAt(this.cards, to);
-    this.change(place(this.cards, card, to));
-    this.board = to.board;
-    if (other && other !== card) {
-      const c = this.bodies.get(other)!;
+  /** Moves cards to a row or back to the hand, and lets everyone see, hear and feel it. */
+  private carry(cards: readonly Card[], next: Arrangement, keepSort = true): void {
+    const was = this.cards, tilt = feel().tilt;
+    this.change(next, keepSort);
+    const went = inOrder(this.cards, cards).filter((c) => { const p = spotOf(was, c), q = spotOf(this.cards, c); return p?.board !== q?.board || p?.spot !== q?.spot; });
+    const to = went.length ? spotOf(this.cards, went[0]!) : null;
+    const out = went.flatMap((c) => { const q = spotOf(this.cards, c), other = q && cardAt(was, q); return other && !cards.includes(other) ? [other] : []; });
+    if (to) this.board = to.board;
+    for (const card of out) {
+      const c = this.bodies.get(card)!;
       c.vs += 2;
-      c.vr += 4 * feel().tilt;
-      this.speak(say.swapped(cardName(card), spotName(to.spot), cardName(other)));
-    } else this.speak(say.nowAt(cardName(card), spotName(to.spot)));
-  }
-  /** Up to the next free spot, or back to the hand. */
-  private send(card: Card): void {
-    const from = spotOf(this.cards, card);
-    if (from) {
-      this.board = from.board;
-      this.change(toHand(this.cards, card));
-      this.speak(say.toHand(cardName(card)));
-      return;
+      c.vr += 4 * tilt;
     }
-    const to = nextFree(this.cards, this.board, [0, 1]);
-    if (to) this.put(card, to);
-    else {
-      this.bodies.get(card)!.vr += 6 * feel().tilt;
-      this.speak(say.noRoom);
-    }
+    const one = went[0] ?? cards[0]!;
+    if (went.length > 1) this.speak(to ? say.manyTo(went.length, text.cards.rows[rowOfSpot(to.spot)]!, out.length, this.selected.length) : say.manyToHand(went.length));
+    else if (to) this.speak(out[0] ? say.swapped(cardName(one), spotName(to.spot), cardName(out[0])) : say.nowAt(cardName(one), spotName(to.spot)));
+    else this.speak(spotOf(this.cards, one) ? say.putDown(cardName(one), 0) : cards.length > 1 ? say.manyToHand(cards.length) : say.toHand(cardName(one)));
+    this.landAll(went.length ? went : [one]);
   }
-  /** With every spot filled there is nowhere to send a card. A tap picks it up, and a tap on the table says what it swaps with. */
-  private offer(card: Card, was: Card | null): void {
-    if (card === was) return this.speak(say.putDown(cardName(card)));
-    this.picked = card;
-    this.speak(say.picked(cardName(card)));
+  /** A quick run, not one loud hit. With less motion they go as one, with one sound. */
+  private landAll(cards: readonly Card[]): void {
+    const run = feel().shake > 0;
+    cards.forEach((card, i) => {
+      if (!i) this.land(card);
+      else if (run) this.queue.set(card, i * RUN);
+      else this.bodies.get(card)!.vs -= 2.5;
+    });
   }
 
   // ---------- buttons and keys
@@ -358,7 +375,7 @@ export class TableScene implements Scene {
   setHand = (): void => {
     wake();
     if (!this.free || this.late || !isComplete(this.cards)) return;
-    this.picked = null;
+    this.selected = [];
     this.isSet = true;
     this.doubtAt = Date.now() + DOUBT;
     S.drop();
@@ -381,8 +398,7 @@ export class TableScene implements Scene {
   sortBy = (by: Sort): void => {
     wake();
     if (!this.free) return;
-    this.picked = null;
-    this.sort = by;
+    this.sort = by; // the selection stays: select, sort and go on
     this.change(sortHand(this.cards, by));
     this.cards.hand.forEach((card, i) => { this.bodies.get(card)!.vy -= 60 + i * 6; });
     hiss(1800, 0.12, 0.22, 3200);
@@ -394,7 +410,7 @@ export class TableScene implements Scene {
     wake();
     const hand = this.cards.hand, stage = this.stage;
     if (!this.free || this.late || !this.canFill() || !stage) return;
-    this.picked = null;
+    this.selected = [];
     this.settle();
     this.change(fillRest(this.cards, this.board));
     const cards = hand.filter((c) => spotOf(this.cards, c));
@@ -438,7 +454,7 @@ export class TableScene implements Scene {
     wake();
     if (!this.free || !this.cards.boards.flat().some(Boolean)) return;
     this.hurryFill();
-    this.picked = null;
+    this.selected = [];
     this.change(clearBoards(this.cards));
     hiss(1500, 0.16, 0.3, 700);
     this.speak(say.cleared);
@@ -453,29 +469,12 @@ export class TableScene implements Scene {
     S.over();
     this.done();
   };
-  /** Enter on a card or a spot. Twice on the same card sends it on its way. */
+  /** Enter on a card or a spot: the same as a tap there. */
   press = (target: Spot | { hand: number }): void => {
     wake();
     if (!this.free) return;
-    this.hurryFill();
-    const card = 'hand' in target ? this.cards.hand[target.hand] : cardAt(this.cards, target), { picked } = this;
-    if (!picked) {
-      if (!card) return;
-      this.picked = card;
-      this.bodies.get(card)!.vs += 3;
-      S.pick();
-      buzz(6);
-      this.speak(say.picked(cardName(card)));
-    } else {
-      this.picked = null;
-      if (picked === card) this.send(picked);
-      else if ('hand' in target) {
-        this.change(toHand(this.cards, picked, target.hand), false);
-        this.speak(say.toHand(cardName(picked)));
-      } else this.put(picked, target);
-      this.land(picked);
-    }
-    this.done();
+    if ('hand' in target) this.tap('hand', this.cards.hand[target.hand] ?? null);
+    else this.tap(target, cardAt(this.cards, target));
   };
   /** The table is only emptied after a yes. */
   askReset = (): void => {
@@ -496,23 +495,23 @@ export class TableScene implements Scene {
   canReset = (): boolean => this.phase === 'play' && this.cards.boards.flat().some(Boolean);
   canFill = (): boolean => this.phase === 'play' && this.cards.hand.length > 0 && !isComplete(this.cards);
   putDown = (): void => {
-    if (!this.picked) return;
-    this.speak(say.putDown(cardName(this.picked)));
-    this.picked = null;
-    S.drop();
-    this.done();
+    if (this.free && this.selected.length) this.tap(null, null);
   };
 
   // ---------- fingers
   down(x: number, y: number, e: PointerEvent): boolean {
     wake();
     if (this.phase !== 'play' || e.button > 0 || e.ctrlKey) return false; // on a Mac, control and click is a right click
+    if (this.pressed && !e.isPrimary && this.pressed.at.isQuick) this.finishTap(this.pressed); // two thumbs: the next tap began before this one ended
     if ((this.drag || this.pressed) && !e.isPrimary) { this.pressed?.at.giveUp(); return false; }
     if (this.asking) { this.answer(false); return false; } // a tap beside the question is a no
     if (this.drag) this.letGo(); // its "up" never came
     let hit: [Card, CardBody] | null = null;
+    const { selected } = this, { lift } = this.at!.hand; // a lifted card can also be touched where it stood
     for (const [card, c] of this.bodies) {
-      if (Math.abs(c.x - x) < (CW / 2) * c.ts + 3 && Math.abs(c.y - y) < (CH / 2) * c.ts + 3 && (!hit || c.z > hit[1].z)) hit = [card, c];
+      if (Math.abs(c.x - x) < (CW / 2) * c.ts + 3 && c.y - y < (CH / 2) * c.ts + 3 && y - c.y < (CH / 2 + (selected.includes(card) ? lift : 0)) * c.ts + 3 && (!hit || c.z > hit[1].z)
+        // Still on its way between the hand and the table: the finger means what is under it.
+        && zoneAt(this.at!, c.x, c.y) === (spotOf(this.cards, card) ? 'table' : 'hand')) hit = [card, c];
     }
     const card = hit && hit[0], zone = !card ? zoneAt(this.at!, x, y) : spotOf(this.cards, card) ? 'table' : 'hand';
     this.pressed = { at: new Press(e.pointerId, x, y, e.isPrimary && this.canHold(zone)), card, zone, ring: e.pointerType === 'mouse' ? RING.mouse : RING.finger };
@@ -533,6 +532,7 @@ export class TableScene implements Scene {
     if (tab >= 0) this.show(tab);
     const over = this.spotAt(d.body.tx, d.body.ty), was = this.hover, gap = this.gap;
     this.hover = over;
+    this.aim = !over ? [] : d.cards.length > 1 ? landing(this.cards, d.cards, over).map((l) => l.to) : [over];
     if (over && (over.spot !== was?.spot || over.board !== was.board)) S.over();
     this.settle();
     if (this.gap >= 0 && this.gap !== gap) hiss(2600, 0.02, 0.07);
@@ -541,28 +541,34 @@ export class TableScene implements Scene {
     const p = this.pressed, d = this.drag;
     if (p?.at.pointer === e.pointerId) {
       this.pressed = null;
-      if (e.type !== 'pointercancel' && this.free && !this.asking && p.at.isTap && !p.at.slipped(x, y, this.pixels())) this.tap(p.card);
+      if (e.type !== 'pointercancel' && this.free && !this.asking && p.at.isTap && !p.at.slipped(x, y, this.pixels())) this.finishTap(p);
       return;
     }
     if (!d || d.pointer !== e.pointerId) return;
     if (e.type === 'pointercancel') return this.letGo();
-    const { hover } = this, { card } = d;
-    const index = hover ? -1 : this.handAt(d.body, this.cards.hand.filter((c) => c !== card).length + 1);
+    const { hover, cards } = this, missed = this.missed();
+    const index = hover ? -1 : this.handAt(d.body, cards.hand.filter((c) => !d.cards.includes(c)).length + 1);
     this.drag = this.hover = null;
-    if (hover) this.put(card, hover);
+    if (missed) S.drop(); // back as they were, still selected, for another go
     else {
-      this.change(toHand(this.cards, card, index), this.cards.hand[index] === card);
-      this.speak(say.toHand(cardName(card)));
+      const next = hover ? moveTo(cards, d.cards, hover) : toHand(cards, d.cards, index);
+      if (d.picked) this.selected = hover ? this.selected.filter((c) => !together(whereIs(next, c), hover)) : [];
+      this.carry(d.cards, next, !!hover || next === cards);
     }
-    this.land(card);
     this.done();
   }
-  /** The finger slid: the card comes along. */
+  /** Selected cards from the hand, let go beside the rows and beside the hand. */
+  private missed(): boolean {
+    const d = this.drag;
+    return !!d?.picked && d.cards.length > 1 && !this.hover && whereIs(this.cards, d.card) === 'hand' && zoneAt(this.at!, d.body.tx, d.body.ty) !== 'hand';
+  }
+  /** The finger slid: the card comes along, and if it is selected all the others too. */
   private lift(card: Card, from: Press): void {
     this.hurryFill();
-    this.picked = null;
-    const c = this.bodies.get(card)!;
-    this.drag = { card, body: c, pointer: from.pointer, gx: c.x - from.x, gy: c.y - from.y };
+    const c = this.bodies.get(card)!, picked = this.selected.includes(card), cards = picked ? inOrder(this.cards, this.selected) : [card];
+    for (const one of cards) this.queue.delete(one);
+    this.drag = { card, cards, picked, body: c, pointer: from.pointer, gx: c.x - from.x, gy: c.y - from.y };
+    c.ts = this.at!.boardScale * 1.16;
     this.settle();
     c.z = 99;
     c.ts = this.at!.boardScale * 1.16;
@@ -571,18 +577,26 @@ export class TableScene implements Scene {
     buzz(6);
     this.tell();
   }
-  private tap(card: Card | null): void {
+  private finishTap({ card, at }: { card: Card | null; at: Press }): void {
+    this.pressed = null;
+    this.tap(card ? whereIs(this.cards, card) : this.spotAt(at.x, at.y) ?? (zoneAt(this.at!, at.x, at.y) === 'hand' ? 'hand' : null), card);
+  }
+  private tap(at: Place | null, card: Card | null): void {
     this.hurryFill();
-    // A leftover card that was picked up before this one was touched.
-    const swap = this.picked && this.cards.hand.includes(this.picked) && isComplete(this.cards) ? this.picked : null;
-    this.picked = null;
-    if (card) {
-      const at = spotOf(this.cards, card);
-      if (at && swap) this.put(swap, at);
-      else if (!at && isComplete(this.cards)) this.offer(card, swap);
-      else this.send(card);
-      this.land(swap ?? card);
-    }
+    const was = this.selected, next = tap(this.cards, was, at, card);
+    this.pressed = null;
+    this.selected = next.selected;
+    if (next.cards !== this.cards) this.carry(was, next.cards);
+    else if (next.selected.length > was.length) {
+      this.bodies.get(card!)!.vs += 3;
+      if (at && at !== 'hand') this.board = at.board;
+      S.pick();
+      buzz(6);
+      this.speak(say.picked(cardName(card!), next.selected.length));
+    } else if (was.length) {
+      S.drop();
+      this.speak(card && was.includes(card) ? say.putDown(cardName(card), next.selected.length) : say.nothing);
+    } else return;
     this.done();
   }
   private canHold(zone: 'hand' | 'table' | null): boolean {
@@ -605,24 +619,25 @@ export class TableScene implements Scene {
   forgetPress = (): void => {
     this.pressed = null;
   };
-  /** Drops nothing anywhere: the card goes back to where it was. */
+  /** Drops nothing anywhere: the cards go back to where they were. */
   private letGo(): void {
     this.pressed = null;
-    if (!this.drag && !this.picked) return;
-    this.drag = this.hover = this.picked = null;
+    this.drag = this.hover = null;
     this.done();
   }
   /** Anywhere off the rows means back to the hand. */
   private spotAt(x: number, y: number): Spot | null {
     const at = this.at!, k = at.boardScale;
+    let best: Spot | null = null, near = Infinity;
     for (let board = 0; board < this.cards.boards.length; board++) {
       if (at.tabs && board !== this.board) continue;
       for (let spot = 0; spot < SPOT_COUNT; spot++) {
         const [a, b] = spotXY(at, board, spot);
-        if (Math.abs(a - x) <= 34 * k && Math.abs(b - y) <= 50 * k) return { board, spot };
+        const d = Math.hypot(a - x, b - y);
+        if (Math.abs(a - x) <= 34 * k && Math.abs(b - y) <= 50 * k && d < near) { near = d; best = { board, spot }; }
       }
     }
-    return null;
+    return best;
   }
 
   // ---------- time
@@ -632,7 +647,12 @@ export class TableScene implements Scene {
     if (this.pressed?.at.step(dt)) this.holdDone(this.pressed.zone);
     this.beat *= Math.exp(-4 * dt);
     this.clockHop *= Math.exp(-9 * dt);
-    for (const c of this.bodies.values()) stepCard(c, dt);
+    for (const [card, c] of this.bodies) {
+      const wait = this.queue.get(card);
+      if (wait === undefined) stepCard(c, dt);
+      else if (wait > dt) this.queue.set(card, wait - dt);
+      else { this.queue.delete(card); this.land(card); }
+    }
     const at = this.at!, part = 1 - Math.exp(-dt * 13);
     blend(this.table, { y: at.tables[0]!.y, h: at.tables[0]!.h }, part);
     this.seats.forEach((s, i) => {
@@ -672,6 +692,8 @@ export class TableScene implements Scene {
   private timeUp(): void {
     this.asking = false;
     this.hurryFill();
+    this.selected = [];
+    this.queue.clear();
     this.letGo();
     if (this.dealing) { this.endDeal(); this.settle(); }
     this.over = true;
@@ -757,26 +779,26 @@ export class TableScene implements Scene {
         stage.text(text.arrange.placed(spots.filter(Boolean).length), t.x + t.w - 16, t.y + 27, 17, '#f0d3d8', { align: 'right' });
       }
       for (let spot = 0; spot < SPOT_COUNT; spot++) {
-        const [x, y] = spotXY(at, board, spot), on = this.hover?.board === board && this.hover.spot === spot;
+        const [x, y] = spotXY(at, board, spot), on = !!this.hover && this.aim.some((q) => q.board === board && q.spot === spot);
         stage.box(x - 29 * k, y + shift - 43 * k, 58 * k, 86 * k, on ? '#8a3654' : '#561a31');
         g.strokeStyle = on ? COL.lit : '#7d2c4a';
         g.lineWidth = on ? 4 : 2;
         g.strokeRect(x - 28 * k, y + shift - 42 * k, 56 * k, 84 * k);
       }
     });
-    if (this.phase === 'play' && !this.drag && !this.picked && this.cards.hand.length === this.props.dealt.length) stage.text(text.arrange.hint, at.boardX[at.tabs ? this.board : 0]!, spotXY(at, 0, 5)[1], 24 * Math.min(1, k), '#f0d3d8');
+    if (this.phase === 'play' && !this.drag && this.cards.hand.length === this.props.dealt.length) stage.text((this.selected.length ? text.arrange.hintRow : text.arrange.hint)[how], at.boardX[at.tabs ? this.board : 0]!, spotXY(at, 0, 5)[1], 24 * Math.min(1, k), '#f0d3d8');
   }
   /** How to do the two things that have no button. */
   private drawHints(): void {
     if (this.phase !== 'play' || this.drag || this.asking) return;
-    const stage = this.stage!, at = this.at!, how = mouse ? 'click' : 'tap', { length } = this.cards.hand;
+    const stage = this.stage!, at = this.at!, picked = this.selected[0], { length } = this.cards.hand;
     if (isComplete(this.cards) && !this.late) {
       // Under the cards left over, or beside them in the tray.
-      const say = this.picked ? text.arrange.hintSwap[how] : text.arrange.hintReset, [x, y] = length ? handXY(at, 0, length) : [at.hand.x, at.tray ? at.tray.y + at.tray.h / 2 : at.hand.y];
+      const say = !picked ? text.arrange.hintReset : (whereIs(this.cards, picked) === 'hand' ? text.arrange.hintSwap : text.arrange.hintBack)[how], [x, y] = length ? handXY(at, 0, length) : [at.hand.x, at.tray ? at.tray.y + at.tray.h / 2 : at.hand.y];
       if (length && at.tray) return stage.text(say, x - (CW / 2) * at.handScale - 24, y, 20, COL.lilac, { align: 'right' });
       return stage.text(say, at.hand.x, length ? y + (CH / 2) * at.handScale + 26 : y, 20, COL.lilac);
     }
-    if (length === this.props.dealt.length) stage.text(text.arrange.hintFill, at.boardX[at.tabs ? this.board : 0]!, spotXY(at, 0, 10)[1], 20 * Math.min(1, at.boardScale), '#f0d3d8');
+    if (length === this.props.dealt.length && !picked) stage.text(text.arrange.hintFill, at.boardX[at.tabs ? this.board : 0]!, spotXY(at, 0, 10)[1], 20 * Math.min(1, at.boardScale), '#f0d3d8');
   }
   /** Dots that light up around a held finger. With less motion they are all lit at once and stay so. */
   private drawRing(): void {

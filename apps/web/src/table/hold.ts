@@ -38,6 +38,10 @@ export class Press {
   get isTap(): boolean {
     return this.ms < this.tapFor;
   }
+  /** So short that a second finger now is the next tap, not the end of a hold. */
+  get isQuick(): boolean {
+    return this.ms < HOLD.show;
+  }
   /** 0 to 1 while the ring is on screen, otherwise null. */
   get progress(): number | null {
     return this.holds && this.ms >= HOLD.show ? Math.min(1, (this.ms - HOLD.show) / (HOLD.full - HOLD.show)) : null;

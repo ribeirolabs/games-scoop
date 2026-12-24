@@ -17,6 +17,8 @@ export interface CardBody {
   /** 0 face down, 1 face up. */
   f: number; tf: number;
   lift: number; held: boolean;
+  /** Has a gold rim. */
+  picked?: boolean;
   grey: number; tgrey: number;
   z: number;
   seed: number;
@@ -58,6 +60,10 @@ export function drawCard(stage: Stage, c: CardBody): void {
   g.translate(c.x, y);
   g.rotate(c.r + wobble);
   g.scale(s * squash, s);
+  if (c.picked) {
+    stage.box(-CW / 2 - 5, -CH / 2 - 5, CW + 10, CH + 10, COL.ink);
+    stage.box(-CW / 2 - 4, -CH / 2 - 4, CW + 8, CH + 8, COL.gold);
+  }
   if (turn > 0 && c.id) g.drawImage(sprite(settings().fourColours ? 'cards' : 'cards-two'), ...cardCell(c.id), -CW / 2, -CH / 2, CW, CH);
   else {
     stage.box(-CW / 2, -CH / 2, CW, CH, COL.cream);
