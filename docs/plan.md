@@ -11,6 +11,7 @@ The design and its build plan are in `design/`. This page says who builds what, 
 | `apps/server` | Puts the engine on the internet |
 | `apps/web` | The game. `src/kit` is the shared canvas kit from the feel test |
 | `apps/e2e` | A whole match in four browsers, and two players when one leaves. `fit.spec.ts` checks that the buttons of each screen stay clear of the edges, status bar and home indicator on phones, a tablet and a computer. `npm run e2e`, about 5 minutes. It leaves a build with online play in `apps/web/dist` |
+| `apps/social` | The pictures for shared links and social media, made from the game with `npm run social`. Not in the game's download |
 
 `apps/web/src/contracts.ts` holds the props each part must accept.
 
