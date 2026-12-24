@@ -245,6 +245,17 @@ describe('layout', () => {
     if (boards === 1) expect(hits(at.guide, at.you)).toBe(false);
     if (at.shelf) for (const r of [at.you, at.tables[0]!]) expect(hits(r, at.shelf)).toBe(false);
     if (boards === 1 && !others && at.kind === 'wide' && h >= 390) expect(at.shelf).not.toBeNull();
+    // A computer, or a tablet on its side, has all the buttons. A phone on its side does not.
+    expect(!!at.keys).toBe(at.kind === 'wide' && h >= 500);
+    if (at.keys) {
+      expect(at.labels).toBeNull();
+      const { reset, sort, fill, set, status, waiting: line } = at.keys, row = [status, reset, sort, fill, set, ...(at.clock ? [at.clock.box!] : [])];
+      row.forEach((r, i) => i && expect(r.x).toBeGreaterThanOrEqual(row[i - 1]!.x + row[i - 1]!.w + 8));
+      expect(row.at(-1)!.x + row.at(-1)!.w).toBeLessThanOrEqual(at.bar.x + at.bar.w);
+      expect((reset.x + set.x + set.w) / 2).toBeCloseTo(u.W / 2);
+      expect(line.x + line.w).toBeLessThan(set.x);
+      expect(status.w).toBeGreaterThan(100); // two short lines
+    }
     // Buttons stay big enough to touch.
     for (const r of [at.guide, at.bar, ...(at.tabs ?? [])]) expect(r.h * u.scale).toBeGreaterThanOrEqual(43.9);
   });
