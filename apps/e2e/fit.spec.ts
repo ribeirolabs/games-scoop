@@ -1,0 +1,112 @@
+import { fileURLToPath } from 'node:url';
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { createServer, type ViteDevServer } from 'vite';
+
+/**
+ * Every button whole, and clear of the status bar, the island and the home indicator. The screens come from the demos
+ * (`#/dev/…`) with made-up data. The insets are Chromium's stand-in for an iPhone's; a real one can still differ.
+ */
+interface Size { width: number; height: number; top?: number; bottom?: number; side?: number; /** Opened from its icon. */ icon?: boolean }
+const SIZES: Record<string, Size> = {
+  // iOS puts the page under the status bar here, so there is no inset at the top and 59 less to use: the screen is 393x852.
+  'iPhone, from its icon': { width: 393, height: 793, bottom: 34, icon: true },
+  'iPhone, the whole screen': { width: 393, height: 852, top: 59, bottom: 34 },
+  'iPhone 14': { width: 390, height: 844, top: 47, bottom: 34 },
+  'iPhone SE': { width: 375, height: 667, top: 20 },
+  'iPhone SE, in Safari': { width: 375, height: 553 },
+  'iPhone, in Safari': { width: 393, height: 660 },
+  'iPhone 14, in Safari': { width: 390, height: 664 },
+  'a small Android': { width: 360, height: 640 },
+  'iPhone on its side': { width: 852, height: 393, bottom: 21, side: 59 },
+  'a large iPhone on its side': { width: 932, height: 430, bottom: 21, side: 59 },
+  'a tablet': { width: 820, height: 1180 },
+  'a computer': { width: 1280, height: 800 },
+};
+
+interface Screen { at: string; /** Where to go from there. */ then?: string; /** Pressed once it is ready. */ press?: string; /** There once the screen has settled. */ ready: string; buttons: string; /** Nothing to scroll. */ still?: string; /** Forms scroll when the phone is on its side. */ upright?: boolean }
+const result = { ready: '.result.done', buttons: '.page button', still: '.page' }, end = { ready: '.run-end.done', buttons: '.page button', still: '.page' };
+const live = { ready: '.st-button', buttons: '.st-button, .menu-key, .away-bar .key' };
+const SCREENS: Record<string, Screen> = {
+  'one hand': { at: 'solo/record', ...result },
+  'two hands': { at: 'solo/two-record', ...result },
+  'two hands, a foul': { at: 'solo/two-foul', ...result },
+  'the best of one hand': { at: 'solo/unsure', ...result, press: '.best' },
+  'the best of two hands': { at: 'solo/two-unsure', ...result, press: '.best' },
+  'end of a run': { at: 'solo/end', ...end },
+  'end of a run of two': { at: 'solo/end-two', ...end },
+  standings: { at: 'menus/standings', ...live },
+  'standings while away': { at: 'menus/away-standings', ...live },
+  'end of a match': { at: 'menus/finished', ...live },
+  'showdown while away': { at: 'menus/away-showdown', ready: '.away-bar', buttons: '.menu-key, .away-bar .key' },
+  arranging: { at: 'menus/arranging', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide' },
+  menu: { at: 'menus/menu-over-game', ready: 'dialog[open]', buttons: 'dialog .key' },
+  'the only one left': { at: 'menus/stopped', ready: '.stopped', buttons: '.stopped .key', upright: true },
+  'watching while away': { at: 'menus/away-arranging', ready: '.watching', buttons: '.watching .key', upright: true },
+  'waiting room': { at: 'menus/lobby-host-ready', ready: '.lobby', buttons: '.lobby-foot .key', upright: true },
+  home: { at: 'menus/home-no-server', ready: '.front nav', buttons: '.front nav a, .home-me' },
+  'how to play': { at: 'menus', then: '#/how', ready: '.how', buttons: '.how .foot button, .how-foot .key', upright: true },
+  invite: { at: 'menus', then: '#/t/K7Q2', ready: '.invite', buttons: '.invite .foot .key', upright: true },
+};
+
+let vite: ViteDevServer, url = '';
+test.beforeAll(async () => {
+  vite = await createServer({ root: fileURLToPath(new URL('../web', import.meta.url)), server: { port: 0, hmr: false }, logLevel: 'error' });
+  await vite.listen();
+  url = vite.resolvedUrls!.local[0]!;
+});
+test.afterAll(() => vite?.close());
+
+async function open(browser: Browser, screen: Screen, icon = false): Promise<Page> {
+  const context = await browser.newContext({ viewport: { width: 393, height: 793 } }), page = await context.newPage();
+  // Chromium cannot pretend to be an installed app, so the rules for one are switched on by hand.
+  if (icon) await context.route(/\.css/, async (route) => {
+    const response = await route.fetch(), css = await response.text();
+    await route.fulfill({ response, body: css.replaceAll('(display-mode: standalone)', '(min-width: 1px)') });
+  });
+  await page.goto(`${url}#/dev/${screen.at}`);
+  if (screen.then) {
+    await page.locator('.sheet').waitFor();
+    await page.evaluate((to) => { location.hash = to; }, screen.then);
+  }
+  await page.locator(screen.ready).first().waitFor({ timeout: 30_000 });
+  if (screen.press) await page.locator(screen.press).click();
+  return page;
+}
+
+/** What is wrong with the buttons, in words. */
+async function faults(page: Page, { buttons, still }: Screen, { width, height, top = 0, bottom = 0, side = 0 }: Size): Promise<string[]> {
+  return page.evaluate(({ buttons, still, safe, phone }) => {
+    const wrong: string[] = [], all = [...document.querySelectorAll<HTMLButtonElement>(buttons)];
+    if (!all.length) wrong.push('no buttons');
+    for (const e of all) {
+      const r = e.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2), says = e.textContent || e.getAttribute('aria-label');
+      // The lower edge of a button is drawn 4px under it.
+      if (r.top < safe.top - 0.5 || r.bottom + 4 > safe.bottom + 0.5 || r.left < safe.left - 0.5 || r.right > safe.right + 0.5) wrong.push(`${says}: ${[r.left, r.top, r.right, r.bottom].map(Math.round)} is outside ${Object.values(safe)}`);
+      if (!e.disabled && !e.contains(hit)) wrong.push(`${says}: covered`);
+    }
+    const page = still && document.querySelector(still);
+    if (!page) return still ? [...wrong, 'no page'] : wrong;
+    if (page.scrollHeight > page.clientHeight) wrong.push(`scrolls, ${page.scrollHeight} in ${page.clientHeight}`);
+    const boxes = (of: string) => [...page.querySelectorAll(of)].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+    const words = boxes('.bars li, .sum, .numbers, .board');
+    if (phone && boxes('.btn').some((b) => words.some((w) => w.left < b.right && b.left < w.right && w.top < b.bottom && b.top < w.bottom))) wrong.push('a button covers something');
+    return wrong;
+  }, { buttons, still, safe: { left: side, top, right: width - side, bottom: height - bottom }, phone: width < 600 });
+}
+
+for (const [name, screen] of Object.entries(SCREENS)) {
+  test(`buttons are whole: ${name}`, async ({ browser }) => {
+    // Opened twice, in a browser and from its icon. Then the window takes every size.
+    await Promise.all([false, true].map(async (icon) => {
+      const page = await open(browser, screen, icon), devtools = await page.context().newCDPSession(page);
+      for (const [device, size] of Object.entries(SIZES)) {
+        const { width, height, top = 0, bottom = 0, side = 0 } = size;
+        if (!!size.icon !== icon || (screen.upright && width > height && height < 500)) continue;
+        await page.setViewportSize({ width, height });
+        await devtools.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, topMax: top, bottom, bottomMax: bottom, left: side, leftMax: side, right: side, rightMax: side } });
+        await expect.poll(() => faults(page, screen, size), { message: `${name} on ${device}`, timeout: 5_000 }).toEqual([]);
+      }
+      await page.context().close();
+    }));
+  });
+}

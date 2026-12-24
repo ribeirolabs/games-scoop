@@ -22,7 +22,7 @@ export function MatchEndScreen({ seats: live, you, facts, onPlayAgain, onHome }:
   const tap = (then: () => void) => () => { wake(); S.drop(); then(); };
 
   return (
-    <section className={`st st-end ${told ? 'st-told' : ''}`} aria-labelledby={id}>
+    <section className={`st safe st-end ${told ? 'st-told' : ''}`} aria-labelledby={id}>
       <div className="st-main">
         <h2 id={id} className="st-aloud">{winnerTitle(rows, you).join(' ')}</h2>
         <div aria-hidden="true"><StageView scene={scene} label={t.aloud.final} /></div>

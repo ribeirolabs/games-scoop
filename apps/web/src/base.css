@@ -3,11 +3,14 @@
   --night: #17101f; --felt: #64203a; --felt-lit: #6d2540; --wood: #a35a2a; --wood-shade: #5a2c1c;
   --cream: #f6ead0; --quiet: #cdb9d8; --gold: #f2b63c; --gold-lit: #ffd070; --gold-shade: #a8661f;
   --coral: #ff9a7a; --red: #c42f3a; --ink: #1c1226;
+  /* What the phone covers: the status bar, the island, the home indicator. A part that fills the screen takes `safe`. */
+  --safe-top: env(safe-area-inset-top, 0px); --safe-right: env(safe-area-inset-right, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); --safe-left: env(safe-area-inset-left, 0px);
   --panel: #2a1f38; --panel-edge: #5b4478; --panel-shade: #3a2c4a; --panel-low: #241a30;
 }
 * { box-sizing: border-box; min-width: 0; }
 html, body, #root { height: 100%; }
 body { margin: 0; background: var(--night); color: var(--cream); font: 20px/1.1 'Jersey 10', 'Courier New', monospace; -webkit-tap-highlight-color: transparent; }
+.safe { position: absolute; inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); }
 h1, h2, h3, p { margin: 0; font-weight: 400; }
 img { image-rendering: pixelated; }
 button { font: inherit; color: inherit; border: 0; border-radius: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
