@@ -37,11 +37,15 @@ export const en = {
     askResetBoth: 'Reset both hands?',
     keep: 'Keep',
     hintFill: 'Hold your hand to fill the rest',
-    /** A card left over is picked up, with every spot filled. */
-    hintSwap: { tap: 'Tap a card on the table to swap', click: 'Click a card on the table to swap' },
+    /** Cards from the hand are selected, with every spot filled. */
+    hintSwap: { tap: 'Tap a card or a row to swap', click: 'Click a card or a row to swap' },
+    /** Cards on the table are selected. This is where the hand is. */
+    hintBack: { tap: 'Tap here to take back', click: 'Click here to take back' },
     hintReset: 'Hold the table to reset',
     fill: 'Fill the rest',
-    hint: 'Drag the cards up, or tap them',
+    hint: { tap: 'Drag the cards up, or tap them', click: 'Drag the cards up, or click them' },
+    /** The first cards are selected. Never which row. */
+    hintRow: { tap: 'Then tap any row', click: 'Then click any row' },
     setTag: 'Set',
     away: 'Away',
     place: ['1st', '2nd', '3rd', '4th'],
@@ -82,16 +86,19 @@ export const en = {
       board: (n: number, of: number) => (of > 1 ? `Table, hand ${n}` : 'Table'),
       yourHand: (n: number) => `Your hand, ${n} ${n === 1 ? 'card' : 'cards'}`,
       spot: (row: string, n: number, card: string | null) => `${row} ${n}, ${card ?? 'empty'}`,
-      how: 'Arrow keys move around. Enter picks up a card, then choose where it goes. Enter twice sends a card to the next free spot, or back to your hand. Escape puts it down.',
+      how: 'Arrow keys move around. Enter selects a card, as many as you like. Then Enter on a row moves them there, and Enter in your hand takes them back. Escape puts them down.',
+      back: 'Back to your hand',
       others: 'Other players',
       player: (name: string, points: string, state: string) => `${name}, ${points} points, ${state}`,
       timeLeft: (minutes: number, seconds: number) => `${minutes ? `${minutes} min ` : ''}${seconds} s left`,
-      picked: (card: string) => `${card} picked up`,
-      putDown: (card: string) => `${card} put down`,
+      picked: (card: string, n: number) => (n > 1 ? `${card} selected, ${n} in all` : `${card} selected`),
+      putDown: (card: string, n: number) => (n ? `${card} put down, ${n} selected` : `${card} put down`),
+      nothing: 'Nothing selected',
       nowAt: (card: string, where: string) => `${card} to ${where}`,
       swapped: (card: string, where: string, other: string) => `${card} to ${where}, swapped with ${other}`,
       toHand: (card: string) => `${card} back in your hand`,
-      noRoom: 'No free spot here',
+      manyTo: (n: number, row: string, out: number, left: number) => `${n} cards to ${row}${out ? `, swapped with ${out}` : ''}${left ? `, ${left} still selected` : ''}`,
+      manyToHand: (n: number) => `${n} cards back in your hand`,
       sorted: { rank: 'Sorted by rank', suit: 'Sorted by suit' },
       filled: (n: number, leftOut: number) => `${n} ${n === 1 ? 'card' : 'cards'} placed, ${leftOut ? `${leftOut} left out` : 'your hand is empty'}`,
       cleared: 'Table reset, all cards back in your hand',
@@ -292,7 +299,7 @@ export const en = {
       title: 'Settings', nameAndFace: 'Name and face', noName: 'No name yet', change: 'Change',
       music: ['Music', 'Low and jazzy'], sound: ['Card sounds', 'Deals, swaps and the clock'], soundOnPhone: 'Plays in silent mode. Stops other music', vibration: ['Vibration', 'Phones only, last 10 seconds'],
       lessMotion: ['Less motion', 'No card flips or flicker'], fourColours: ['Four colours', 'A colour for each suit'],
-      back: 'Card back', backs: { lattice: 'Keyhole', moon: 'Moonlit', palm: 'Palm court' },
+      back: 'Card back', backs: { lattice: 'Keyhole', moon: 'Moonlit', palm: 'Palm court', harlequin: 'Harlequin', pinstripe: 'Pinstripe', bricks: 'Back wall', koi: 'Carp pond', bamboo: 'Bamboo', deco: 'Matinee', cat: 'House cat', thirteen: 'Thirteen' },
     },
     leave: { title: 'Leave the table?', waiting: 'Your seat goes to whoever sits down next.', playing: 'The game goes on without you. The same link brings you back.',
       /** You are one of the last two, or the last one. */
@@ -337,6 +344,17 @@ export const en = {
     /** The link closed with no error, and the player did not leave. */
     elsewhere: { title: 'Your seat is open on another screen', say: 'Carry on there, or bring it here.' },
     soloOnly: { title: 'This copy plays solo only', sayPlain: 'Playing with friends needs the online version.', say: (code: string) => `Table ${code} is somewhere else. Ask your friend for the link to the online version.` },
+  },
+
+  /** Experience, and what it opens. */
+  xp: {
+    gain: (n: number) => `+${n} XP`,
+    level: (n: number) => `Level ${n}`,
+    toGo: (level: number, left: number) => `Level ${level}, ${left} to go`,
+    outOf: (into: number, of: number) => `${into} of ${of} XP`,
+    how: 'Each hand gives 10 XP, 5 more without a foul, and half its points. Winning a match gives 50.',
+    newBack: (n: number) => (n === 1 ? 'New card back' : 'New card backs'), newShort: 'New back',
+    use: 'Use it', used: 'In use', close: 'Close',
   },
 
   /** One hand, two hands, records. */

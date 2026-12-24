@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import type { MatchEndProps } from '../contracts.ts';
 import { S, StageView, wake } from '../kit/index.ts';
 import { signed, text } from '../text/index.ts';
+import { XpCorner } from '../xp/XpLine.tsx';
 import { Facts, hasFacts } from './standings/Facts.tsx';
 import { podium } from './standings/order.ts';
 import { PodiumScene } from './standings/PodiumScene.ts';
@@ -10,7 +11,7 @@ import { useSeats } from './standings/useSeats.ts';
 import { nameOf, winnerTitle } from './standings/words.ts';
 
 /** The podium, then what to do next. */
-export function MatchEndScreen({ seats: live, you, facts, onPlayAgain, onHome }: MatchEndProps) {
+export function MatchEndScreen({ seats: live, you, facts, earned = null, onPlayAgain, onHome }: MatchEndProps) {
   const t = text.standings, id = useId();
   const seats = useSeats(live, 'match');
   const [done, setDone] = useState(false);
@@ -22,7 +23,7 @@ export function MatchEndScreen({ seats: live, you, facts, onPlayAgain, onHome }:
   const tap = (then: () => void) => () => { wake(); S.drop(); then(); };
 
   return (
-    <section className={`st st-end ${told ? 'st-told' : ''}`} aria-labelledby={id}>
+    <section className={`st safe st-end ${told ? 'st-told' : ''}`} aria-labelledby={id}>
       <div className="st-main">
         <h2 id={id} className="st-aloud">{winnerTitle(rows, you).join(' ')}</h2>
         <div aria-hidden="true"><StageView scene={scene} label={t.aloud.final} /></div>
@@ -32,6 +33,7 @@ export function MatchEndScreen({ seats: live, you, facts, onPlayAgain, onHome }:
           <tbody>{rows.map((r) => <tr key={r.seat}><td>{r.place}</td><th scope="row">{nameOf(r, you)}</th><td>{signed(r.total)}</td></tr>)}</tbody>
         </table>
         <p className="st-aloud" role="status">{done ? winnerTitle(rows, you).join(' ') : ''}</p>
+        <XpCorner earned={[earned]} shown={done} />
       </div>
       <footer className="st-foot">
         {told && <Facts facts={told} rows={rows} you={you} shown={done} />}

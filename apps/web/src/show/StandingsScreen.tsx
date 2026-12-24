@@ -4,6 +4,7 @@ import type { StandingsProps } from '../contracts.ts';
 import { faceUrl, S, StageView, wake } from '../kit/index.ts';
 import { systemWantsLessMotion, useSettings } from '../settings.ts';
 import { signed, text } from '../text/index.ts';
+import { XpCorner } from '../xp/XpLine.tsx';
 import { Hands } from './standings/Hands.tsx';
 import { againstYou, applyPass, passes, places, standings, type Standing } from './standings/order.ts';
 import './standings/standings.css';
@@ -12,7 +13,7 @@ import { useSeats } from './standings/useSeats.ts';
 import { againstLine, nameOf, noteFor } from './standings/words.ts';
 
 /** Between rounds: the points land, players pass each other, then how your round went. */
-export function StandingsScreen({ showdown, seats: live, you, round, rounds, deadline, onNext }: StandingsProps) {
+export function StandingsScreen({ showdown, seats: live, you, round, rounds, deadline, earned = null, onNext }: StandingsProps) {
   const t = text.standings, id = useId();
   const seats = useSeats(live, round), less = useSettings().lessMotion || systemWantsLessMotion;
   const [doneRound, setDoneRound] = useState<number | null>(null);
@@ -48,7 +49,7 @@ export function StandingsScreen({ showdown, seats: live, you, round, rounds, dea
   const against = againstYou(showdown, you, showdown.seats);
 
   return (
-    <section className="st" data-less={less || undefined} aria-labelledby={id}>
+    <section className="st safe" data-less={less || undefined} aria-labelledby={id}>
       <div className="st-main" ref={main}>
         <div aria-hidden="true"><StageView scene={scene} label={t.after(round, rounds)} /></div>
         <h2 id={id} className="st-aloud">{t.after(round, rounds)}</h2>
@@ -59,6 +60,7 @@ export function StandingsScreen({ showdown, seats: live, you, round, rounds, dea
               <p className="st-round">{t.roundOf(round, rounds)}</p>
               <h3 className="st-title">{title}</h3>
               <p className={`st-points ${tone(points)}`}>{signed(points)}</p>
+              <XpCorner earned={[earned]} />
             </div>
             <ul className="st-pairs" aria-label={t.aloud.againstYou}>
               {against.map((a, i) => {

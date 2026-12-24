@@ -23,7 +23,7 @@ export interface Layout {
   boardX: number[];
   /** Middle of the top row. */
   boardY: number;
-  hand: { x: number; y: number; w: number; pitch: number; rowPitch: number; arc: number; turn: number; perRow: number; /** Rows it has room for, when fewer should sit in the middle of that room. */ middle: number };
+  hand: { x: number; y: number; w: number; pitch: number; rowPitch: number; arc: number; turn: number; perRow: number; /** How far a selected card stands out, on a full-size card. */ lift: number; /** Rows it has room for, when fewer should sit in the middle of that room. */ middle: number };
   tray: Rect | null;
   panels: Rect[];
   /** Middle of the clock. `box` is its frame, when it has one. null without a clock: its room goes to what is beside it. */
@@ -94,7 +94,9 @@ function tall({ W, H, scale, boards, cards, others, waiting, clock }: LayoutInpu
     boardScale: s, handScale: hs * s,
     boardX: two ? [W / 2, W / 2] : [W / 2], boardY,
     // The feel test's hand: 53 apart, never wider than 320 plus a card.
-    hand: { x: W / 2, y: handY, w: Math.min(W - 16, 340 * widest + cardW), pitch: 53 * (two ? 0.8 : 1) * s, rowPitch: rowPitch * hs * s, arc: arc * s, turn: two ? 0 : 0.066 / ends, perRow, middle: 0 },
+    hand: { x: W / 2, y: handY, w: Math.min(W - 16, 340 * widest + cardW), pitch: 53 * (two ? 0.8 : 1) * s, rowPitch: rowPitch * hs * s, arc: arc * s, turn: two ? 0 : 0.066 / ends, perRow, middle: 0,
+      // Where the two lines are close, less: a lifted card must leave the rank behind it in sight.
+      lift: clamp(rowPitch - 46, 9, 14) },
     clock: clock ? { x: others ? W / 2 + 8 : W - 12 - guideW - 48, y: head / 2 + 2, box: null } : null,
     labels: W / 2 - (FIVE / 2) * s > 66 ? { x: -(FIVE / 2) * s - 14, size: 20 } : null,
     you: { x: 14, y: 4, w: others ? W / 2 - 50 : W - guideW - (clock ? 116 : 36), h: head - 6 },
@@ -126,7 +128,7 @@ function wide({ W, H, scale, boards, cards, others, clock }: LayoutInput): Layou
   return {
     kind: 'wide', tabs: null, oval: !two, tables, tray, bar, setWidth, status: null,
     boardScale: s, handScale, boardX, boardY: top + Math.max(0, room - ROWS * s) / 2 + (CH / 2) * s,
-    hand: { x: W / 2, y: tray.y + 6 + (CH / 2) * handScale, w: tray.w - 20, pitch: PITCH_X * handScale, rowPitch: 62 * handScale, arc: 0, turn: 0, perRow: Math.ceil(cards / boards), middle: two ? 2 : 0 },
+    hand: { x: W / 2, y: tray.y + (two ? 7 : 10) + (CH / 2) * handScale, w: tray.w - 20, pitch: PITCH_X * handScale, rowPitch: 62 * handScale, arc: 0, turn: 0, perRow: Math.ceil(cards / boards), middle: two ? 2 : 0, lift: 7 /* the buttons are right above */ },
     panels: others === 1 ? [seat.top] : others === 2 ? [seat.left, seat.right] : others === 3 ? [seat.left, seat.top, seat.right] : [],
     clock: clock ? { x: box.x + box.w / 2, y: box.y + box.h / 2, box } : null,
     labels: labelled ? { x: -(FIVE / 2) * s - 14, size: two || tight ? 17 : 24 } : null,

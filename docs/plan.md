@@ -10,7 +10,7 @@ The design and its build plan are in `design/`. This page says who builds what, 
 | `packages/engine` | One table's life as a pure state machine: no sockets, no timers, no host-specific code |
 | `apps/server` | Puts the engine on the internet |
 | `apps/web` | The game. `src/kit` is the shared canvas kit from the feel test |
-| `apps/e2e` | A whole match in four browsers, and two players when one leaves. `npm run e2e`, about 4 minutes. It leaves a build with online play in `apps/web/dist` |
+| `apps/e2e` | A whole match in four browsers, and two players when one leaves. `fit.spec.ts` checks that the buttons of each screen stay clear of the edges, status bar and home indicator on phones, a tablet and a computer. `npm run e2e`, about 5 minutes. It leaves a build with online play in `apps/web/dist` |
 
 `apps/web/src/contracts.ts` holds the props each part must accept.
 
@@ -23,6 +23,7 @@ The design and its build plan are in `design/`. This page says who builds what, 
 | Standings | `apps/web/src/show/StandingsScreen.tsx`, `MatchEndScreen.tsx`, `apps/web/src/show/standings/` |
 | Menus | `apps/web/src/App.tsx`, `apps/web/src/screens`, `apps/web/src/ui` |
 | Solo | `apps/web/src/solo`, offline install (service worker, manifest) |
+| Experience | `apps/web/src/xp`: what a hand gives, the levels, what they open. To add another kind of unlock, add it to `UNLOCKS` in `xp.ts` |
 | Art | `apps/web/src/assets`, `apps/web/src/art` |
 | Main session | `packages/poker`, `packages/rules`, `packages/protocol`, `apps/web/src/kit`, `contracts.ts`, and joining it all up |
 

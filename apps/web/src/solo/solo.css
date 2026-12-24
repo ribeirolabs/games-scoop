@@ -1,7 +1,9 @@
 .solo { position: relative; height: 100%; overflow: hidden; font-size: 20px; line-height: 1; }
 .solo .page {
   position: relative; height: 100%; overflow: auto; pointer-events: none; margin: 0 auto;
-  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  /* `--lift` is how far Home stands above the title. */
+  --air: 16px; --side: 16px; --lift: 8px; --top: max(var(--air), calc(var(--safe-top) + var(--lift))); --end: max(var(--air), calc(var(--safe-bottom) + 8px));
+  padding: var(--top) max(var(--side), calc(var(--safe-right) + 8px)) var(--end) max(var(--side), calc(var(--safe-left) + 8px));
   display: grid; gap: 14px; align-content: safe center;
 }
 .solo .page button { pointer-events: auto; }
@@ -32,13 +34,14 @@
 .solo.record .page > :not(.next) { opacity: .12; }
 
 /* ---------- after a hand */
-.result .page { max-width: 640px; grid-template: "title title" "boards boards" "numbers numbers" "run run" "best next" / 1fr 1fr; --row: min(17.5vw, 124px, (100dvh - 460px) / 3); }
-.result.two .page { max-width: 500px; grid-template: "title title" "boards boards" "run run" "best next" / 1fr 1fr; --row: min(17.5vw, 104px, (100dvh - 330px) / 6); }
+/* Upright, the cards take what the rest leaves: `--row` at most, `--least` at worst. */
+.result .page { max-width: 640px; grid-template: "title title" "boards boards" minmax(calc(var(--least) * 3 + 36px), max-content) "numbers numbers" "run run" "xp xp" "best next" / 1fr 1fr; --row: min(17.5vw, 124px); --least: 56px; }
+.result.two .page { max-width: 500px; grid-template: "title title" "boards boards" minmax(calc(var(--least) * 6 + 76px), max-content) "run run" "xp xp" "best next" / 1fr 1fr; --row: min(17.5vw, 104px); --least: 38px; }
 .result header .home { position: absolute; right: 0; top: -4px; }
-.result .boards { grid-area: boards; display: grid; gap: 20px; padding: 8px; }
-.board { position: relative; padding: 10px 6px 10px 12px; }
-.board .row { display: flex; align-items: center; height: var(--row); }
-.board .spots { flex: 1; height: 100%; }
+.result .boards { grid-area: boards; display: grid; grid-auto-rows: minmax(0, 1fr); gap: 20px; padding: 8px; }
+.board { position: relative; display: flex; flex-direction: column; padding: 10px 6px 10px 12px; }
+.board .row { display: flex; align-items: center; flex: 0 1 var(--row); min-height: 0; }
+.board .spots { flex: 1; align-self: stretch; }
 .board .name { flex: none; width: 118px; padding-left: 10px; display: grid; line-height: 19px; color: #e6c6cc; }
 .board .name .hand { color: var(--cream); }
 .board .name .hand, .board .name b { visibility: hidden; }
@@ -57,6 +60,7 @@
 .numbers dt { color: #a9c0b4; line-height: 20px; }
 .numbers dd { font-size: 34px; line-height: 32px; }
 
+.solo .xp { grid-area: xp; pointer-events: auto; }
 .run { grid-area: run; display: grid; gap: 8px; }
 .run .sum { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .run .sum b { color: var(--gold-lit); font-size: 34px; line-height: 30px; }
@@ -83,9 +87,10 @@
 
 @media (min-width: 900px) {
   .result .page, .result.two .page {
-    max-width: 1280px; padding: 18px 24px; gap: 18px 0; --row: clamp(72px, (100dvh - 390px) / 3, 128px);
-    grid-template: "title title" auto "boards boards" auto "run run" auto / 1fr 1fr;
+    max-width: 1280px; --air: 18px; --side: 24px; gap: 18px 0; --row: clamp(72px, (100dvh - 390px) / 3, 128px);
+    grid-template: "title title" auto "boards boards" auto "run run" auto "xp xp" auto / 1fr 1fr;
   }
+  .result .page:has(.xp-news) { --row: clamp(72px, (100dvh - 414px) / 3, 128px); }
   .result h1 { padding: 0; }
   .result header { display: flex; align-items: baseline; gap: 24px; padding: 0 320px 0 8px; }
   .result header .home { right: 204px; top: 6px; }
@@ -100,11 +105,12 @@
   .result .run .sum { display: grid; gap: 6px; font-size: 22px; align-self: center; }
   .result .run .sum b { font-size: 54px; line-height: 46px; }
   .result .bars { --tall: clamp(40px, 100dvh - 650px, 140px); gap: 12px; }
+  .result .page:has(.xp-news) .bars { --tall: clamp(40px, 100dvh - 680px, 140px); }
   .result .numbers dd { font-size: 54px; line-height: 50px; }
 }
 
 /* ---------- the end of a run */
-.run-end .page { max-width: 640px; grid-template: "title title" "total total" "run run" "numbers numbers" "home next" / 1fr 1fr; }
+.run-end .page { max-width: 640px; grid-template: "title title" "total total" "run run" "numbers numbers" "xp xp" "home next" / 1fr 1fr; }
 .run-end header { padding: 0; text-align: center; }
 .run-end .total { grid-area: total; height: clamp(72px, 15dvh, 150px); }
 .run-end .home { grid-area: home; }
@@ -114,8 +120,7 @@
   .solo .page { gap: 8px; }
   .solo h1 { font-size: 34px; line-height: 36px; }
   .result.one .numbers { display: none; }
-  .result.one .page { --row: min(17.5vw, (100dvh - 330px) / 3); }
-  .result.two .page { --row: max(38px, (100dvh - 372px) / 6); }
+  .solo .page { --lift: 14px; }
   .result.two .boards { gap: 16px; }
   .result.two .board { padding-block: 8px; }
   .result.two .bars { --tall: 24px; }
@@ -129,13 +134,30 @@
   .solo .page { align-content: start; pointer-events: auto; }
 }
 
-/* Above the line below the title, which can run as wide as the page. */
+/* Two boards and a new card back: the bars make way for it, once. */
 @media (max-width: 599px) {
-  .result header .home { top: -14px; }
+  .result.two .page:has(.xp-news) .bars { display: none; }
+}
+/* Shorter still, with the bars of a browser around it. */
+@media (max-width: 599px) and (max-height: 600px) {
+  .result.two .bars { display: none; }
+  /* A new card back: its name and "Use it" are what matters. */
+  .solo .page:has(.xp-news) .bars, .solo .xp-news .xp-back { display: none; }
+  .solo .xp-news { min-height: 44px; }
+}
+@media (max-width: 374px) { .board .tally { font-size: 16px; } }
+@media (max-width: 599px) {
+  /* Above the line below the title, which can run as wide as the page. */
+  .result header .home { top: calc(var(--lift) * -1); }
+  .solo .page > .btn { position: sticky; bottom: 0; }
+}
+/* Opened from its icon, the page starts under the status bar, which is margin enough. */
+@media (max-width: 599px) and (display-mode: standalone) {
+  .solo .page { --top: calc(var(--safe-top) + var(--lift)); }
 }
 /* A phone on its side: the cards on one side, the words on the other, and the way on always in sight. */
 @media (min-width: 600px) and (max-height: 500px) {
-  .result.one .page, .result.two .page { max-width: 1000px; padding: 10px 20px; gap: 8px 20px; }
+  .result.one .page, .result.two .page { max-width: 1000px; --air: 10px; --side: 20px; --lift: 4px; gap: 8px 20px; }
   .result .page h1 { font-size: 34px; line-height: 38px; flex: none; }
   .result header { display: flex; align-items: center; gap: 20px; min-height: 48px; padding: 0 260px 0 8px; }
   .result header p { font-size: 20px; line-height: 20px; }
@@ -145,21 +167,39 @@
   .result .run .sum, .result.two .run .sum { display: flex; align-self: auto; padding: 0; font-size: 20px; }
   .result .run .sum b, .result .numbers dd { font-size: 32px; line-height: 28px; }
   .result .bars { --tall: 24px; }
+  .result.one .bars { --tall: 8px; }
+  .result .xp { margin: 0 8px; min-height: 20px; }
+  .result .page:has(.xp-news) .bars { display: none; } /* a new card back needs the room, once */
   .result.one .best, .result.two .best { grid-area: best; place-self: auto; width: auto; margin: 4px; min-height: 40px; }
   .result .board { padding: 6px 4px 6px 12px; }
   .result .board .tally { font-size: 18px; left: 10px; top: 10px; }
   .result .board .tally b { font-size: 32px; line-height: 28px; }
 
-  .result.one .page { grid-template: "title title" auto "boards numbers" auto "boards run" 1fr "boards best" auto / 1.1fr 1fr; --row: max(56px, (100dvh - 116px) / 3); }
+  .result.one .page { grid-template: "title title" auto "boards numbers" auto "boards run" 1fr "boards xp" auto "boards best" auto / 1.1fr 1fr; --row: max(56px, (100dvh - 96px - var(--top) - var(--end)) / 3); }
   .result.one .boards { grid-template-columns: 1fr; }
-  .result.one .numbers { grid-area: numbers; justify-self: stretch; width: auto; margin: 8px; padding: 8px 14px; gap: 4px 12px; font-size: 20px; }
+  .result.one .numbers { grid-area: numbers; justify-self: stretch; width: auto; margin: 8px; padding: 4px 14px; gap: 0 12px; font-size: 20px; }
   .result.one .numbers > div { white-space: nowrap; }
 
-  .result.two .page, .result.one .page:has(.board + .board) { grid-template: "title title" auto "boards boards" auto "run run" auto "best best" auto / 1fr 1fr; --row: max(56px, (100dvh - 220px) / 3); }
+  .result.two .page, .result.one .page:has(.board + .board) { grid-template: "title title" auto "boards boards" auto "run best" auto "xp best" auto / 1fr 180px; --row: max(50px, (100dvh - 220px - var(--top) - var(--end)) / 3); }
+  .result.two .best { align-self: center; }
+  .result.two .board .name { line-height: 18px; }
+  .result.two .board .name b { line-height: 18px; }
   .result.two .boards, .result.one .page:has(.board + .board) .boards { grid-template-columns: 1fr 1fr; gap: 24px; }
   .result .page:has(.board + .board) .board { padding-left: 54px; }
   .result .page:has(.board + .board) .board .name { width: 112px; font-size: 20px; }
+
+  .run-end .page { max-width: 1000px; --air: 10px; --side: 20px; gap: 12px 20px; align-content: safe center; grid-template: "title title run" auto "total total numbers" auto "home next xp" auto / 1fr 1fr 2.4fr; }
+  .run-end .bars { --tall: 60px; }
+  .run-end .numbers { align-self: center; }
+  .run-end .numbers dd { font-size: 32px; line-height: 28px; }
+  .run-end .btn { align-self: end; }
 }
 @media (min-width: 600px) and (max-width: 760px) and (max-height: 500px) {
   .result.one .numbers { font-size: 18px; padding: 8px; gap: 4px 8px; grid-template-columns: auto auto; }
+}
+/* On its side with two boards, the line under them says as much as the bars. */
+@media (min-width: 600px) and (max-height: 420px) {
+  .result.two .bars { display: none; }
+  /* `:has` because the build gives the rule above that weight. */
+  .result.two .page:has(.board + .board) { --row: max(50px, (100dvh - 172px - var(--top) - var(--end)) / 3); }
 }

@@ -96,13 +96,17 @@ export class Player {
     await this.sees(`round ${round}`, (v) => v.phase === 'arranging' && v.round === round, 90_000);
     await expect(this.page.locator('.tb-key[aria-disabled="false"]').first()).toBeAttached();
   }
-  /** Press a card twice and it goes to the next free spot. */
+  /** The first cards of the hand, a row at a time: select them, then press the row. Bottom first. */
   async place(count: number): Promise<void> {
     const left = await this.page.locator('.tb-key[data-id^="h"]').count();
-    for (let i = 1; i <= count; i++) {
-      await this.key('h0').press('Enter');
-      await this.key('h0').press('Enter');
-      await expect(this.page.locator('.tb-key[data-id^="h"]')).toHaveCount(left - i);
+    let done = 0;
+    for (const row of [[8, 9, 10, 11, 12], [3, 4, 5, 6, 7], [0, 1, 2]]) {
+      const board = await this.onBoard(), free = row.filter((spot) => !board[spot]), n = Math.min(free.length, count - done);
+      if (!n) continue;
+      for (let i = 0; i < n; i++) await this.key(`h${i}`).press('Enter');
+      await this.key(`b0-${free[0]}`).press('Enter');
+      done += n;
+      await expect(this.page.locator('.tb-key[data-id^="h"]')).toHaveCount(left - done);
     }
   }
   /** Pick each card, then its spot, for a hand that is not a foul. Returns where they went. */

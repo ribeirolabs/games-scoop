@@ -5,6 +5,8 @@ import { StageView } from '../kit/index.ts';
 import { handName, signed, text } from '../text/index.ts';
 import { BoardScene, type Place, type Progress } from './BoardScene.ts';
 import { averageOf, beats, cleanHands, isLast, lengthOf, totalOf, type BoardResult, type Done, type Records, type Run } from './run.ts';
+import { soloEarned } from '../xp/xp.ts';
+import { XpLine } from '../xp/XpLine.tsx';
 import { RunBars } from './RunBars.tsx';
 import type { Best } from './best.ts';
 import { useBest } from './useBest.ts';
@@ -76,6 +78,7 @@ export function ResultScreen({ run, records, onNext, onHome, best: given }: Resu
           <span className="quiet-text">{mode === 'one' ? records.one.bestRun !== null && t.bestRunIs(records.one.bestRun) : records.two.bestRound !== null && t.bestRoundIs(records.two.bestRound)}</span>
         </RunBars>
 
+        <XpLine earned={[soloEarned(hand)]} shown={done} />
         {!(beside && open) && (
           <button className="btn best" disabled={!ready} onClick={() => show(!open)}>
             {best === 'failed' ? t.noBest : !ready ? t.looking : open ? t.showYours : beside ? t.showBest : t.showBestShort}
