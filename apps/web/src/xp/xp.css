@@ -6,23 +6,36 @@
 /* The cream border is part of the card, not of the picture. */
 .xp-back { display: block; width: 38px; height: 56px; box-shadow: 0 0 0 2px var(--cream); image-rendering: pixelated; }
 
+/* A place is wider than a card. In the line and the corner its middle shows, one pixel for one. */
+.room-img { display: block; image-rendering: pixelated; }
+canvas.xp-back { width: 56px; object-fit: none; object-position: 62% 100%; }
+
 .xp-news { min-height: 60px; }
 .xp-news > p:not(.unseen) { flex: 1; display: grid; }
 .xp-news > p:not(.unseen) > * { overflow: hidden; text-overflow: ellipsis; }
-.xp-news .key { flex: none; min-width: 84px; padding: 0 8px; font-size: 22px; }
-.xp-news:not(.xp-hidden) .xp-back, .xp-corner .xp-back { animation: xp-turn .28s steps(5) both; }
+.xp-news > .key { flex: none; min-width: 84px; padding: 0 8px; font-size: 22px; }
+.xp-news:not(.xp-hidden) > .xp-back, .xp-corner .xp-back { animation: xp-turn .28s steps(5) both; }
 @keyframes xp-turn { from { transform: scaleX(0); } }
-.less-motion :is(.xp-news, .xp-corner) .xp-back { animation: none; }
-@media (prefers-reduced-motion: reduce) { .xp-news .xp-back, .xp-corner .xp-back { animation: none !important; } }
+.less-motion :is(.xp-news, .xp-corner) > .xp-back { animation: none; }
+@media (prefers-reduced-motion: reduce) { .xp-news > .xp-back, .xp-corner > .xp-back { animation: none !important; } }
 
 /* In the standings, where one --u is one unit of the stage. */
 .xp-corner { position: absolute; width: calc(var(--u) * 78); display: grid; gap: calc(var(--u) * 3); text-align: right; font-size: calc(var(--u) * 20); line-height: 1; white-space: nowrap; pointer-events: auto; }
 .xp-corner .xp-bar { width: 100%; height: calc(var(--u) * 6); }
 .xp-open { min-height: 44px; grid-template-columns: 1fr auto; align-items: center; gap: calc(var(--u) * 8); white-space: normal; color: var(--gold-lit); }
 .xp-open .xp-back { order: 1; width: calc(var(--u) * 38); height: calc(var(--u) * 56); }
-.xp-dialog { text-align: center; }
+.xp-dialog { text-align: center; white-space: normal; }
 .xp-backs { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; }
 .xp-dialog .xp-back { width: 114px; height: 168px; box-shadow: 0 0 0 6px var(--cream); }
+
+
+.xp-dialog canvas.xp-back { width: 208px; height: 256px; object-fit: fill; }
+.xp-several { gap: 8px; }
+.xp-dialog .xp-several .xp-back { width: 76px; height: 112px; box-shadow: 0 0 0 4px var(--cream); }
+/* As high as the cards, so three fit side by side on a phone. */
+.xp-dialog .xp-several canvas.xp-back { width: 88px; height: 112px; object-fit: none; }
+.xp-several button { padding: 4px; }
+.xp-several button[aria-pressed=true] .xp-back { box-shadow: 0 0 0 4px var(--gold), 0 0 0 8px var(--night), 0 0 0 10px var(--gold); }
 
 .xp-level { display: grid; gap: 10px; margin-bottom: 22px; }
 .xp-level p { line-height: 24px; }
@@ -30,4 +43,5 @@
 @media (max-height: 500px) {
   .xp-dialog .dialog-body { gap: 14px; }
   .xp-dialog .xp-back { width: 76px; height: 112px; box-shadow: 0 0 0 4px var(--cream); }
+  .xp-dialog canvas.xp-back { width: 104px; height: 128px; }
 }

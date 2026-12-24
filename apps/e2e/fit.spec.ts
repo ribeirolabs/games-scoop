@@ -26,7 +26,7 @@ const SIZES: Record<string, Size> = {
   'a large computer': { width: 1920, height: 1080 },
 };
 
-interface Screen { at: string; /** Where to go from there. */ then?: string; /** Pressed once it is ready. */ press?: string; /** There once the screen has settled. */ ready: string; buttons: string; /** Nothing to scroll. */ still?: string; /** Forms scroll when the phone is on its side. */ upright?: boolean; /** With a card back just unlocked. */ unlock?: boolean }
+interface Screen { at: string; /** Where to go from there. */ then?: string; /** Pressed once it is ready. */ press?: string; /** There once the screen has settled. */ ready: string; buttons: string; /** Nothing to scroll. */ still?: string; /** Forms scroll when the phone is on its side. */ upright?: boolean; /** With a card back just unlocked, or a back and all the places at once. */ unlock?: 'one' | 'many'; /** Where the table stands. */ room?: string }
 const result = { ready: '.result.done', buttons: '.page button', still: '.page' }, end = { ready: '.run-end.done', buttons: '.page button', still: '.page' };
 const live = { ready: '.st-button', buttons: '.st-button, .menu-key, .away-bar .key' };
 const SCREENS: Record<string, Screen> = {
@@ -37,9 +37,14 @@ const SCREENS: Record<string, Screen> = {
   'the best of two hands': { at: 'solo/two-unsure', ...result, press: '.best' },
   'end of a run': { at: 'solo/end', ...end },
   'end of a run of two': { at: 'solo/end-two', ...end },
-  'one hand, a new back': { at: 'solo/record', ...result, unlock: true },
-  'two hands, a new back': { at: 'solo/two-record', ...result, unlock: true },
-  'end of a run, a new back': { at: 'solo/end', ...end, unlock: true },
+  'one hand, a new back': { at: 'solo/record', ...result, unlock: 'one' },
+  'two hands, a new back': { at: 'solo/two-record', ...result, unlock: 'one' },
+  'end of a run, a new back': { at: 'solo/end', ...end, unlock: 'one' },
+  'one hand, many new things': { at: 'solo/record', ...result, unlock: 'many', room: 'laundromat' },
+  'two hands, many new things': { at: 'solo/two-record', ...result, unlock: 'many', room: 'mountain-hut' },
+  'end of a run, in the cabin': { at: 'solo/end', ...end, unlock: 'many', room: 'ships-cabin' },
+  'end of a match, on the roof': { at: 'menus/finished', ...live, unlock: 'many', room: 'rooftop' },
+  ...Object.fromEntries(['night-train', 'laundromat', 'mountain-hut', 'aquarium', 'ships-cabin', 'projection-booth', 'rooftop'].map((room) => [`arranging, ${room}`, { at: 'menus/arranging', ready: '.tb-place .tb-bar', buttons: '.tb-bar button, .tb-guide', room }])),
   standings: { at: 'menus/standings', ...live },
   'standings while away': { at: 'menus/away-standings', ...live },
   'end of a match': { at: 'menus/finished', ...live },
@@ -67,7 +72,8 @@ test.afterAll(() => vite?.close());
 
 async function open(browser: Browser, screen: Screen, icon = false): Promise<Page> {
   const context = await browser.newContext({ viewport: { width: 393, height: 793 } }), page = await context.newPage();
-  if (screen.unlock) await page.addInitScript(() => localStorage.setItem('scoop.xp', JSON.stringify({ version: 1, hands: { aaaaaaaa: 200 }, told: 1 })));
+  if (screen.unlock) await page.addInitScript((xp) => localStorage.setItem('scoop.xp', JSON.stringify({ version: 1, hands: { aaaaaaaa: xp, bbbbbbbb: xp }, told: 1 })), screen.unlock === 'one' ? 100 : 5000);
+  if (screen.room) await page.addInitScript((room) => localStorage.setItem('scoop.settings', JSON.stringify({ room })), screen.room);
   // Chromium cannot pretend to be an installed app, so the rules for one are switched on by hand.
   if (icon) await context.route(/\.css/, async (route) => {
     const response = await route.fetch(), css = await response.text();

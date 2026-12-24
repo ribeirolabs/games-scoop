@@ -1,0 +1,65 @@
+:root { color-scheme: dark; }
+html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; }
+button { min-height: 44px; }
+.page { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; background: #0d0913; }
+.view { position: relative; overflow: hidden; display: grid; place-content: center; }
+.view[data-zoom] { overflow: auto; place-content: safe center; -webkit-overflow-scrolling: touch; }
+.page > .view { margin: 8px; }
+.holder { position: relative; overflow: hidden; }
+.device { position: relative; transform-origin: 0 0; overflow: hidden; background: var(--night); }
+.glass { position: absolute; inset: 0; }
+.device .tb { padding: 0; }
+.device .tb-over button { min-height: 0; }
+
+aside { padding: 10px 12px 12px; background: var(--night); box-shadow: 0 -4px 0 #2a1f38; display: grid; gap: 8px; }
+aside header { display: grid; grid-template-columns: 1fr 48px 48px; gap: 8px; align-items: center; }
+aside h1 { font: 30px/1 'Jacquard 24', serif; }
+aside h1 small { font: 18px/1 'Jersey 10', monospace; color: var(--gold-lit); }
+aside header p { color: var(--quiet); font-size: 18px; min-height: 2.2em; }
+aside header button { font-size: 32px; height: 48px; }
+aside button, .bare nav button, .notes button { background: var(--panel-shade); padding: 0 8px; font-size: 19px; }
+aside button[aria-pressed=true] { background: #6b4a86; box-shadow: inset 0 -4px 0 var(--gold); }
+aside button:disabled { color: #a798b4; }
+.names { min-height: 44px; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -12px; padding: 0 12px; }
+.names button { flex: none; text-align: left; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 8px; }
+.names i { width: 20px; height: 20px; background: var(--felt-here); box-shadow: 0 -4px 0 var(--rim); margin-top: 4px; }
+.row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.row.four { grid-template-columns: repeat(4, 1fr); }
+aside .row button, .bare .row button { padding: 0 2px; font-size: 18px; }
+.about { display: none; }
+
+@media (min-width: 900px), (orientation: landscape) and (min-width: 640px) {
+  .page { grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(300px, 26vw, 330px); }
+  aside { overflow-y: auto; align-content: start; box-shadow: -4px 0 0 #2a1f38; }
+  .row.four { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 900px) and (min-height: 600px) {
+  aside { padding: 20px; gap: 12px; }
+  .names { display: grid; grid-template-columns: 1fr 1fr; margin: 0; padding: 0; overflow: visible; }
+  .about { display: grid; gap: 8px; color: var(--quiet); }
+}
+.bare { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.bare nav { display: grid; grid-template-columns: 48px 1fr 48px 72px; gap: 6px; align-items: center; text-align: center; background: #0d0913; padding: 4px 8px 6px; }
+.bare nav b { font: 26px/1 'Jacquard 24', serif; }
+.bare nav button[aria-pressed=true] { background: #6b4a86; box-shadow: inset 0 -4px 0 var(--gold); }
+.bare .row { grid-column: 1 / -1; }
+@media (orientation: landscape) { .bare nav { grid-template-columns: 48px 200px 48px 72px 1fr; } .bare .row { grid-column: 5; } }
+.bare nav[hidden] { display: none; }
+.bare .view { grid-row: 2; place-content: stretch; }
+
+/* Words that lie on the room get a plate. On a computer the canvas draws it, under the portrait. */
+html:not([data-env=back-room]) [data-kind=tall] .tb-you { width: max-content !important; background: var(--night); padding: 0 8px; margin-left: -8px; }
+.notes { position: fixed; inset: 0; overflow-y: auto; background: var(--night); z-index: 9; -webkit-overflow-scrolling: touch; }
+.notes > div { max-width: 720px; margin: 0 auto; padding: 16px 16px 48px; display: grid; gap: 12px; font-size: 20px; line-height: 1.25; }
+.notes .head { display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; background: var(--night); padding: 8px 0; }
+.notes h1 { font: 34px/1 'Jacquard 24', serif; }
+.notes h2 { font-size: 26px; color: var(--gold-lit); margin-top: 12px; }
+.notes ol, .notes ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.notes ol p { margin-top: 6px; }
+.notes b { font-weight: 400; color: var(--gold-lit); }
+.notes table { border-collapse: collapse; width: 100%; font-size: 18px; }
+.notes th { font-weight: 400; text-align: left; }
+.notes td, .notes thead th:not(:first-child) { text-align: right; }
+.notes thead th { color: var(--quiet); vertical-align: bottom; }
+.notes td, .notes th { padding: 7px 0 7px 8px; border-bottom: 2px solid #2a1f38; }
+.notes th:first-child { padding-left: 0; }

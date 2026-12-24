@@ -2,6 +2,8 @@ import type { Card } from 'poker-hands';
 import { evaluate, makingCards } from 'poker-hands';
 import { rowOfSpot, type RowIndex } from '@scoop/rules';
 import { buzz, CH, COL, CW, drawCard, feel, newCard, S, stepCard, type CardBody, type Scene, type Stage } from '../kit/index.ts';
+import { drawBoard } from '../rooms/draw.ts';
+import { room } from '../rooms/rooms.ts';
 import { drawBanner, slam, type Banner } from './banner.ts';
 import type { BoardResult } from './run.ts';
 
@@ -187,6 +189,7 @@ export class BoardScene implements Scene {
   }
   private felt(x: number, y: number, w: number, h: number): void {
     const s = this.stage, r = 6;
+    if (room().scenery) return drawBoard(s, x, y, w, h);
     s.box(x, y - r, w, h + r * 2, COL.wood);
     s.box(x - r, y, w + r * 2, h, COL.wood);
     s.box(x, y + h, w, r, COL.wood2);

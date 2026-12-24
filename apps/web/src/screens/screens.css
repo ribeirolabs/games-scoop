@@ -109,7 +109,8 @@
 /* ---- Waiting room */
 .lobby { padding-bottom: 0; }
 .lobby-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-.lobby-code { margin: 0 calc(var(--side) * -1); padding: 12px calc(var(--side) + 0px) 16px; background: var(--felt); box-shadow: 0 -12px 0 var(--wood), 0 12px 0 var(--wood), 0 18px 0 var(--wood-shade); text-align: center; }
+.lobby-code { margin: 0 calc(var(--side) * -1); padding: 12px calc(var(--side) + 0px) 16px; background: var(--room-table); box-shadow: 0 -12px 0 var(--room-rim), 0 12px 0 var(--room-rim), 0 18px 0 var(--room-rim-low); text-align: center; }
+.lobby-code .pink { color: var(--room-ink); }
 .code-big { font-size: 104px; line-height: 104px; user-select: text; -webkit-user-select: text; }
 .lobby-invite { margin-top: 4px; }
 .lobby-invite .share { flex: 0 0 104px; }
@@ -280,11 +281,12 @@
 .settings-me > div { flex: 1; line-height: 24px; }
 .settings-me .key { width: 92px; padding: 0; }
 .suits { display: flex; gap: 20px; padding: 14px 18px; background: var(--cream); box-shadow: 0 4px 0 #c9a97c; width: fit-content; }
+.backs.places .backs-all { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
 .backs legend { font-size: 26px; margin-bottom: 14px; }
 .backs-all { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 16px 12px; justify-items: center; padding: 4px 0; }
 .backs-all label { display: grid; justify-items: center; gap: 10px; font-size: 18px; line-height: 18px; white-space: nowrap; }
 .backs-all .locked { cursor: default; color: var(--quiet); }
-.backs-all .locked img { filter: brightness(.5) saturate(.6); }
+.backs-all .locked :is(img, canvas) { filter: brightness(.5) saturate(.6); }
 @media (min-width: 600px) {
   .settings .panel, .settings .panel + .panel { background: var(--panel); padding: 32px; border: 0; box-shadow: 4px 0 0 var(--edge), -4px 0 0 var(--edge), 0 -4px 0 var(--edge), 0 4px 0 var(--edge-low); }
   .settings-panels { width: 100%; max-width: 560px; margin: 4px auto; gap: 32px; }

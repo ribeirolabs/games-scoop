@@ -1,6 +1,6 @@
 import type { TableView } from '@scoop/protocol';
 import { SPOT_COUNT } from '@scoop/rules';
-import type { Back } from '../settings.ts';
+import type { Back, RoomId } from '../settings.ts';
 import type { Done } from '../solo/run.ts';
 
 /**
@@ -21,14 +21,19 @@ export const XP = {
 const FIRST = 150, STEP = 75;
 
 export type Unlock =
-  | { kind: 'back'; id: Back; level: number };
-// Rooms come next: add `{ kind: 'room'; id: ...; level: number }`, and the even levels are free for them.
+  | { kind: 'back'; id: Back; level: number }
+  | { kind: 'room'; id: RoomId; level: number };
 
 /** In the order they open. The three backs from the start are level 1, which everyone has. */
-export const UNLOCKS: readonly Unlock[] = ([
+const BACK_LEVELS: readonly Unlock[] = ([
   ['lattice', 1], ['moon', 1], ['palm', 1],
   ['harlequin', 2], ['pinstripe', 3], ['bricks', 5], ['koi', 7], ['bamboo', 9], ['deco', 11], ['cat', 13], ['thirteen', 15],
 ] as const).map(([id, level]) => ({ kind: 'back', id, level }));
+/** The places, on even levels from 4. The first ones are the most different from each other. */
+const ROOM_LEVELS: readonly Unlock[] = ([
+  ['back-room', 1], ['night-train', 4], ['laundromat', 6], ['mountain-hut', 8], ['aquarium', 10], ['ships-cabin', 12], ['projection-booth', 14], ['rooftop', 16],
+] as const).map(([id, level]) => ({ kind: 'room', id, level }));
+export const UNLOCKS: readonly Unlock[] = [...BACK_LEVELS, ...ROOM_LEVELS].sort((a, b) => a.level - b.level);
 
 /** All the experience a level takes, from nothing. */
 export const xpFor = (level: number): number => { const n = level - 1; return FIRST * n + (STEP * n * (n - 1)) / 2; };

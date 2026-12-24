@@ -2,6 +2,8 @@ import type { SeatView, SeatIndex, Showdown } from '@scoop/protocol';
 import { ROW_INDEXES, ROW_SIZES, type RowIndex } from '@scoop/rules';
 import { makingCards, sortHand, type Card } from 'poker-hands';
 import { buzz, COL, drawCard, feel, hiss, newCard, px, S, sprite, stepCard, still, wake, type CardBody, type Scene, type Stage } from '../../kit/index.ts';
+import { drawRoom, drawSlab, drawTable as drawPlaceTable } from '../../rooms/draw.ts';
+import { room } from '../../rooms/rooms.ts';
 import { handName, signed, text } from '../../text/index.ts';
 import { makeScript, sum, type Step, type StepOf } from './script.ts';
 import { foulReason, namesOf, say, wrongRow } from './words.ts';
@@ -607,6 +609,7 @@ export class ShowdownScene implements Scene {
 
   private drawTable(): void {
     const { stage } = this, { g, W, H, ox } = stage;
+    if (room().scenery) return this.drawPlace();
     stage.cover(COL.felt);
     g.save();
     g.translate(ox, -30);
@@ -623,8 +626,28 @@ export class ShowdownScene implements Scene {
     }
   }
 
+  /** The same table as while arranging, seen from closer by. */
+  private drawPlace(): void {
+    const { stage } = this, { W, H, ox } = stage, y = this.duel ? 88 : 80, half = this.half;
+    stage.cover(room().wall);
+    if (half) {
+      const table = { x: ox - half, y, w: half * 2, h: H - y + 8 };
+      drawRoom(stage, { kind: 'wide', table, bar: H, open: true });
+      drawPlaceTable(stage, table, 0, false, true);
+    } else {
+      drawRoom(stage, { kind: 'tall', hx: ox + (this.duel ? 116 : 66) }, y);
+      drawSlab(stage, y);
+    }
+  }
+  /** Half the width of a table that stands free in its room. 0 when it fills the screen. */
+  private get half(): number {
+    const { W } = this.stage;
+    return room().scenery && W > 700 ? Math.max(292, Math.min(400, W * 0.335)) : 0;
+  }
+
   private drawHead(): void {
     const { stage, playing } = this, { g } = stage, x = stage.ox - 178, hop = this.scoreHop;
+    if (room().scenery) stage.box(x - 10, 6, 150, 72, COL.night);
     stage.drawBits(true);
     stage.text(text.common.you, x, 18, 20, COL.lilac, { align: 'left' });
     if (this.match !== undefined) stage.text(text.showdown.match(signed(this.match)), x + 38, 18, 20, COL.lilac, { align: 'left' });
@@ -686,7 +709,7 @@ export class ShowdownScene implements Scene {
     const { stage } = this;
     if (heldBefore || this.over || this.banner) return;
     if (this.hintBelow) stage.text(text.showdown.hold, stage.ox, stage.H - 18, 20, COL.lilac);
-    else stage.text(text.showdown.hold, stage.W - 18, stage.H - 20, 20, COL.lilac, { align: 'right' });
+    else stage.text(text.showdown.hold, this.half ? stage.ox + this.half - 40 : stage.W - 18, stage.H - 20, 20, COL.lilac, { align: 'right' });
   }
 
   /** The others' faces over a banner. */
@@ -696,7 +719,7 @@ export class ShowdownScene implements Scene {
     if (banner.kind !== 'scoop') return;
     this.lines.forEach((line, k) => {
       stage.g.globalAlpha = line.satOut ? 0.45 : 1;
-      stage.face(line.face, stage.ox - 30 + (k - (this.n - 1) / 2) * 88, 114 + this.dy + line.hop * 0.16, 2.6, COL.wood, line.shocked);
+      stage.face(line.face, stage.ox - 30 + (k - (this.n - 1) / 2) * 88, 114 + this.dy + line.hop * 0.16, 2.6, room().rim, line.shocked);
       stage.g.globalAlpha = 1;
     });
   }
@@ -710,9 +733,9 @@ export class ShowdownScene implements Scene {
     }
     const y = this.bannerY, all = b.kind === 'scoop' && b.all, bad = b.kind === 'scooped';
     const h = px((all ? 118 : 78) * Math.min(1, b.t / 0.12)), w = W + 80;
-    stage.box(-40, y - h - 8, w, h * 2 + 16, all ? '#ffe1a0' : bad ? COL.panelEdge : COL.wood);
-    stage.box(-40, y + h + 8, w, 5, all ? COL.dk : bad ? COL.panelShade : COL.wood2);
-    stage.box(-40, y - h, w, h * 2, all ? COL.gold : bad ? '#1a1024' : '#4d1429');
+    stage.box(-40, y - h - 8, w, h * 2 + 16, all ? '#ffe1a0' : bad ? COL.panelEdge : room().rim);
+    stage.box(-40, y + h + 8, w, 5, all ? COL.dk : bad ? COL.panelShade : room().rimLow);
+    stage.box(-40, y - h, w, h * 2, all ? COL.gold : bad ? '#1a1024' : room().tone.band);
     if (b.kind === 'scooped') { // it lands, then sags
       const u = Math.min(1, b.t / 0.2), sag = Math.min(1, Math.max(0, b.t - 0.75) / 0.5), e = sag * sag * (3 - 2 * sag);
       g.save();
