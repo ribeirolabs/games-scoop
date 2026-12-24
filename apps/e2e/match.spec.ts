@@ -204,6 +204,16 @@ test('four players finish a match, through lost signal, a missed clock and a rel
     for (const p of players) expect(p.view.facts, p.name).toEqual(facts);
     await igor.watchUntil(en.standings.playAgain);
     for (const p of players) expect(await p.finalTotals(), p.name).toEqual(totals);
+    // Every hand they finished gave experience once, through all of the above.
+    for (const p of players) {
+      const best = Math.max(...Object.values(totals)), hands = [...p.shown.values()].flatMap(({ seats, rows, result }) => {
+        const i = seats.indexOf(p.view.you), mine = result.players[i];
+        return mine && rows[i] ? [10 + (mine.status === 'played' ? 5 : 0) + Math.ceil(Math.max(0, mine.points) / 2)] : [];
+      });
+      if (totals[p.name] === best && best > 0) hands.push(50);
+      const kept = await p.page.evaluate(() => JSON.parse(localStorage.getItem('scoop.xp') ?? '{"hands":{}}') as { hands: Record<string, number> });
+      expect(Object.values(kept.hands).sort(), p.name).toEqual(hands.sort());
+    }
   });
 
   await test.step('play again: everyone back in the waiting room at zero', async () => {

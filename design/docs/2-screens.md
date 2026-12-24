@@ -39,7 +39,7 @@ Home ─┬─ Play with friends → New table → Waiting room ─┐
 | Solo, one hand (without the clock in the picture) | PixelSolo, PixelSoloResult | use the phone table |
 | Solo, two hands (same) | PixelTwoHands | PixelTwoHandsPhone |
 | How to play, points | PixelHowTo, PixelPoints | PixelHowToPhone |
-| Settings | PixelSettings | PixelSettingsPhone |
+| Settings (the pictures show three card backs and no level) | PixelSettings | PixelSettingsPhone |
 | Players and cards | PixelPlayers, PixelCards | |
 
 Where a still picture and the feel test disagree, the feel test wins: it is newer.
@@ -60,6 +60,11 @@ Where a still picture and the feel test disagree, the feel test wins: it is newe
 - **Only you are left:** nobody plays on alone. When only one player is not away, the match stops at that moment, with no clock and nothing dealt. That player waits, ends the match (the podium, with the points so far) or leaves. When someone is back the next round starts by itself. Host or not makes no difference. A showdown that is running is watched to its end first. After the last round there is nothing to stop.
 - **A round cut short** counts when two hands were finished: set, or left behind with all 13 placed. Whoever was still arranging sits it out. Otherwise it is called off, no points either way, and the same round number is dealt again.
 - **Two hands:** hand names and points on the boards stay hidden until both hands are set.
+- **Experience (XP):** 10 for every hand with all 13 cards placed, 5 more without a foul, and half its points, rounded up. Losing takes nothing away. Winning a match, or sharing first place, gives 50. The same alone and with friends. It opens card backs, which are looks and nothing else. No daily bonuses, no streaks, nothing to buy. Asked for by Igor, half the points included.
+- **Levels:** level 2 takes 150 XP, and each one after that 75 more than the last. Backs open at levels 2, 3, 5, 7, 9, 11, 13 and 15; the even levels in between are kept free for rooms. A solo run gives about 190. At a run a day and two matches a week, the first back comes in the first run and the last after about five weeks. The numbers are in `apps/web/src/xp/xp.ts`.
+- **Where XP shows:** one quiet line after a solo hand and a run, a corner of the standings and the podium, and above the card backs in Settings. A new back takes the place of that line, once, with "Use it". Never while arranging: Settings opened from a game show only the backs you have, and no level.
+- **Card backs:** Keyhole, Moonlit and Palm court from the start. Then Harlequin, Pinstripe, Back wall, Carp pond, Bamboo, Matinee, House cat and Thirteen. Locked ones are dimmed and say their level. Everyone sees the whole table in their own back; it is not sent to anyone.
+- **XP stays on the device,** as a list of the hands that counted, so the same hand never counts twice. Resetting the solo records leaves it alone.
 - **Four colours:** spades dark, hearts red, diamonds blue, clubs green. A setting returns to two colours.
 
 ## Look

@@ -292,7 +292,7 @@ export const en = {
       title: 'Settings', nameAndFace: 'Name and face', noName: 'No name yet', change: 'Change',
       music: ['Music', 'Low and jazzy'], sound: ['Card sounds', 'Deals, swaps and the clock'], soundOnPhone: 'Plays in silent mode. Stops other music', vibration: ['Vibration', 'Phones only, last 10 seconds'],
       lessMotion: ['Less motion', 'No card flips or flicker'], fourColours: ['Four colours', 'A colour for each suit'],
-      back: 'Card back', backs: { lattice: 'Keyhole', moon: 'Moonlit', palm: 'Palm court' },
+      back: 'Card back', backs: { lattice: 'Keyhole', moon: 'Moonlit', palm: 'Palm court', harlequin: 'Harlequin', pinstripe: 'Pinstripe', bricks: 'Back wall', koi: 'Carp pond', bamboo: 'Bamboo', deco: 'Matinee', cat: 'House cat', thirteen: 'Thirteen' },
     },
     leave: { title: 'Leave the table?', waiting: 'Your seat goes to whoever sits down next.', playing: 'The game goes on without you. The same link brings you back.',
       /** You are one of the last two, or the last one. */
@@ -337,6 +337,17 @@ export const en = {
     /** The link closed with no error, and the player did not leave. */
     elsewhere: { title: 'Your seat is open on another screen', say: 'Carry on there, or bring it here.' },
     soloOnly: { title: 'This copy plays solo only', sayPlain: 'Playing with friends needs the online version.', say: (code: string) => `Table ${code} is somewhere else. Ask your friend for the link to the online version.` },
+  },
+
+  /** Experience, and what it opens. */
+  xp: {
+    gain: (n: number) => `+${n} XP`,
+    level: (n: number) => `Level ${n}`,
+    toGo: (level: number, left: number) => `Level ${level}, ${left} to go`,
+    outOf: (into: number, of: number) => `${into} of ${of} XP`,
+    how: 'Each hand gives 10 XP, 5 more without a foul, and half its points. Winning a match gives 50.',
+    newBack: (n: number) => (n === 1 ? 'New card back' : 'New card backs'), newShort: 'New back',
+    use: 'Use it', used: 'In use', close: 'Close',
   },
 
   /** One hand, two hands, records. */
