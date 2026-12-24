@@ -2,6 +2,8 @@ import { suitOf, valueOf, type Card } from 'poker-hands';
 import { ROW_INDEXES, rowOfSpot, SPOT_COUNT, type Spots } from '@scoop/rules';
 import type { ArrangeProps } from '../contracts.ts';
 import { buzz, CH, COL, CW, drawCard, feel, hiss, newCard, px, S, stepCard, still, wake, type CardBody, type Scene, type Stage } from '../kit/index.ts';
+import { drawBoard, drawRim, drawRoom, drawSlab, drawTable, drawThing } from '../rooms/draw.ts';
+import { room } from '../rooms/rooms.ts';
 import { settings } from '../settings.ts';
 import { text } from '../text/index.ts';
 import { arrange, cardAt, clearBoards, fillRest, inOrder, isComplete, landing, moveTo, sortHand, spotOf, strongestFirst, tap, together, toHand, whereIs, type Arrangement, type Place, type Sort, type Spot } from './arrangement.ts';
@@ -44,6 +46,7 @@ const DOUBT = 4000;
 /** The ring around a held finger, from its middle, in screen pixels. Wide enough to see past a fingertip. */
 const RING = { finger: 46, mouse: 26 };
 const DOTS = 16;
+const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v));
 /** Between two cards landing, seconds. */
 const RUN = 0.05;
 const how = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches ? 'click' : 'tap';
@@ -337,7 +340,7 @@ export class TableScene implements Scene {
     const to = spotOf(this.cards, card), stage = this.stage, at = this.at;
     if (!to || !stage || !at) return;
     const [x, y] = spotXY(at, to.board, to.spot);
-    void stage.wait(90).then(() => stage.spark(x + this.aside(to.board), y + 36 * at.boardScale, 5, ['#8a3654', COL.felt2]));
+    void stage.wait(90).then(() => stage.spark(x + this.aside(to.board), y + 36 * at.boardScale, 5, [room().tone.spotOn, room().tone.spotEdge]));
   }
   /** Moves cards to a row or back to the hand, and lets everyone see, hear and feel it. */
   private carry(cards: readonly Card[], next: Arrangement, keepSort = true): void {
@@ -707,13 +710,16 @@ export class TableScene implements Scene {
     const stage = this.stage!, at = this.at!, wide = at.kind === 'wide', { props } = this;
     // Without a clock the rim is plain wood.
     const [part, hot] = this.left === null ? [0, false] : [Math.min(1, this.left / props.clock!), this.left <= 10.01];
-    stage.cover(COL.night);
-    if (this.oval) this.flame(...drawOval(stage, this.oval, part, hot), hot, part);
+    const { scenery, wall, tray, rimLow } = room();
+    stage.cover(wall);
+    if (scenery) this.drawPlace(part, hot);
+    else if (this.oval) this.flame(...drawOval(stage, this.oval, part, hot), hot, part);
     else this.drawFlat(part, hot);
     this.drawSpots();
-    if (at.lamp !== null) drawLamp(stage, at.lamp);
-    if (at.shelf) drawShelf(stage, at.shelf);
-    if (at.tray) frame(stage, at.tray, '#22182e', '#4b3668');
+    // The lamp and the cat's shelf belong to the back room. Elsewhere there is company enough.
+    if (at.lamp !== null && !scenery) drawLamp(stage, at.lamp);
+    if (at.shelf && !scenery) drawShelf(stage, at.shelf);
+    if (at.tray) frame(stage, at.tray, tray, scenery ? rimLow : '#4b3668');
     this.drawHints();
     const now = Date.now(), totals = [props.me.total, ...props.others.map((o) => o.total)], ranked = new Set(totals).size > 1, best = Math.max(...totals);
     const alone = totals.filter((t) => t === best).length === 1;
@@ -729,6 +735,50 @@ export class TableScene implements Scene {
     this.drawRing();
     stage.drawPops();
     stage.drawBits();
+  }
+  /** Anywhere but in the back room: what is around the table, then the table. */
+  private drawPlace(part: number, hot: boolean): void {
+    const stage = this.stage!, at = this.at!, { W, H } = stage, { front } = room(), P = 3, seated = this.seats.length;
+    if (at.kind === 'tall') {
+      const { y, h } = this.table, clock = at.clock ? at.clock.x + 44 : at.guide.x - 84;
+      drawRoom(stage, { kind: 'tall', hx: (clock + at.guide.x) / 2 }, y);
+      drawSlab(stage, y);
+      if (!at.tabs && !this.isSet) drawThing(stage, W - Math.max(48, (W / 2 - 96 * at.boardScale) / 2), spotXY(at, 0, 0)[1]);
+      stage.box(-40, y + h, W + 80, H - y - h + 40, front);
+      drawRim(stage, -40, y + h, W + 80);
+      if (part > 0) {
+        stage.box(0, y, W * part, P * 2, hot ? COL.coral : COL.gold);
+        stage.box(0, y + P * 2, W * part, P, hot ? COL.red : COL.dk);
+      }
+      this.flame(W * part, y + 4, hot, part);
+      this.plates();
+      return;
+    }
+    const under = at.bar.y - 10;
+    if (at.oval) {
+      const [t] = at.tables, x = at.boardX[0]!, k = at.boardScale;
+      // Without row names the table can be narrower, so that more of the room shows beside the players.
+      const half = Math.min(t!.w / 2, clamp(W * 0.335, at.labels ? 292 : 160 * k + 80, 400));
+      // Side by side with the score there may be no room on the right. Then the table takes it all.
+      const all = !seated && t!.x + t!.w - (x + half) < 96, top = seated ? 58 : t!.y, r = { x: all ? t!.x : x - half, y: top, w: all ? t!.w : half * 2, h: t!.y + t!.h - top - 4 };
+      drawRoom(stage, { kind: 'wide', table: r, bar: under, open: seated < 2, alone: all }, under);
+      const end = drawTable(stage, r, part, hot);
+      drawThing(stage, x + Math.min(205 * Math.max(1, k), r.w / 2 - 78), spotXY(at, 0, 0)[1] + 4);
+      this.flame(...end, hot, part);
+    } else for (const t of at.tables) drawBoard(stage, t.x + 3, t.y + 2, t.w - 6, t.h - 10);
+    stage.box(-40, under, W + 80, H - under + 40, front);
+    drawRim(stage, -40, under, W + 80);
+    this.plates();
+  }
+  /** Words never lie on the room itself. In a wide one their own box is drawn here, because it goes under your face. */
+  private plates(): void {
+    const stage = this.stage!, { clock, you, kind } = this.at!;
+    if (clock && !clock.box) stage.box(clock.x - 42, clock.y - 20, 84, 38, COL.night);
+    if (kind !== 'wide' || !this.seats.length) return;
+    // The words are HTML and never smaller than 18 pixels, so on a phone on its side they are wide for the table.
+    const u = this.pixels();
+    stage.g.font = `${clamp(u * 18, 18, 26) / u}px 'Jersey 10'`;
+    stage.box(you.x - 6, you.y - 6, 80 + stage.g.measureText(text.menus.game.round(10, 10)).width, 74, COL.night);
   }
   /** Phones, tablets and two boards: straight wood along the top, burning down like a fuse. */
   private drawFlat(part: number, hot: boolean): void {
@@ -761,32 +811,32 @@ export class TableScene implements Scene {
   private flame(x: number, y: number, hot: boolean, part: number): void {
     if (part >= 1 || part <= 0) return;
     const stage = this.stage!;
-    if (this.oval) stage.box(x - 6, y - 6, 12, 12, COL.cream);
+    if (this.at!.oval) stage.box(x - 6, y - 6, 12, 12, COL.cream);
     else stage.box(x - 4, y - 8, 8, 16, COL.cream);
     if (hot && !still && Math.random() < 0.5 && this.phase === 'play') {
       stage.bits.push({ x, y: y - 2, vx: 20 + Math.random() * 60, vy: -60 - Math.random() * 90, c: [COL.lit, COL.coral, COL.cream][Math.floor(Math.random() * 3)]!, s: 4, l: 0.3 + Math.random() * 0.2 });
     }
   }
   private drawSpots(): void {
-    const stage = this.stage!, at = this.at!, g = stage.g, k = at.boardScale, shift = at.kind === 'tall' ? this.table.y - at.tables[0]!.y : 0;
+    const stage = this.stage!, at = this.at!, { tone } = room(), g = stage.g, k = at.boardScale, shift = at.kind === 'tall' ? this.table.y - at.tables[0]!.y : 0;
     this.cards.boards.forEach((spots, board) => {
       if (at.tabs && board !== this.board) return;
       const x0 = at.boardX[board]!;
-      if (at.labels) for (const row of ROW_INDEXES) stage.text(text.cards.rows[row]!, x0 + at.labels.x, spotXY(at, board, [0, 3, 8][row]!)[1] + shift, at.labels.size, '#f0d3d8', { align: 'right' });
+      if (at.labels) for (const row of ROW_INDEXES) stage.text(text.cards.rows[row]!, x0 + at.labels.x, spotXY(at, board, [0, 3, 8][row]!)[1] + shift, at.labels.size, tone.label, { align: 'right' });
       if (at.kind === 'wide' && this.cards.boards.length > 1) {
         const t = at.tables[board]!;
         stage.text(text.arrange.hand(board + 1), t.x + 16, t.y + 27, 20, COL.cream, { align: 'left' });
-        stage.text(text.arrange.placed(spots.filter(Boolean).length), t.x + t.w - 16, t.y + 27, 17, '#f0d3d8', { align: 'right' });
+        stage.text(text.arrange.placed(spots.filter(Boolean).length), t.x + t.w - 16, t.y + 27, 17, tone.label, { align: 'right' });
       }
       for (let spot = 0; spot < SPOT_COUNT; spot++) {
         const [x, y] = spotXY(at, board, spot), on = !!this.hover && this.aim.some((q) => q.board === board && q.spot === spot);
-        stage.box(x - 29 * k, y + shift - 43 * k, 58 * k, 86 * k, on ? '#8a3654' : '#561a31');
-        g.strokeStyle = on ? COL.lit : '#7d2c4a';
+        stage.box(x - 29 * k, y + shift - 43 * k, 58 * k, 86 * k, on ? tone.spotOn : tone.spot);
+        g.strokeStyle = on ? COL.lit : tone.spotEdge;
         g.lineWidth = on ? 4 : 2;
         g.strokeRect(x - 28 * k, y + shift - 42 * k, 56 * k, 84 * k);
       }
     });
-    if (this.phase === 'play' && !this.drag && this.cards.hand.length === this.props.dealt.length) stage.text((this.selected.length ? text.arrange.hintRow : text.arrange.hint)[how], at.boardX[at.tabs ? this.board : 0]!, spotXY(at, 0, 5)[1], 24 * Math.min(1, k), '#f0d3d8');
+    if (this.phase === 'play' && !this.drag && this.cards.hand.length === this.props.dealt.length) stage.text((this.selected.length ? text.arrange.hintRow : text.arrange.hint)[how], at.boardX[at.tabs ? this.board : 0]!, spotXY(at, 0, 5)[1], 24 * Math.min(1, k), tone.label);
   }
   /** What a tap does now, and how to do the two things that have no button, where they have none. */
   private drawHints(): void {
@@ -799,7 +849,7 @@ export class TableScene implements Scene {
       if (length && at.tray) return stage.text(say, x - (CW / 2) * at.handScale - 24, y, 20, COL.lilac, { align: 'right' });
       return stage.text(say, at.hand.x, length ? y + (CH / 2) * at.handScale + 26 : y, 20, COL.lilac);
     }
-    if (!at.keys && length === this.props.dealt.length && !picked) stage.text(text.arrange.hintFill, at.boardX[at.tabs ? this.board : 0]!, spotXY(at, 0, 10)[1], 20 * Math.min(1, at.boardScale), '#f0d3d8');
+    if (!at.keys && length === this.props.dealt.length && !picked) stage.text(text.arrange.hintFill, at.boardX[at.tabs ? this.board : 0]!, spotXY(at, 0, 10)[1], 20 * Math.min(1, at.boardScale), room().tone.label);
   }
   /** Dots that light up around a held finger. With less motion they are all lit at once and stay so. */
   private drawRing(): void {

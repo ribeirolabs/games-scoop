@@ -300,6 +300,7 @@ export const en = {
       music: ['Music', 'Low and jazzy'], sound: ['Card sounds', 'Deals, swaps and the clock'], soundOnPhone: 'Plays in silent mode. Stops other music', vibration: ['Vibration', 'Phones only, last 10 seconds'],
       lessMotion: ['Less motion', 'No card flips or flicker'], fourColours: ['Four colours', 'A colour for each suit'],
       back: 'Card back', backs: { lattice: 'Keyhole', moon: 'Moonlit', palm: 'Palm court', harlequin: 'Harlequin', pinstripe: 'Pinstripe', bricks: 'Back wall', koi: 'Carp pond', bamboo: 'Bamboo', deco: 'Matinee', cat: 'House cat', thirteen: 'Thirteen' },
+      room: 'Place', rooms: { 'back-room': 'The back room', 'night-train': 'Night train', laundromat: 'Laundromat', 'mountain-hut': 'Mountain hut', aquarium: 'Aquarium', 'ships-cabin': 'Ship’s cabin', 'projection-booth': 'Projection booth', rooftop: 'Rooftop' },
     },
     leave: { title: 'Leave the table?', waiting: 'Your seat goes to whoever sits down next.', playing: 'The game goes on without you. The same link brings you back.',
       /** You are one of the last two, or the last one. */
@@ -353,8 +354,10 @@ export const en = {
     toGo: (level: number, left: number) => `Level ${level}, ${left} to go`,
     outOf: (into: number, of: number) => `${into} of ${of} XP`,
     how: 'Each hand gives 10 XP, 5 more without a foul, and half its points. Winning a match gives 50.',
-    newBack: (n: number) => (n === 1 ? 'New card back' : 'New card backs'), newShort: 'New back',
-    use: 'Use it', used: 'In use', close: 'Close',
+    /** Card backs and places, how many of each. */
+    fresh: (backs: number, rooms: number) => (backs && rooms ? 'New looks' : rooms ? (rooms === 1 ? 'New place' : 'New places') : backs === 1 ? 'New card back' : 'New card backs'),
+    freshShort: (backs: number, rooms: number) => (backs && rooms ? 'New looks' : rooms ? (rooms === 1 ? 'New place' : 'New places') : backs === 1 ? 'New back' : 'New backs'),
+    use: 'Use it', used: 'In use', close: 'Close', see: 'See them',
   },
 
   /** One hand, two hands, records. */

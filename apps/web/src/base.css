@@ -5,11 +5,16 @@
   --coral: #ff9a7a; --red: #c42f3a; --ink: #1c1226;
   /* What the phone covers: the status bar, the island, the home indicator. A part that fills the screen takes `safe`. */
   --safe-top: env(safe-area-inset-top, 0px); --safe-right: env(safe-area-inset-right, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); --safe-left: env(safe-area-inset-left, 0px);
+  /* The place the table stands in. src/rooms/rooms.ts sets these for any but the back room. */
+  --room-table: #64203a; --room-ink: #e6c6cc; --room-wall: var(--night); --room-front: var(--night); --room-floor: var(--night); --room-rim: var(--wood); --room-rim-low: var(--wood-shade);
   --panel: #2a1f38; --panel-edge: #5b4478; --panel-shade: #3a2c4a; --panel-low: #241a30;
 }
 * { box-sizing: border-box; min-width: 0; }
 html, body, #root { height: 100%; }
 body { margin: 0; background: var(--night); color: var(--cream); font: 20px/1.1 'Jersey 10', 'Courier New', monospace; -webkit-tap-highlight-color: transparent; }
+/* Around the notch and the edges, what the picture next to it has. */
+.show-around { position: absolute; inset: 0; background: linear-gradient(var(--room-wall) 50%, var(--room-floor) 0); }
+@media (orientation: landscape) { .show-around { background: var(--room-wall); } }
 .safe { position: absolute; inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); }
 h1, h2, h3, p { margin: 0; font-weight: 400; }
 img { image-rendering: pixelated; }

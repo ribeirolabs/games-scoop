@@ -68,10 +68,14 @@ Where a still picture and the feel test disagree, the feel test wins: it is newe
 - **Only you are left:** nobody plays on alone. When only one player is not away, the match stops at that moment, with no clock and nothing dealt. That player waits, ends the match (the podium, with the points so far) or leaves. When someone is back the next round starts by itself. Host or not makes no difference. A showdown that is running is watched to its end first. After the last round there is nothing to stop.
 - **A round cut short** counts when two hands were finished: set, or left behind with all 13 placed. Whoever was still arranging sits it out. Otherwise it is called off, no points either way, and the same round number is dealt again.
 - **Two hands:** hand names and points on the boards stay hidden until both hands are set.
-- **Experience (XP):** 10 for every hand with all 13 cards placed, 5 more without a foul, and half its points, rounded up. Losing takes nothing away. Winning a match, or sharing first place, gives 50. The same alone and with friends. It opens card backs, which are looks and nothing else. No daily bonuses, no streaks, nothing to buy. Asked for by Igor, half the points included.
-- **Levels:** level 2 takes 150 XP, and each one after that 75 more than the last. Backs open at levels 2, 3, 5, 7, 9, 11, 13 and 15; the even levels in between are kept free for rooms. A solo run gives about 190. At a run a day and two matches a week, the first back comes in the first run and the last after about five weeks. The numbers are in `apps/web/src/xp/xp.ts`.
-- **Where XP shows:** one quiet line after a solo hand and a run, a corner of the standings and the podium, and above the card backs in Settings. A new back takes the place of that line, once, with "Use it". Never while arranging: Settings opened from a game show only the backs you have, and no level.
+- **Experience (XP):** 10 for every hand with all 13 cards placed, 5 more without a foul, and half its points, rounded up. Losing takes nothing away. Winning a match, or sharing first place, gives 50. The same alone and with friends. It opens card backs and places, which are looks and nothing else. No daily bonuses, no streaks, nothing to buy. Asked for by Igor, half the points included.
+- **Levels:** level 2 takes 150 XP, and each one after that 75 more than the last. Backs open at levels 2, 3, 5, 7, 9, 11, 13 and 15, places at 4, 6, 8, 10, 12, 14 and 16. A solo run gives about 190. At a run a day and two matches a week, the first back comes in the first run and the last after about five weeks. The numbers are in `apps/web/src/xp/xp.ts`.
+- **Where XP shows:** one quiet line after a solo hand and a run, a corner of the standings and the podium, and above the card backs in Settings. A new back or place takes the place of that line, once, with "Use it". Several at once open in a box: press one to pick it, then "Use it", as often as you like. Whoever was already past a place's level when places arrived has it at once, and hears about it once. Never while arranging: Settings opened from a game show only what you have, and no level.
 - **Card backs:** Keyhole, Moonlit and Palm court from the start. Then Harlequin, Pinstripe, Back wall, Carp pond, Bamboo, Matinee, House cat and Thirteen. Locked ones are dimmed and say their level. Everyone sees the whole table in their own back; it is not sent to anyone.
+- **Places:** where the table stands. The back room from the start, then Night train, Laundromat, Mountain hut, Aquarium, Ship's cabin, Projection booth and Rooftop, the most different ones first. Chosen in Settings, under the card backs, with a small picture of each. It shows at once and is not sent to anyone. Approved by Igor from the prototype in `design/environments`.
+- **What a place changes:** the table, its edge and what is around it, while arranging, waiting and at the showdown, alone and with friends. Only the table's own colours: the waiting room, the boards after a solo hand, the podium. Nothing: the menus, the standings, the end of a run and everybody's hands laid open. Those have no table, and stay the same dark page.
+- **As easy to read everywhere:** every table is exactly as light as the back room's, only the hue differs. `asLightAs` in `apps/web/src/rooms/colour.ts` works that out and a test holds it. Words never lie on a room, always on the table, a panel or a dark plate. Nothing in a place reacts to the cards.
+- **What moves in a place:** one or two slow things around the table, never behind a card. Less motion stops them.
 - **XP stays on the device,** as a list of the hands that counted, so the same hand never counts twice. Resetting the solo records leaves it alone.
 - **Four colours:** spades dark, hearts red, diamonds blue, clubs green. A setting returns to two colours.
 
@@ -79,7 +83,7 @@ Where a still picture and the feel test disagree, the feel test wins: it is newe
 | | |
 |---|---|
 | Night (background) | `#17101f` |
-| Table | `#64203a`, lit `#6d2540` |
+| Table, in the back room | `#64203a`, lit `#6d2540`. The other places: `apps/web/src/rooms/places` |
 | Wood | `#a35a2a`, shade `#5a2c1c` |
 | Text | `#f6ead0`, quiet `#cdb9d8` |
 | Gold | `#f2b63c`, light `#ffd070`, shade `#a8661f` |

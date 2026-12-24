@@ -56,9 +56,9 @@ export function TableShape({ shape }: { shape: keyof typeof SHAPES }) {
       {h > 6 && (
         <g transform="scale(8)">
           <path d={blocks(wood, 0, 2, w, h)} fill="#0c0812" />
-          <path d={blocks(wood, 0, 1, w, h)} fill="#5a2c1c" />
-          <path d={blocks(wood, 0, 0, w, h)} fill="#a35a2a" />
-          <path d={blocks(felt, 3, 3, w - 6, h - 6)} fill="#64203a" />
+          <path d={blocks(wood, 0, 1, w, h)} fill="var(--room-rim-low)" />
+          <path d={blocks(wood, 0, 0, w, h)} fill="var(--room-rim)" />
+          <path d={blocks(felt, 3, 3, w - 6, h - 6)} fill="var(--room-table)" />
         </g>
       )}
     </svg>
