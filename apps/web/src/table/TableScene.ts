@@ -4,7 +4,7 @@ import type { ArrangeProps } from '../contracts.ts';
 import { buzz, CH, COL, CW, drawCard, feel, hiss, newCard, px, S, stepCard, still, wake, type CardBody, type Scene, type Stage } from '../kit/index.ts';
 import { settings } from '../settings.ts';
 import { text } from '../text/index.ts';
-import { arrange, cardAt, clearBoards, fillRest, inOrder, isComplete, landing, moveTo, sortHand, spotOf, tap, together, toHand, whereIs, type Arrangement, type Place, type Sort, type Spot } from './arrangement.ts';
+import { arrange, cardAt, clearBoards, fillRest, inOrder, isComplete, landing, moveTo, sortHand, spotOf, strongestFirst, tap, together, toHand, whereIs, type Arrangement, type Place, type Sort, type Spot } from './arrangement.ts';
 import { drawLamp, drawShelf } from './corner.ts';
 import { Press } from './hold.ts';
 import { handXY, inside, layoutTable, spotXY, zoneAt, type Layout } from './layout.ts';
@@ -413,7 +413,7 @@ export class TableScene implements Scene {
     this.selected = [];
     this.settle();
     this.change(fillRest(this.cards, this.board));
-    const cards = hand.filter((c) => spotOf(this.cards, c));
+    const cards = strongestFirst(hand).filter((c) => spotOf(this.cards, c));
     this.speak(say.filled(cards.length, hand.length - cards.length));
     const late = (this.late = new Set(cards));
     this.tell();
