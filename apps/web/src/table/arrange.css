@@ -8,8 +8,8 @@
 .tb-over > * { position: absolute; }
 
 .tb-button { flex: 1; height: 100%; padding: 0 .5em; background: var(--panel-shade); box-shadow: 0 -4px 0 var(--panel-shade), 0 4px 0 var(--panel-low); white-space: nowrap; }
-.tb-button:active:enabled { transform: translateY(4px); box-shadow: 0 -4px 0 var(--panel-shade); }
-.tb-button:disabled { color: #a798b4; cursor: default; }
+.tb-button:active:enabled:not(:where([aria-disabled=true])) { transform: translateY(4px); box-shadow: 0 -4px 0 var(--panel-shade); }
+.tb-button:disabled, .tb-button[aria-disabled=true] { color: #a798b4; cursor: default; }
 .tb-set, .tb-edit { flex: 1.9; font-size: 1.2em; }
 .tb-set:enabled { background: var(--gold); color: var(--ink); box-shadow: 0 -4px 0 var(--gold), 0 4px 0 var(--gold-shade); }
 .tb-set:active:enabled { box-shadow: 0 -4px 0 var(--gold); }
@@ -30,6 +30,10 @@
 .tb-status { display: flex; justify-content: center; align-items: center; gap: .3em .8em; color: var(--quiet); white-space: nowrap; overflow: hidden; }
 .tb-status [data-warn] { color: var(--coral); }
 [data-kind=wide] .tb-bar .tb-status { flex: 1; justify-content: flex-end; }
+/* The buttons together in the middle. The layout gives every part its place, so nothing moves when words change. */
+.tb-bar[data-desk] > * { position: absolute; }
+[data-kind=wide] .tb-bar[data-desk] .tb-button { padding: 0; }
+[data-kind=wide] .tb-bar[data-desk] .tb-status { flex-wrap: wrap; align-content: center; gap: 0 .6em; font-size: .9em; line-height: 1; text-align: right; white-space: normal; text-wrap: balance; }
 
 .tb-you { display: flex; flex-direction: column; justify-content: center; white-space: nowrap; color: var(--quiet); }
 /* Words on the room get a plate. On a computer the canvas draws it, under your face. */

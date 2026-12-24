@@ -11,8 +11,8 @@ export type Around = { kind: 'tall'; /** The free place in the strip. */ hx: num
 
 /** How often what moves in a room is painted again. The cards move at the screen's own pace. */
 const STEPS = 15;
-/** Rows behind the side panels, where a low screen can lose some. */
-const CUT = 84, FLOOR = 144;
+/** Where the floor's things stand on, when there is room for all of it. */
+const FLOOR = 144;
 
 const shelf = new Map<string, unknown>();
 /** The last few pictures. A turned phone or another place needs new ones. */
@@ -59,7 +59,7 @@ function compose(at: Room, m: Plan): HTMLCanvasElement {
   const s = at.scenery!, key = `${at.id} ${JSON.stringify(m)}`, quiet = still || settings().lessMotion, step = quiet ? -1 : Math.floor((performance.now() / 1000) * STEPS);
   if (view?.key === key && view.step === step) return view.p.c;
   // A low screen has less room above the buttons. Rows in the middle go, so that what stands on the floor still shows.
-  const lift = m.kind === 'wide' && m.bar < m.H ? Math.max(0, FLOOR - m.bar) : 0, cut = CUT;
+  const lift = m.kind === 'wide' && m.bar < m.H ? Math.max(0, FLOOR - m.bar) : 0, cut = s.spare;
   const picture = kept(`${key} room`, () => {
     const p = new Px(m.C, m.H + lift);
     s[m.kind](p, m);
@@ -212,6 +212,6 @@ export function pictureOf(at: Room): HTMLCanvasElement {
   return out.c;
 }
 const OLD_TABLE: Scenery = {
-  shape: ['round', 50], fuse: [0, 0], side: [[4, '#0c0812'], [2, '#5a2c1c']], edge: [[6, '#a35a2a'], [8, '#3a1220'], [11, '#591c35'], [12.5, '#a8505f']], rail: [],
+  shape: ['round', 50], fuse: [0, 0], side: [[4, '#0c0812'], [2, '#5a2c1c']], edge: [[6, '#a35a2a'], [8, '#3a1220'], [11, '#591c35'], [12.5, '#a8505f']], rail: [], spare: 0,
   surface: (p, { w, h, tone }) => { p.r(0, 0, w, h, tone.base); }, wide() {}, tall() {}, thing() {},
 };

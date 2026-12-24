@@ -21,7 +21,7 @@ export const rooftop: Room = {
   scenery: {
     shape: ['round', 2], fuse: [0, 1.6], side: [[3, '#14151d'], [2, '#2a2d3a']],
     edge: [[1.6, '#8b93a3'], [2.6, '#565d6d'], [4, '#2b2f3c'], [5, '#5a6172']],
-    rail: ['#8b93a3', '#8b93a3', '#565d6d', '#2b2f3c'],
+    rail: ['#8b93a3', '#8b93a3', '#565d6d', '#2b2f3c'], spare: 90,
     surface(p, { w, h, tone, kind }) {
       // light from one side, as from a window across the street
       light(p, tone, kind, w, h, kind === 'wide' ? (x, y) => x + y * 0.8 > w * 0.24 && x + y * 0.8 < w * 0.92 : (x, y) => x + y * 0.5 > w * 0.3 && x + y * 0.5 < w * 1.25);

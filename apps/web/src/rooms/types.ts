@@ -38,6 +38,8 @@ export interface Scenery {
   /** Nails, stitches, corners. `shown` is less than `h` when the table goes on below the screen. */
   trim?(p: Px, at: { w: number; h: number; shown: number; depth(x: number, y: number): number }): void;
   railTrim?(p: Px, w: number): void;
+  /** Below this row there are a dozen that a low screen can do without. */
+  spare: number;
   wide(p: Px, m: Plan): void;
   tall(p: Px, m: Plan): void;
   /** Seen through the holes that `wide` and `tall` leave. */

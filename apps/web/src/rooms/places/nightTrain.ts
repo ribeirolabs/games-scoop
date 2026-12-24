@@ -19,7 +19,7 @@ export const nightTrain: Room = {
   scenery: {
     shape: ['round', 9], fuse: [1, 2.6], side: [[3, '#2c140c'], [2, '#4a2413']],
     edge: [[1, '#6f4a1c'], [2.6, '#c08a3a'], [3.6, '#7c5422'], [5, '#381a10'], [6, '#7a4526']],
-    rail: ['#c08a3a', '#c08a3a', '#7c5422', '#381a10'],
+    rail: ['#c08a3a', '#c08a3a', '#7c5422', '#381a10'], spare: 84,
     surface(p, { w, h, tone, kind }) {
       light(p, tone, kind, w, h, kind === 'wide' ? oval(w / 2, h * 0.42, w * 0.4, h * 0.44) : oval(w / 2, h * 0.36, w * 0.56, h * 0.3));
       const d = dice(3);

@@ -16,7 +16,7 @@ export const booth: Room = {
   scenery: {
     shape: ['round', 5], fuse: [1, 2.6], side: [[3, '#0e0a14'], [2, '#4d4a58']],
     edge: [[1, '#5f5b6b'], [2.6, '#a5a1b1'], [4, '#6d6979'], [5, '#17101f'], [6, '#4a3252']],
-    rail: ['#a5a1b1', '#a5a1b1', '#6d6979', '#17101f'],
+    rail: ['#a5a1b1', '#a5a1b1', '#6d6979', '#17101f'], spare: 57,
     surface(p, { w, h, tone, kind }) {
       // light spills from the lens on the right
       light(p, tone, kind, w, h, kind === 'wide' ? (x, y) => { const u = (w - x) / w; return Math.abs(y - h * 0.42) < h * (0.1 + u * 0.4); } : (x, y) => { const u = (w * 1.1 - x) / w; return Math.abs(y - h * 0.34) < h * (0.06 + u * 0.24); });

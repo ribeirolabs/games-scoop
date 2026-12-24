@@ -26,7 +26,7 @@ export const laundromat: Room = {
   scenery: {
     shape: ['round', 22], fuse: [2, 3.4], side: [[4, '#191d1d'], [2, '#56605f']],
     edge: [[1, '#6f7c7a'], [2, '#a9b8b4'], [3.4, '#5f6b69'], [4.4, '#a9b8b4'], [5.4, '#3c3212']],
-    rail: ['#a9b8b4', '#6f7c7a', '#a9b8b4', '#4c5655', '#3c3212'],
+    rail: ['#a9b8b4', '#6f7c7a', '#a9b8b4', '#4c5655', '#3c3212'], spare: 60,
     surface(p, { w, h, tone, kind }) {
       // a tube light: straight and even, no cone
       const a = kind === 'wide' ? w * 0.12 : w * 0.06;

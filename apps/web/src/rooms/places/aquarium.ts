@@ -22,7 +22,7 @@ export const aquarium: Room = {
   scenery: {
     shape: ['round', 34], fuse: [1, 2.4], side: [[5, '#04101a'], [3, '#16303a']],
     edge: [[1, '#24474f'], [2.4, '#6ea3a6'], [3.4, '#3a6c72'], [5, '#0b2c35']],
-    rail: ['#6ea3a6', '#3a6c72', '#24474f', '#0b2c35'],
+    rail: ['#6ea3a6', '#3a6c72', '#24474f', '#0b2c35'], spare: 84,
     surface(p, { w, h, tone, kind }) {
       // light through water: SOFT-edged and a little uneven
       const c = kind === 'wide' ? ([w / 2, h * 0.36, w * 0.42, h * 0.46] as const) : ([w / 2, h * 0.24, w * 0.62, h * 0.3] as const);

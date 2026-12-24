@@ -6,7 +6,7 @@ import { drawBoard, drawRim, drawRoom, drawSlab, drawTable, drawThing } from '..
 import { room } from '../rooms/rooms.ts';
 import { settings } from '../settings.ts';
 import { text } from '../text/index.ts';
-import { arrange, cardAt, clearBoards, fillRest, inOrder, isComplete, landing, moveTo, sortHand, spotOf, tap, together, toHand, whereIs, type Arrangement, type Place, type Sort, type Spot } from './arrangement.ts';
+import { arrange, cardAt, clearBoards, fillRest, inOrder, isComplete, landing, moveTo, sortHand, spotOf, strongestFirst, tap, together, toHand, whereIs, type Arrangement, type Place, type Sort, type Spot } from './arrangement.ts';
 import { drawLamp, drawShelf } from './corner.ts';
 import { Press } from './hold.ts';
 import { handXY, inside, layoutTable, spotXY, zoneAt, type Layout } from './layout.ts';
@@ -416,7 +416,7 @@ export class TableScene implements Scene {
     this.selected = [];
     this.settle();
     this.change(fillRest(this.cards, this.board));
-    const cards = hand.filter((c) => spotOf(this.cards, c));
+    const cards = strongestFirst(hand).filter((c) => spotOf(this.cards, c));
     this.speak(say.filled(cards.length, hand.length - cards.length));
     const late = (this.late = new Set(cards));
     this.tell();
@@ -756,12 +756,14 @@ export class TableScene implements Scene {
     }
     const under = at.bar.y - 10;
     if (at.oval) {
-      const [t] = at.tables, x = at.boardX[0]!, half = Math.min(t!.w / 2, clamp(W * 0.335, 292, 400));
+      const [t] = at.tables, x = at.boardX[0]!, k = at.boardScale;
+      // Without row names the table can be narrower, so that more of the room shows beside the players.
+      const half = Math.min(t!.w / 2, clamp(W * 0.335, at.labels ? 292 : 160 * k + 80, 400));
       // Side by side with the score there may be no room on the right. Then the table takes it all.
       const all = !seated && t!.x + t!.w - (x + half) < 96, top = seated ? 58 : t!.y, r = { x: all ? t!.x : x - half, y: top, w: all ? t!.w : half * 2, h: t!.y + t!.h - top - 4 };
       drawRoom(stage, { kind: 'wide', table: r, bar: under, open: seated < 2, alone: all }, under);
       const end = drawTable(stage, r, part, hot);
-      drawThing(stage, x + 205 * Math.max(1, at.boardScale), spotXY(at, 0, 0)[1] + 4);
+      drawThing(stage, x + Math.min(205 * Math.max(1, k), r.w / 2 - 78), spotXY(at, 0, 0)[1] + 4);
       this.flame(...end, hot, part);
     } else for (const t of at.tables) drawBoard(stage, t.x + 3, t.y + 2, t.w - 6, t.h - 10);
     stage.box(-40, under, W + 80, H - under + 40, front);
@@ -836,17 +838,18 @@ export class TableScene implements Scene {
     });
     if (this.phase === 'play' && !this.drag && this.cards.hand.length === this.props.dealt.length) stage.text((this.selected.length ? text.arrange.hintRow : text.arrange.hint)[how], at.boardX[at.tabs ? this.board : 0]!, spotXY(at, 0, 5)[1], 24 * Math.min(1, k), tone.label);
   }
-  /** How to do the two things that have no button. */
+  /** What a tap does now, and how to do the two things that have no button, where they have none. */
   private drawHints(): void {
     if (this.phase !== 'play' || this.drag || this.asking) return;
     const stage = this.stage!, at = this.at!, picked = this.selected[0], { length } = this.cards.hand;
     if (isComplete(this.cards) && !this.late) {
+      if (at.keys && !picked) return;
       // Under the cards left over, or beside them in the tray.
       const say = !picked ? text.arrange.hintReset : (whereIs(this.cards, picked) === 'hand' ? text.arrange.hintSwap : text.arrange.hintBack)[how], [x, y] = length ? handXY(at, 0, length) : [at.hand.x, at.tray ? at.tray.y + at.tray.h / 2 : at.hand.y];
       if (length && at.tray) return stage.text(say, x - (CW / 2) * at.handScale - 24, y, 20, COL.lilac, { align: 'right' });
       return stage.text(say, at.hand.x, length ? y + (CH / 2) * at.handScale + 26 : y, 20, COL.lilac);
     }
-    if (length === this.props.dealt.length && !picked) stage.text(text.arrange.hintFill, at.boardX[at.tabs ? this.board : 0]!, spotXY(at, 0, 10)[1], 20 * Math.min(1, at.boardScale), room().tone.label);
+    if (!at.keys && length === this.props.dealt.length && !picked) stage.text(text.arrange.hintFill, at.boardX[at.tabs ? this.board : 0]!, spotXY(at, 0, 10)[1], 20 * Math.min(1, at.boardScale), room().tone.label);
   }
   /** Dots that light up around a held finger. With less motion they are all lit at once and stay so. */
   private drawRing(): void {

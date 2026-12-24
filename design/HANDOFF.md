@@ -53,6 +53,7 @@ The feel test is a prototype of motion, so it cuts corners. The real game must n
 | A round cut short by that? | It counts with two finished hands, otherwise it is called off |
 | Is A-2-3-4-5 the lowest straight? | Yes. Some tables rank it second highest |
 | Two pairs in the middle or bottom, any bonus? | No |
+| Row names on the table | None on a computer. The pictures still show them. Asked for by Igor |
 | Clock in solo | None, with one hand or two. The pictures still show one. Asked for by Igor |
 | The cards a player left out, shown at the showdown? | No. Never sent |
 | More time with 17 cards? | No, same clocks |

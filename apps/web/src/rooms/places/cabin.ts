@@ -14,7 +14,7 @@ export const cabin: Room = {
   scenery: {
     shape: ['cut', 16], fuse: [2, 3.5], side: [[4, '#22120c'], [2, '#4e2a17']],
     edge: [[1, '#5e3319'], [5, '#99582c'], [6, '#4a2613'], [7.4, '#0e1c33'], [8.4, '#35598c']],
-    rail: ['#b06a36', '#99582c', '#99582c', '#4a2613', '#0e1c33'],
+    rail: ['#b06a36', '#99582c', '#99582c', '#4a2613', '#0e1c33'], spare: 57,
     surface(p, { w, h, tone, kind }) {
       light(p, tone, kind, w, h, kind === 'wide' ? oval(w / 2, h * 0.5, w * 0.34, h * 0.42) : oval(w / 2, h * 0.4, w * 0.46, h * 0.26));
       p.specks(0, 0, w, h, w * h * 0.012, FAINT, 4).specks(0, 0, w, h, w * h * 0.008, SOFT, 7);

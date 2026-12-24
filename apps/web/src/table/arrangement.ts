@@ -116,11 +116,12 @@ export function nextFree(a: Arrangement, board: number, also: readonly number[] 
 }
 
 /**
- * Every free spot gets a card from the hand, from left to right. Nothing on a board moves.
- * It never looks at what the cards are: choosing good spots would be help.
+ * Every free spot gets a card from the hand, ace down to two, however the hand is sorted. Equal ranks go by suit, as in Sort.
+ * The weakest are left out and stay in their order. Nothing on a board moves.
+ * Rank is all it looks at: pairs, flushes or good spots would be help.
  */
 export function fillRest(a: Arrangement, board: number): Arrangement {
-  for (let to = nextFree(a, board, [0, 1]); to && a.hand.length; to = nextFree(a, to.board, [0, 1])) a = place(a, a.hand[0]!, to);
+  for (let to = nextFree(a, board, [0, 1]); to && a.hand.length; to = nextFree(a, to.board, [0, 1])) a = place(a, strongestFirst(a.hand)[0]!, to);
   return a;
 }
 
@@ -129,6 +130,8 @@ const order: Record<Sort, (a: Card, b: Card) => number> = {
   suit: (a, b) => SUITS.indexOf(suitOf(a)) - SUITS.indexOf(suitOf(b)) || valueOf(b) - valueOf(a),
 };
 export const sortHand = (a: Arrangement, by: Sort): Arrangement => ({ boards: a.boards, hand: [...a.hand].sort(order[by]) });
+/** The order in which `fillRest` places them. */
+export const strongestFirst = (hand: readonly Card[]): Card[] => [...hand].sort(order.rank);
 
 /** Everything back to the hand, after the cards already there. */
 export const clearBoards = (a: Arrangement): Arrangement => ({

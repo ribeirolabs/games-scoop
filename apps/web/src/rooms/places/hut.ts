@@ -12,7 +12,7 @@ export const hut: Room = {
   scenery: {
     shape: ['round', 4], fuse: [0, 1.6], side: [[4, '#24140b'], [2, '#5c3a1e']],
     edge: [[1.6, '#a87440'], [4, '#87582e'], [5, '#2a1a0e'], [6, '#1f2710']],
-    rail: ['#a87440', '#87582e', '#5c3a1e', '#1f2710'],
+    rail: ['#a87440', '#87582e', '#5c3a1e', '#1f2710'], spare: 57,
     surface(p, { w, h, tone, kind }) {
       // the stove is low on the left
       light(p, tone, kind, w, h, kind === 'wide' ? oval(w * 0.3, h * 0.66, w * 0.5, h * 0.62) : oval(w * 0.2, h * 0.52, w * 0.86, h * 0.36));

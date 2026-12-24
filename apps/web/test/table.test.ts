@@ -3,7 +3,7 @@ import { DECK, shuffle, valueOf, type Card } from 'poker-hands';
 import type { SeatView } from '@scoop/protocol';
 import { emptySpots, SPOT_COUNT, type Spots } from '@scoop/rules';
 import type { Stage } from '../src/kit/index.ts';
-import { arrange, cardAt, clearBoards, emptyCount, fillRest, inOrder, isComplete, landing, moveTo, nextFree, place, sortHand, spotOf, tap, together, toHand, whereIs, type Arrangement, type Place } from '../src/table/arrangement.ts';
+import { arrange, cardAt, clearBoards, emptyCount, fillRest, inOrder, isComplete, landing, moveTo, nextFree, place, sortHand, spotOf, strongestFirst, tap, together, toHand, whereIs, type Arrangement, type Place } from '../src/table/arrangement.ts';
 import { handXY, layoutTable, spotXY, type Rect } from '../src/table/layout.ts';
 import { HOLD, Press } from '../src/table/hold.ts';
 import { TableScene, type TableProps } from '../src/table/TableScene.ts';
@@ -69,10 +69,10 @@ describe('arrangement', () => {
   it('is complete with 13 of 17 placed, stays so when a leftover is swapped in, and is not when only the hand is short', () => {
     const dealt = DECK.slice(0, 17), full = fillRest(arrange(dealt, [emptySpots()]), 0);
     expect(isComplete(full)).toBe(true);
-    expect([full.hand, emptyCount(full)]).toEqual([dealt.slice(13), 0]);
+    expect([full.hand, emptyCount(full)]).toEqual([['2s', '3s', '2h', '3h'], 0]);
     const out = full.boards[0]![4]!, swapped = place(full, full.hand[2]!, { board: 0, spot: 4 });
     expect(isComplete(swapped)).toBe(true);
-    expect(swapped.hand).toEqual([dealt[13], dealt[14], out, dealt[16]]);
+    expect(swapped.hand).toEqual([full.hand[0], full.hand[1], out, full.hand[3]]);
     const short = toHand(full, [out]);
     expect([isComplete(short), emptyCount(short), short.hand.length]).toEqual([false, 1, 5]);
   });
@@ -198,7 +198,19 @@ describe('several cards at once', () => {
 });
 
 describe('fill the rest', () => {
-  it.each([[1, 13], [1, 15], [1, 17], [2, 13], [2, 15], [2, 17]])('puts the hand, left to right, where taps would have put it, and moves nothing else: %i board(s), %i cards each', (n, each) => {
+  it('goes by rank, then by suit as Sort does, and never keeps a pair, a straight or a flush together on purpose', () => {
+    const hand = '2h Kd 9c As 2s 9s Qh Jh Ac 3d Th 4c 9h 5d 2d'.split(' ') as Card[], full = fillRest(arrange(hand, [emptySpots()]), 0);
+    expect(full.boards[0]!.slice(8)).toEqual(['As', 'Ac', 'Kd', 'Qh', 'Jh']);
+    expect(full.boards[0]!.slice(3, 8)).toEqual(['Th', '9s', '9h', '9c', '5d']);
+    expect(full.boards[0]!.slice(0, 3)).toEqual(['4c', '3d', '2s']);
+    expect(full.hand).toEqual(['2h', '2d']);
+  });
+  it('starts on the board in use, around what is there', () => {
+    const dealt = DECK.slice(0, 26), low = strongestFirst(dealt).at(-1)!, a = place(arrange(dealt, boardsOf(2)), low, { board: 1, spot: 8 }), full = fillRest(a, 1), order = strongestFirst(a.hand);
+    expect(full.boards[1]!.slice(8)).toEqual([low, ...order.slice(0, 4)]);
+    expect(full.boards[0]!.slice(8)).toEqual(order.slice(12, 17));
+  });
+  it.each([[1, 13], [1, 15], [1, 17], [2, 13], [2, 15], [2, 17]])('puts the hand, strongest first, in the free spots in order, and moves nothing else: %i board(s), %i cards each', (n, each) => {
     for (let game = 0; game < 100; game++) {
       const roll = dice(game + n * 1000), dealt = shuffle(DECK, roll).slice(0, n * each);
       let a = arrange(dealt, boardsOf(n));
@@ -206,10 +218,14 @@ describe('fill the rest', () => {
       if (roll(2)) a = sortHand(a, roll(2) ? 'rank' : 'suit');
       const board = roll(n), full = fillRest(a, board);
       let taps = a, on = board;
-      for (const card of a.hand) { const to = nextFree(taps, on, [0, 1]); if (!to) break; taps = place(taps, card, to); on = to.board; }
+      for (const card of strongestFirst(a.hand)) { const to = nextFree(taps, on, [0, 1]); if (!to) break; taps = place(taps, card, to); on = to.board; }
       expect(full).toEqual(taps);
       expect(isComplete(full)).toBe(true);
-      expect(full.hand).toEqual(a.hand.slice(a.hand.length - n * (each - 13)));
+      // Left out: the weakest, in the order they stood in.
+      const out = strongestFirst(a.hand).slice(a.hand.length - n * (each - 13));
+      expect(full.hand).toEqual(a.hand.filter((c) => out.includes(c)));
+      // However the hand is sorted, the same cards go to the same spots.
+      for (const by of ['rank', 'suit'] as const) expect(fillRest(sortHand(a, by), board).boards).toEqual(full.boards);
       a.boards.forEach((b, i) => b.forEach((card, spot) => { if (card) expect(full.boards[i]![spot]).toBe(card); }));
     }
   });
@@ -245,6 +261,17 @@ describe('layout', () => {
     if (boards === 1) expect(hits(at.guide, at.you)).toBe(false);
     if (at.shelf) for (const r of [at.you, at.tables[0]!]) expect(hits(r, at.shelf)).toBe(false);
     if (boards === 1 && !others && at.kind === 'wide' && h >= 390) expect(at.shelf).not.toBeNull();
+    // A computer, or a tablet on its side, has all the buttons. A phone on its side does not.
+    expect(!!at.keys).toBe(at.kind === 'wide' && h >= 500);
+    if (at.keys) {
+      expect(at.labels).toBeNull();
+      const { reset, sort, fill, set, status, waiting: line } = at.keys, row = [status, reset, sort, fill, set, ...(at.clock ? [at.clock.box!] : [])];
+      row.forEach((r, i) => i && expect(r.x).toBeGreaterThanOrEqual(row[i - 1]!.x + row[i - 1]!.w + 8));
+      expect(row.at(-1)!.x + row.at(-1)!.w).toBeLessThanOrEqual(at.bar.x + at.bar.w);
+      expect((reset.x + set.x + set.w) / 2).toBeCloseTo(u.W / 2);
+      expect(line.x + line.w).toBeLessThan(set.x);
+      expect(status.w).toBeGreaterThan(100); // two short lines
+    }
     // Buttons stay big enough to touch.
     for (const r of [at.guide, at.bar, ...(at.tabs ?? [])]) expect(r.h * u.scale).toBeGreaterThanOrEqual(43.9);
   });
