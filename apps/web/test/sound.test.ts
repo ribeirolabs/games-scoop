@@ -3,19 +3,22 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 /** A browser that only starts audio inside the gestures phones accept. */
 let allowed = false, stuck = false, now = 0;
 const made: FakeAudio[] = [];
+/** What happened to the audio and to the phone's audio session, in order. */
+const log: string[] = [];
 class FakeAudio extends EventTarget {
   state: string = allowed ? 'running' : 'suspended';
   currentTime = 0; sampleRate = 8; destination = {}; started = 0;
   /** The first gain made: the volume of everything. */
   gain: ReturnType<typeof param> | null = null;
-  constructor() { super(); made.push(this); }
+  constructor() { super(); made.push(this); log.push('made'); }
   resume() {
     if (stuck) return new Promise<void>(() => {});
     if (!allowed) return Promise.reject(new Error('NotAllowedError'));
     this.state = 'running';
     return Promise.resolve();
   }
-  close() { this.state = 'closed'; return Promise.resolve(); }
+  suspend() { this.state = 'suspended'; return Promise.resolve(); }
+  close() { log.push('close'); this.state = 'closed'; return Promise.resolve(); }
   private node() { return { connect() {}, gain: param(), frequency: param(), Q: param(), stop() {}, start: () => { this.started++; } }; }
   createGain() { const node = this.node(); this.gain ??= node.gain; return node; }
   createDynamicsCompressor() { return this.node(); }
@@ -41,7 +44,7 @@ const touch = () => {
 
 beforeEach(() => {
   vi.resetModules();
-  made.length = 0; allowed = stuck = false; now = 0;
+  made.length = log.length = 0; allowed = stuck = false; now = 0;
   page = new EventTarget();
   doc = Object.assign(new EventTarget(), { hidden: false });
   vi.stubGlobal('AudioContext', FakeAudio);
@@ -165,4 +168,95 @@ test('the Sound setting still silences it', async () => {
   S.over();
   expect(made[0]!.gain!.value).toBe(0.55);
   expect(made[0]!.started).toBe(1);
+});
+
+/** An iPhone, or what `more` makes of it. */
+function onPhone(more: object = {}): { type: string } {
+  let type = 'auto';
+  const session = { get type() { return type; }, set type(to) { type = to; log.push(to); } };
+  vi.stubGlobal('navigator', { platform: 'iPhone', maxTouchPoints: 5, audioSession: session, ...more });
+  return session;
+}
+const show = (seen: boolean) => { doc.hidden = !seen; fire('visibilitychange', seen, {}, doc); };
+
+test('on an iPhone it asks to be heard in silent mode before making audio, and not before a touch', async () => {
+  onPhone();
+  await load();
+  expect(log).toEqual([]);
+  touch();
+  expect(log).toEqual(['playback', 'made']);
+  expect(made[0]!.state).toBe('running');
+});
+
+test('with sounds off an iPhone is left alone', async () => {
+  onPhone();
+  const { S, wake, changeSettings } = await load();
+  changeSettings({ sound: false });
+  log.length = 0;
+  touch(); wake(); S.over(); show(false); show(true); touch();
+  expect(log).not.toContain('playback');
+  expect(made).toHaveLength(0);
+});
+
+test('switching sounds off gives the phone its audio back, on takes it again', async () => {
+  const session = onPhone();
+  const { S, wake, changeSettings } = await load();
+  touch();
+  log.length = 0;
+  changeSettings({ sound: false });
+  expect(log).toEqual(['auto', 'close']); // the other way round iOS would keep it
+  changeSettings({ sound: true });
+  allowed = true; wake(); allowed = false; // the switch does this in the same tap
+  S.over();
+  expect(session.type).toBe('playback');
+  expect(made).toHaveLength(2);
+  expect(made[1]!.gain!.value).toBe(0.55);
+  expect(made[1]!.started).toBe(1);
+});
+
+test('an iPhone gets its audio back while locked, and the next touch makes new audio', async () => {
+  const session = onPhone();
+  const { S } = await load();
+  touch();
+  show(false);
+  expect(session.type).toBe('auto');
+  expect(made[0]!.state).toBe('suspended');
+  now += 60_000;
+  S.over();
+  expect(made[0]!.started).toBe(0);
+  show(true);
+  expect(made[0]!.state).toBe('running'); // as before, where iOS allows it
+  expect(session.type).toBe('auto'); // but no touch yet, so music goes on
+  log.length = 0;
+  touch();
+  S.over();
+  expect(log).toEqual(['close', 'playback', 'made']);
+  expect(made[1]!.started).toBe(1);
+});
+
+test('still plays if the phone refuses', async () => {
+  onPhone({ audioSession: { get type() { return 'auto'; }, set type(_) { throw new Error('InvalidStateError'); } } });
+  const { S, changeSettings } = await load();
+  touch();
+  S.over();
+  expect(made[0]!.started).toBe(1);
+  expect(() => { show(false); show(true); changeSettings({ sound: false }); }).not.toThrow();
+});
+
+test.each([
+  ['an older iPhone', { audioSession: undefined }],
+  ['a Mac', { platform: 'MacIntel', maxTouchPoints: 0 }],
+  ['Android', { platform: 'Linux armv81' }],
+])('%s works as it always did', async (_, more) => {
+  const session = onPhone(more);
+  const { S, changeSettings } = await load();
+  touch();
+  S.over();
+  expect(made[0]!.started).toBe(1);
+  changeSettings({ sound: false });
+  expect(made[0]!.gain!.value).toBe(0);
+  show(false);
+  expect(made[0]!.state).toBe('running');
+  expect(log).toEqual(['made']);
+  expect(session.type).toBe('auto');
 });
