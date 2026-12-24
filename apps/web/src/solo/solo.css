@@ -42,7 +42,7 @@
 .board { position: relative; display: flex; flex-direction: column; padding: 10px 6px 10px 12px; }
 .board .row { display: flex; align-items: center; flex: 0 1 var(--row); min-height: 0; }
 .board .spots { flex: 1; align-self: stretch; }
-.board .name { flex: none; width: 118px; padding-left: 10px; display: grid; line-height: 19px; color: #e6c6cc; }
+.board .name { flex: none; width: 118px; padding-left: 10px; display: grid; line-height: 19px; color: var(--room-ink); }
 .board .name .hand { color: var(--cream); }
 .board .name .hand, .board .name b { visibility: hidden; }
 .board .name.in .hand, .board .name.in b { visibility: visible; }
@@ -54,7 +54,7 @@
 
 .numbers {
   grid-area: numbers; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin: 0 8px; padding: 12px 16px; background: #20302c;
-  box-shadow: 6px 0 0 var(--wood), -6px 0 0 var(--wood), 0 -6px 0 var(--wood), 0 6px 0 var(--wood-shade);
+  box-shadow: 6px 0 0 var(--room-rim), -6px 0 0 var(--room-rim), 0 -6px 0 var(--room-rim), 0 6px 0 var(--room-rim-low);
 }
 .solo dl.numbers { margin: 6px; padding: 12px 16px; }
 .numbers dt { color: #a9c0b4; line-height: 20px; }

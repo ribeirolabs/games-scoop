@@ -1,6 +1,6 @@
 # Places to play
 
-A prototype of eight looks for the table, for approval. Nothing here is in the game.
+The prototype of eight looks for the table. Igor approved all eight on 24 December 2026, and they are in the game now, in `apps/web/src/rooms`. Change them there. This stays for the record.
 
 It runs the game's own table and showdown from `apps/web/src` and only replaces what is around and under the cards, so sizes, cards, springs and buttons are the real ones.
 

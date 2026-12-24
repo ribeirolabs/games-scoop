@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import type { ArrangeProps, SoloRun } from '../contracts.ts';
 import { StageView, wake } from '../kit/index.ts';
+import { useSettings } from '../settings.ts';
 import { signed, text } from '../text/index.ts';
 import { Reset } from '../art/icons.tsx';
 import './arrange.css';
@@ -57,13 +58,13 @@ export function ArrangeScreen(props: ArrangeProps) {
   );
 
   return (
-    <div ref={root} className="tb" onPointerDown={wake}>
+    <div ref={root} className={`tb${useSettings().room === 'back-room' ? '' : ' tb-place'}`} style={at ? { '--front-from': `${(at.kind === 'wide' ? at.bar.y - 10 : at.hand.y) * scale}px` } as CSSProperties : undefined} onPointerDown={wake}>
       <div className="tb-inner">
         <div aria-hidden="true"><StageView scene={scene} label="" /></div>
         {at && (
           <div className="tb-over" style={{ '--u': `${scale}px`, '--set': `${at.setWidth * scale}px` } as CSSProperties} data-kind={at.kind}>
             {wide && run ? <RunBoard run={run} two={two} style={box(at.you)} /> : (
-              <div className="tb-you" style={box(at.you)} data-two={(run && two) || undefined} data-face={(wide && others.length > 0) || undefined}>
+              <div className="tb-you" style={wide ? box(at.you) : { ...box(at.you), width: undefined, maxWidth: at.you.w * scale }} data-two={(run && two) || undefined} data-face={(wide && others.length > 0) || undefined}>
                 {run && two && <p className="tb-title">{t.run.twoHands}</p>}
                 <h1>{heading}{run && two && `. ${soFar(run)}`}</h1>
                 {run && !two && <p>{soFar(run)}</p>}

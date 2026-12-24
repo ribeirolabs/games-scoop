@@ -24,6 +24,7 @@ The design and its build plan are in `design/`. This page says who builds what, 
 | Menus | `apps/web/src/App.tsx`, `apps/web/src/screens`, `apps/web/src/ui` |
 | Solo | `apps/web/src/solo`, offline install (service worker, manifest) |
 | Experience | `apps/web/src/xp`: what a hand gives, the levels, what they open. To add another kind of unlock, add it to `UNLOCKS` in `xp.ts` |
+| Places | `apps/web/src/rooms`: where the table stands. One file for each in `places/`, painted by code, so there are no pictures to download. Scenes ask `room()` for the colours and `draw.ts` for the rest. To add one: a file, its id in `settings.ts`, a level in `xp.ts` and a name in the texts |
 | Art | `apps/web/src/assets`, `apps/web/src/art` |
 | Main session | `packages/poker`, `packages/rules`, `packages/protocol`, `apps/web/src/kit`, `contracts.ts`, and joining it all up |
 

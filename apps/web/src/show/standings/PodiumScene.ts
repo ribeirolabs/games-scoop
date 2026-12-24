@@ -1,5 +1,7 @@
 import type { SeatIndex, SeatView } from '@scoop/protocol';
 import { buzz, COL, faceSprite, feel, px, S, sprite, still, type Scene, type Stage } from '../../kit/index.ts';
+import { drawRim, drawSlab } from '../../rooms/draw.ts';
+import { room } from '../../rooms/rooms.ts';
 import { settings } from '../../settings.ts';
 import { signed, text } from '../../text/index.ts';
 import { at, FADED, fit, widthOf } from './draw.ts';
@@ -81,7 +83,7 @@ export class PodiumScene implements Scene {
       for (const b of group) {
         b.sq = 1;
         b.shown = stage.T;
-        stage.spark(this.x(b), stage.H - 20 - b.th, 6, [COL.cream, COL.wood]);
+        stage.spark(this.x(b), stage.H - 20 - b.th, 6, [COL.cream, room().rim]);
       }
       await wait(k === groups.length - 1 ? 420 : 300);
     }
@@ -138,13 +140,20 @@ export class PodiumScene implements Scene {
 
   draw(): void {
     const { stage } = this, { g, W, H } = stage;
-    stage.cover(COL.felt);
-    for (let y = 0; y < H; y += 8) {
-      const w = px((40 + y * 0.36) / 4) * 4;
-      stage.box(stage.ox - w, y, w * 2, 8, COL.feltLit);
+    if (room().scenery) {
+      stage.cover(room().tone.base);
+      drawSlab(stage, 0, false);
+      stage.box(-40, H - BASE, W + 80, 80, COL.night);
+      drawRim(stage, -40, H - BASE, W + 80);
+    } else {
+      stage.cover(COL.felt);
+      for (let y = 0; y < H; y += 8) {
+        const w = px((40 + y * 0.36) / 4) * 4;
+        stage.box(stage.ox - w, y, w * 2, 8, COL.feltLit);
+      }
+      stage.box(-40, H - BASE, W + 80, 8, COL.wood);
+      stage.box(-40, H - 14, W + 80, 60, COL.wood2);
     }
-    stage.box(-40, H - BASE, W + 80, 8, COL.wood);
-    stage.box(-40, H - 14, W + 80, 60, COL.wood2);
     for (const b of [...this.blocks].reverse()) this.block(b);
     if (this.titleAt) this.drawTitle();
     stage.drawDark();
