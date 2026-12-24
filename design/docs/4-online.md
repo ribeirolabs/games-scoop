@@ -64,7 +64,7 @@ Asked for by Igor on 24 December 2026: play on a computer and a phone and keep t
 
 - **Clocks:** a change is always stamped later than what it replaces, by the server's clock. A device with a wrong clock wins or loses nothing by it.
 - **When it sends:** 3 seconds after a change; moved cards within a minute or when the page is left. It asks for news on opening the game, coming back to it, going to another page and when the network returns. No socket and no polling, so two devices side by side do not follow each other card by card.
-- **During a game** nothing that comes in changes the screen. In a solo run that went further elsewhere, a small button says so and takes you there.
+- **During a game** nothing that comes in changes the screen. In a solo run that went further elsewhere, a small button says so and takes you there. The same holds for a game in another tab of the browser, as long as that tab is in view.
 - **Tables** belong to the device that sat down. The same person opening the table's link on a second device is a second player there. Both count the experience of their own hands.
 - **Ending it:** "Stop using it here" leaves everything on the device. "Delete the saved copy" ends the code for every device, and each keeps what it has. A copy nobody opens for a year goes by itself, and the screen says so.
 

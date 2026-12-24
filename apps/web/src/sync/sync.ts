@@ -158,7 +158,7 @@ async function talk(sent: Save | null, last = false): Promise<boolean> {
     rev = Math.max(rev, answer.rev);
     failed = 0;
     talked = Date.now();
-    if (!held) apply();
+    bringIn();
     tell();
     return true;
   } catch (error) {
@@ -246,7 +246,7 @@ onPlayer(() => changed(true));
 export function startSync(): void {
   look({ settings: true });
   void sync();
-  document.addEventListener('visibilitychange', () => { if (isSeen()) back(BACK); else away(); });
+  document.addEventListener('visibilitychange', () => { claim(); if (isSeen()) back(BACK); else away(); });
   addEventListener('online', () => void (link && sync()));
   addEventListener('hashchange', () => back(ELSEWHERE));
 }
@@ -280,10 +280,38 @@ if (typeof addEventListener === 'function') addEventListener('storage', (e) => {
 export function hold(on: boolean): void {
   if (held === on) return;
   held = on;
-  if (on) return;
-  apply();
-  if (goneWhileHeld) drop(true);
-  plan();
+  claim();
+  if (!on) bringIn();
+}
+/**
+ * Tabs of one browser share what is kept, so one of them must not bring something in while a game is on screen in another.
+ * A lock says so, which the browser lets go of when a tab closes. A tab nobody sees has no hand on the table. Without
+ * locks (a page that is not on https), each tab looks after itself.
+ */
+const LOCK = 'scoop.playing', locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
+let letGo: (() => void) | null = null;
+function claim(): void {
+  const playing = held && isSeen();
+  if (!locks || playing === !!letGo) return;
+  if (!playing) { letGo!(); letGo = null; return; }
+  const over = new Promise<void>((done) => { letGo = done; });
+  void locks.request(LOCK, { mode: 'shared' }, () => over);
+}
+let queued = false;
+/** Into the game, as soon as no tab is playing. */
+function bringIn(): void {
+  const go = () => {
+    queued = false;
+    if (held) return;
+    apply();
+    if (goneWhileHeld) drop(true);
+    tell();
+    plan();
+  };
+  if (held || queued) return;
+  if (!locks) return go();
+  queued = true;
+  void locks.request(LOCK, go);
 }
 /** What the other device did with the run on screen: went on with it, or finished it. */
 export function overtaken(game: Game): 'further' | 'ended' | null {
@@ -333,7 +361,7 @@ export async function join(found: Found): Promise<void> {
   applying = false;
   look({ settings: true, at: (value, fallback) => (value !== null && value === fallback ? 0 : 1) });
   keep();
-  apply();
+  bringIn();
   tell({ code: found.code, line: 'sending', gone: false });
   await sync();
 }
@@ -352,7 +380,7 @@ export async function deleteSaved(): Promise<void> {
   drop(false);
 }
 function drop(gone: boolean): void {
-  if (gone && held) { goneWhileHeld = true; return; }
+  if (gone && !goneWhileHeld) { goneWhileHeld = true; return bringIn(); }
   goneWhileHeld = false;
   // What came in while a game was on screen is the player's too.
   apply();

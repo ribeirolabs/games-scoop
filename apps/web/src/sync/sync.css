@@ -1,6 +1,6 @@
 /* One player on several devices: a part of Settings, its dialogs, and the bar over a run that went on elsewhere. */
 .sync { display: flex; flex-direction: column; gap: 14px; line-height: 24px; }
-.sync-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 4px; }
+.sync-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .sync-row .key { flex: none; width: 92px; padding: 0; }
 .sync-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; line-height: 24px; }
 .sync-head .key { flex: none; }

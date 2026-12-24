@@ -61,6 +61,11 @@ describe('two copies become one', () => {
   it('experience: every hand once', () => {
     expect(merge(some({ hands: { aaaaaaaa: 20, bbbbbbbb: 15 } }), some({ hands: { bbbbbbbb: 15, cccccccc: 10 } })).hands).toEqual({ aaaaaaaa: 20, bbbbbbbb: 15, cccccccc: 10 });
   });
+  it('unlocks shown: one mark for each kind, and a copy that knows of fewer kinds takes none back', () => {
+    const old = some({ told: { back: 9 } }), full = some({ told: { back: 7, room: 8 } });
+    expect(merge(full, old).told).toEqual({ back: 9, room: 8 });
+    expect(merge(old, full).told).toEqual({ back: 9, room: 8 });
+  });
   it('records: the best wins, until a reset, and then the old ones stay gone', () => {
     const solo = (resets: number, hand: number) => some({ solo: { resets, best: { '15.one.hand': hand }, last: {} } });
     expect(merge(solo(0, 40), solo(0, 90)).solo.best).toEqual({ '15.one.hand': 90 });

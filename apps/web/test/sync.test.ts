@@ -176,6 +176,14 @@ describe('from then on', () => {
     await settle(a, b);
     expect(await same(a, b)).toMatchObject({ told: 2, toldRooms: 2 });
   });
+  it('someone past several levels hears nothing twice on a device that joins', async () => {
+    await a.on((g) => { g.addExperience(Object.fromEntries(Array.from({ length: 200 }, (_, i) => [`aaaaa${100 + i}`, 20])), 1, 1); g.tellUpTo(g.experience().level); });
+    await linked();
+    const { level, told, toldRooms } = await b.on((g) => g.experience());
+    expect(level).toBeGreaterThan(6);
+    expect([told, toldRooms]).toEqual([level, level]);
+    expect(await b.on((g) => g.untold(g.experience()))).toEqual([]);
+  });
   it('a clock years ahead does not win for ever', async () => {
     await linked();
     a.skew = 4 * 365 * 86_400_000;
@@ -217,7 +225,7 @@ describe('while a hand is on the table', () => {
     await settle(a, b);
     await b.on((g) => g.hold(true));
     await play(a, 3);
-    await a.on((g) => g.savePlayer({ name: 'Igor', face: 'teo' }));
+    await a.on((g) => { g.savePlayer({ name: 'Igor', face: 'teo' }); g.changeSettings({ room: 'rooftop', back: 'palm' }); });
     await settle(a);
     const was = await b.look();
     await settle(b);

@@ -15,12 +15,19 @@ test.afterAll(async () => { for (const w of wires) w.close(); await server.close
 class Device {
   readonly page: Page;
   readonly wire: Wire;
-  constructor(page: Page, wire: Wire) { this.page = page; this.wire = wire; }
+  /** Requests about the player so far. */
+  sent = 0;
+  constructor(page: Page, wire: Wire) {
+    this.page = page;
+    this.wire = wire;
+    page.on('request', (r) => { asked.push(r.url()); if (r.url().includes('/api/players')) this.sent++; });
+    page.on('pageerror', (e) => problems.push(String(e.stack)));
+  }
+  /** Another tab of the same browser. */
+  tab = async () => new Device(await this.page.context().newPage(), this.wire);
   static async open(browser: Browser, width: number, height: number): Promise<Device> {
     const way = await wire(port), page = await (await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' })).newPage();
     wires.push(way);
-    page.on('request', (r) => asked.push(r.url()));
-    page.on('pageerror', (e) => problems.push(String(e.stack)));
     return new Device(page, way);
   }
   to = async (path: string) => { await this.page.goto(this.wire.url + path); };
@@ -172,4 +179,76 @@ test('one player on a computer and a phone', async ({ browser }) => {
   // Never in an address the server sees. The page's own part after the # is not sent, and Playwright shows it as typed.
   const secret = [code, code.replaceAll('-', '')];
   expect(asked.filter((url) => secret.some((s) => url.split('#')[0]!.toUpperCase().includes(s)))).toEqual([]);
+});
+
+test('two tabs of one browser, and another device', async ({ browser }) => {
+  const left = await Device.open(browser, 1000, 700), right = await left.tab(), phone = await Device.open(browser, 1000, 700), tabs = [left, right];
+  const online = (d: Device) => d.page.evaluate(() => dispatchEvent(new Event('online')));
+  const xp = async (d: Device) => Number(/^(\d+)/.exec(await d.page.locator('.xp-level p .quiet').first().innerText())![1]);
+  const hands = (d: Device) => d.page.evaluate(() => Object.keys((JSON.parse(localStorage.getItem('scoop.xp') ?? '{}') as { hands?: object }).hands ?? {}).length);
+  // The clock is the test's own, for the hours further down.
+  await left.page.context().clock.install();
+  await left.to('#/settings');
+  await right.to('#/settings');
+  await left.button(t.get).click();
+  await expect(left.page.locator('.sync-code span')).toHaveCount(3);
+  const code = (await left.page.locator('.sync-code span').allInnerTexts()).join('-');
+  await left.button(t.close).click();
+  await right.says(t.line.ok); // it hears of the code by itself
+  await phone.to(`#/player/${code}`);
+  await phone.button(t.use).click();
+  await phone.says(t.line.ok);
+
+  await test.step('both play at once, and no hand is lost', async () => {
+    await left.to('#/alone/one/15');
+    await right.to('#/alone/one/13');
+    for (let n = 1; n <= 3; n++) { await Promise.all(tabs.map((d) => d.playHand(n))); await Promise.all(tabs.map((d) => d.next())); }
+    expect(await hands(left)).toBe(6);
+    await Promise.all(tabs.map((d) => d.to('#/settings')));
+    for (const d of tabs) await d.says(t.line.ok);
+    await online(phone);
+    await expect.poll(() => hands(phone)).toBe(6);
+    expect([await xp(right), await xp(phone)]).toEqual([await xp(left), await xp(left)]);
+  });
+
+  await test.step('a change on the phone does not touch a game in one tab, though the other tab hears of it', async () => {
+    await left.to('#/alone/one/15');
+    await expect(left.page.getByRole('heading', { name: en.solo.heading.one(4, 10) })).toBeAttached();
+    await expect(left.page.locator('.tb-key[data-id^="h"]').first()).toHaveAttribute('aria-disabled', 'false');
+    await phone.to('#/alone/one/15');
+    await phone.playHand(4);
+    await phone.next();
+    await phone.to('#/settings');
+    await phone.page.getByRole('radio', { name: en.menus.settings.backs.palm }).check({ force: true });
+    await phone.says(t.line.ok);
+    const table = () => left.page.evaluate(() => JSON.stringify([localStorage.getItem('scoop.solo.run.one.15'), JSON.parse(localStorage.getItem('scoop.settings') ?? '{}')]));
+    const before = await table(), sent = right.sent;
+    await online(right);
+    await expect.poll(() => right.sent).toBeGreaterThan(sent);
+    await right.page.waitForTimeout(1_000);
+    expect(await table()).toBe(before);
+    await expect(left.page.getByRole('heading', { name: en.solo.heading.one(4, 10) })).toBeAttached();
+    // The game leaves the screen, and then it goes in, in both.
+    await left.to('#/settings');
+    for (const d of tabs) await expect(d.page.getByRole('radio', { name: en.menus.settings.backs.palm })).toBeChecked();
+    await left.to('#/alone/one/15');
+    await expect(left.page.getByRole('heading', { name: en.solo.heading.one(5, 10) })).toBeAttached();
+    await left.to('#/settings');
+  });
+
+  await test.step('a change in one tab settles, and then hours go by without a word', async () => {
+    await left.page.getByRole('radio', { name: en.menus.settings.backs.moon }).check({ force: true });
+    await expect(right.page.getByRole('radio', { name: en.menus.settings.backs.moon })).toBeChecked();
+    const total = () => left.sent + right.sent, pass = async (ms: number) => { for (const d of tabs) await d.page.clock.runFor(ms); await left.page.waitForTimeout(150); };
+    const start = total();
+    for (let i = 0; i < 12; i++) await pass(5_000);
+    for (const d of tabs) await d.says(t.line.ok);
+    const settled = total();
+    console.log(`one change with two tabs open: ${settled - start} requests`);
+    expect(settled - start).toBeLessThanOrEqual(4);
+    for (let i = 0; i < 24; i++) await pass(10 * 60_000);
+    expect(total()).toBe(settled);
+    await expect(right.page.getByRole('radio', { name: en.menus.settings.backs.moon })).toBeChecked();
+  });
+  expect(problems).toEqual([]);
 });
