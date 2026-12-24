@@ -4,7 +4,7 @@ import type { ArrangeProps } from '../contracts.ts';
 import { buzz, CH, COL, CW, drawCard, feel, hiss, newCard, px, S, stepCard, still, wake, type CardBody, type Scene, type Stage } from '../kit/index.ts';
 import { settings } from '../settings.ts';
 import { text } from '../text/index.ts';
-import { arrange, cardAt, clearBoards, fillRest, inOrder, isComplete, landing, moveTo, sortHand, spotOf, tap, together, toHand, whereIs, type Arrangement, type Place, type Sort, type Spot } from './arrangement.ts';
+import { arrange, cardAt, clearBoards, fillRest, inOrder, isComplete, landing, moveTo, sortHand, spotOf, strongestFirst, tap, together, toHand, whereIs, type Arrangement, type Place, type Sort, type Spot } from './arrangement.ts';
 import { drawLamp, drawShelf } from './corner.ts';
 import { Press } from './hold.ts';
 import { handXY, inside, layoutTable, spotXY, zoneAt, type Layout } from './layout.ts';
@@ -413,7 +413,7 @@ export class TableScene implements Scene {
     this.selected = [];
     this.settle();
     this.change(fillRest(this.cards, this.board));
-    const cards = hand.filter((c) => spotOf(this.cards, c));
+    const cards = strongestFirst(hand).filter((c) => spotOf(this.cards, c));
     this.speak(say.filled(cards.length, hand.length - cards.length));
     const late = (this.late = new Set(cards));
     this.tell();
@@ -788,17 +788,18 @@ export class TableScene implements Scene {
     });
     if (this.phase === 'play' && !this.drag && this.cards.hand.length === this.props.dealt.length) stage.text((this.selected.length ? text.arrange.hintRow : text.arrange.hint)[how], at.boardX[at.tabs ? this.board : 0]!, spotXY(at, 0, 5)[1], 24 * Math.min(1, k), '#f0d3d8');
   }
-  /** How to do the two things that have no button. */
+  /** What a tap does now, and how to do the two things that have no button, where they have none. */
   private drawHints(): void {
     if (this.phase !== 'play' || this.drag || this.asking) return;
     const stage = this.stage!, at = this.at!, picked = this.selected[0], { length } = this.cards.hand;
     if (isComplete(this.cards) && !this.late) {
+      if (at.keys && !picked) return;
       // Under the cards left over, or beside them in the tray.
       const say = !picked ? text.arrange.hintReset : (whereIs(this.cards, picked) === 'hand' ? text.arrange.hintSwap : text.arrange.hintBack)[how], [x, y] = length ? handXY(at, 0, length) : [at.hand.x, at.tray ? at.tray.y + at.tray.h / 2 : at.hand.y];
       if (length && at.tray) return stage.text(say, x - (CW / 2) * at.handScale - 24, y, 20, COL.lilac, { align: 'right' });
       return stage.text(say, at.hand.x, length ? y + (CH / 2) * at.handScale + 26 : y, 20, COL.lilac);
     }
-    if (length === this.props.dealt.length && !picked) stage.text(text.arrange.hintFill, at.boardX[at.tabs ? this.board : 0]!, spotXY(at, 0, 10)[1], 20 * Math.min(1, at.boardScale), '#f0d3d8');
+    if (!at.keys && length === this.props.dealt.length && !picked) stage.text(text.arrange.hintFill, at.boardX[at.tabs ? this.board : 0]!, spotXY(at, 0, 10)[1], 20 * Math.min(1, at.boardScale), '#f0d3d8');
   }
   /** Dots that light up around a held finger. With less motion they are all lit at once and stay so. */
   private drawRing(): void {
