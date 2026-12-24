@@ -1,5 +1,5 @@
 import { suitOf, SUITS, valueOf, type Card } from 'poker-hands';
-import { emptySpots, placedCount, rowsFromSpots, SPOT_COUNT, type Spots } from '@scoop/rules';
+import { emptySpots, placedCount, rowOfSpot, rowsFromSpots, SPOT_COUNT, type Spots } from '@scoop/rules';
 
 /**
  * Where every card is. Pure: no canvas, no React, and nothing is ever changed in place.
@@ -13,7 +13,7 @@ export interface Arrangement {
 export interface Spot { board: number; spot: number }
 export type Sort = 'rank' | 'suit';
 
-/** A tap fills the bottom row first, then the middle, then the top. */
+/** "Fill the rest" takes the bottom row first, then the middle, then the top. */
 export const FILL_ORDER = [8, 9, 10, 11, 12, 3, 4, 5, 6, 7, 0, 1, 2] as const;
 
 /** Anything on the boards that was not dealt, or is there twice, goes back to the hand. The hand keeps the order in `left`, as far as that goes. */
@@ -52,16 +52,61 @@ export function place(a: Arrangement, card: Card, to: Spot): Arrangement {
   return { boards, hand: a.hand.flatMap((c) => (c !== card ? [c] : other ? [other] : [])) };
 }
 
-/** Puts a card in the hand so that it ends up at `index`. Also how the hand is reordered. */
-export function toHand(a: Arrangement, card: Card, index = Infinity): Arrangement {
-  const from = spotOf(a, card), home = a.hand.indexOf(card);
-  if ((!from && home < 0) || (home >= 0 && home === index)) return a;
-  const hand = a.hand.filter((c) => c !== card);
-  hand.splice(Math.max(0, Math.min(hand.length, index)), 0, card);
-  return { boards: from ? write(a.boards, from, null) : a.boards, hand };
+/** In the order they stand: along the rows, then along the hand. Anything not dealt is left out. */
+export function inOrder(a: Arrangement, cards: readonly Card[]): Card[] {
+  return [...a.boards.flat(), ...a.hand].filter((c): c is Card => c !== null && cards.includes(c));
 }
 
-/** The spot a tap goes to: on the board you are using, or else on the first other board in `also` with room. */
+/** Puts cards in the hand, side by side, so that the first ends up at `index`. Also how the hand is reordered. */
+export function toHand(a: Arrangement, cards: readonly Card[], index = Infinity): Arrangement {
+  const moving = inOrder(a, cards), hand = a.hand.filter((c) => !moving.includes(c)), placed = moving.some((c) => !a.hand.includes(c));
+  hand.splice(Math.max(0, Math.min(hand.length, index)), 0, ...moving);
+  if (!placed && hand.every((c, i) => c === a.hand[i])) return a;
+  return { boards: placed ? a.boards.map((b) => b.map((c) => (c && moving.includes(c) ? null : c))) : a.boards, hand };
+}
+
+// ---------- several at once
+/** The hand, or a spot, which also stands for its whole row. */
+export type Place = Spot | 'hand';
+export const whereIs = (a: Arrangement, card: Card): Place | null => spotOf(a, card) ?? (a.hand.includes(card) ? 'hand' : null);
+/** Both in the hand, or both in one row. */
+export function together(p: Place | null, q: Place | null): boolean {
+  if (!p || !q || p === 'hand' || q === 'hand') return p === q;
+  return p.board === q.board && rowOfSpot(p.spot) === rowOfSpot(q.spot);
+}
+
+/**
+ * Which card goes to which spot when these go to the row of `to`. One card goes to exactly that spot. Several take the
+ * row's empty spots from the left, then the card at `to`, then the others from the left. What does not fit is not in the list,
+ * and neither is a card that was in the row already.
+ */
+export function landing(a: Arrangement, cards: readonly Card[], to: Spot): { card: Card; to: Spot }[] {
+  const all = inOrder(a, cards), board = a.boards[to.board];
+  if (!board || !valid(a, to)) return [];
+  if (all.length === 1) return cardAt(a, to) === all[0] ? [] : [{ card: all[0]!, to }];
+  const row = board.flatMap((_, spot) => (rowOfSpot(spot) === rowOfSpot(to.spot) ? [spot] : [])), going = all.filter((c) => !row.some((s) => board[s] === c));
+  const taken = row.filter((s) => board[s] && !all.includes(board[s])).sort((s, t) => Number(t === to.spot) - Number(s === to.spot) || s - t);
+  const spots = [...row.filter((s) => !board[s]), ...taken].slice(0, going.length).sort((s, t) => s - t);
+  return spots.map((spot, i) => ({ card: going[i]!, to: { board: to.board, spot } }));
+}
+/** Cards that make way go to where the arriving ones came from. */
+export const moveTo = (a: Arrangement, cards: readonly Card[], to: Spot): Arrangement => landing(a, cards, to).reduce((b, one) => place(b, one.card, one.to), a);
+
+/**
+ * What a tap does. Selected cards are always in one place: the hand, or one row. A tap in that same place adds a card or
+ * takes it out. A tap anywhere else says where they go. `at` is null beside everything, `card` is the card that was hit.
+ */
+export function tap(a: Arrangement, selected: readonly Card[], at: Place | null, card: Card | null): { cards: Arrangement; selected: readonly Card[] } {
+  if (card && selected.includes(card)) return { cards: a, selected: selected.filter((c) => c !== card) };
+  const from = selected.length ? whereIs(a, selected[0]!) : at;
+  if (card && together(from, at)) return { cards: a, selected: [...selected, card] };
+  if (!at || !selected.length || (together(from, at) && (at === 'hand' || selected.length > 1))) return { cards: a, selected: [] };
+  if (at === 'hand') return { cards: toHand(a, selected), selected: [] };
+  const cards = moveTo(a, selected, at);
+  return { cards, selected: selected.filter((c) => !together(whereIs(cards, c), at)) };
+}
+
+/** The next spot to fill: on the board you are using, or else on the first other board in `also` with room. */
 export function nextFree(a: Arrangement, board: number, also: readonly number[] = []): Spot | null {
   for (const b of [board, ...also]) {
     const spot = FILL_ORDER.find((s) => a.boards[b] && !a.boards[b]![s]);
@@ -71,7 +116,7 @@ export function nextFree(a: Arrangement, board: number, also: readonly number[] 
 }
 
 /**
- * Every free spot gets a card from the hand, as if you tapped the hand from left to right. Nothing on a board moves.
+ * Every free spot gets a card from the hand, from left to right. Nothing on a board moves.
  * It never looks at what the cards are: choosing good spots would be help.
  */
 export function fillRest(a: Arrangement, board: number): Arrangement {

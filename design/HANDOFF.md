@@ -37,7 +37,8 @@ The feel test is a prototype of motion, so it cuts corners. The real game must n
 5. Everything runs in the browser, with no server.
 6. The test deals 13. The game deals up to 17 and places 13: see "How many cards" in `docs/1-rules.md`.
 7. In the test a card lifts the moment it is touched. In the game nothing moves until the finger slides or lets go, because it may be a hold.
-8. The test shows your score against others only. A real round also scores every other pair.
+8. In the test a tap sends a card to the next free spot. In the game a tap selects it, and a tap on a row moves all selected cards there: see "Behaviour worth knowing" in `docs/2-screens.md`.
+9. The test shows your score against others only. A real round also scores every other pair.
 
 ## Still open
 

@@ -3,7 +3,7 @@ import { DECK, shuffle, valueOf, type Card } from 'poker-hands';
 import type { SeatView } from '@scoop/protocol';
 import { emptySpots, SPOT_COUNT, type Spots } from '@scoop/rules';
 import type { Stage } from '../src/kit/index.ts';
-import { arrange, cardAt, clearBoards, emptyCount, fillRest, isComplete, nextFree, place, sortHand, spotOf, toHand, type Arrangement } from '../src/table/arrangement.ts';
+import { arrange, cardAt, clearBoards, emptyCount, fillRest, inOrder, isComplete, landing, moveTo, nextFree, place, sortHand, spotOf, tap, together, toHand, whereIs, type Arrangement, type Place } from '../src/table/arrangement.ts';
 import { handXY, layoutTable, spotXY, type Rect } from '../src/table/layout.ts';
 import { HOLD, Press } from '../src/table/hold.ts';
 import { TableScene, type TableProps } from '../src/table/TableScene.ts';
@@ -38,7 +38,7 @@ describe('arrangement', () => {
           if (there && there !== card) expect(was ? cardAt(a, was) : a.hand[before.hand.indexOf(card)]).toBe(there);
         } else if (kind < 14) {
           const index = roll(20);
-          a = toHand(a, card, index);
+          a = toHand(a, [card], index);
           expect(a.hand[Math.min(index, a.hand.length - 1)]).toBe(card);
         } else if (kind < 18) {
           const free = nextFree(a, to.board, [0, 1]);
@@ -73,7 +73,7 @@ describe('arrangement', () => {
     const out = full.boards[0]![4]!, swapped = place(full, full.hand[2]!, { board: 0, spot: 4 });
     expect(isComplete(swapped)).toBe(true);
     expect(swapped.hand).toEqual([dealt[13], dealt[14], out, dealt[16]]);
-    const short = toHand(full, out);
+    const short = toHand(full, [out]);
     expect([isComplete(short), emptyCount(short), short.hand.length]).toEqual([false, 1, 5]);
   });
 
@@ -82,7 +82,7 @@ describe('arrangement', () => {
     expect(place(a, 'Ac', { board: 0, spot: 0 })).toBe(a);
     expect(place(a, a.hand[0]!, { board: 1, spot: 0 })).toBe(a);
     expect(place(a, a.hand[0]!, { board: 0, spot: 13 })).toBe(a);
-    expect(toHand(a, 'Ac')).toBe(a);
+    expect(toHand(a, ['Ac'])).toBe(a);
   });
 
   it('throws out cards that were not dealt or are there twice', () => {
@@ -101,6 +101,99 @@ describe('arrangement', () => {
     expect(order).toEqual([8, 9, 10, 11, 12, 3, 4, 5, 6, 7, 0, 1, 2]);
     const b = sortHand(clearBoards(a), 'rank');
     expect(b.hand.map(valueOf)).toEqual(b.hand.map(valueOf).sort((x, y) => y - x));
+  });
+});
+
+const ROWS = [[0, 1, 2], [3, 4, 5, 6, 7], [8, 9, 10, 11, 12]];
+describe('several cards at once', () => {
+  it('to a row: every row, every set of free spots, every number of cards, every spot tapped, from the hand and from another row', () => {
+    for (const row of ROWS) for (let free = 0; free < 2 ** row.length; free++) for (const from of ['hand', ...ROWS.filter((r) => r !== row)] as const) {
+      // The row as asked, the hand with eight cards or more, the row they come from full.
+      let start = arrange(DECK.slice(0, 26), [emptySpots()]);
+      const setUp = [...row.filter((_, i) => !(free & (1 << i))), ...(from === 'hand' ? [] : from)];
+      for (const spot of setUp) start = place(start, start.hand[0]!, { board: 0, spot });
+      const pool = from === 'hand' ? start.hand : from.map((s) => start.boards[0]![s]!);
+      for (let n = 1; n <= Math.min(7, pool.length); n++) for (const spot of row) {
+        const picked = pool.slice(-n), to = { board: 0, spot }, before = row.map((s) => start.boards[0]![s]!), empty = before.filter((c) => !c).length;
+        const a = moveTo(start, [...picked].reverse(), to), after = row.map((s) => a.boards[0]![s]!), fits = Math.min(n, row.length);
+        expectAllThere(a, DECK.slice(0, 26));
+        // In the order they stood, and what does not fit stays where it was.
+        expect(after.filter((c) => picked.includes(c))).toEqual(picked.slice(0, fits));
+        for (const c of picked.slice(fits)) expect(whereIs(a, c)).toEqual(whereIs(start, c));
+        const out = before.filter((c) => c && !after.includes(c));
+        if (n === 1) {
+          expect(cardAt(a, to)).toBe(picked[0]);
+          expect(out).toEqual(cardAt(start, to) ? [cardAt(start, to)] : []);
+        } else {
+          expect(out).toHaveLength(Math.max(0, fits - empty)); // empty spots first
+          if (out.length) expect(out).toContain(cardAt(start, to) ?? out[0]);
+        }
+        for (const c of out) expect(together(whereIs(a, c), whereIs(start, picked[0]!))).toBe(true);
+        for (const s of ROWS.flat()) if (!row.includes(s) && !(from !== 'hand' && from.includes(s))) expect(a.boards[0]![s]).toBe(start.boards[0]![s]);
+      }
+    }
+  });
+
+  it('leaves cards alone that are in the row already', () => {
+    let a = arrange(DECK.slice(0, 13), [emptySpots()]);
+    for (const spot of [8, 9]) a = place(a, a.hand[0]!, { board: 0, spot });
+    const [x, y] = [a.boards[0]![8]!, a.boards[0]![9]!];
+    expect(landing(a, [x, y], { board: 0, spot: 11 })).toEqual([]);
+    expect(landing(a, [x, a.hand[0]!], { board: 0, spot: 9 })).toEqual([{ card: a.hand[0], to: { board: 0, spot: 10 } }]);
+  });
+
+  it('back to the hand, side by side, in order', () => {
+    const dealt = DECK.slice(0, 13), full = fillRest(arrange(dealt, [emptySpots()]), 0), a = toHand(full, full.boards[0]!.slice(3, 6) as Card[]);
+    expect(a.hand).toEqual(full.boards[0]!.slice(3, 6));
+    expect(toHand(arrange(dealt, [emptySpots()]), [dealt[7]!, dealt[2]!], 1).hand.slice(0, 4)).toEqual([dealt[0], dealt[2], dealt[7], dealt[1]]);
+  });
+
+  it('a tap adds in the same place and moves to any other', () => {
+    const dealt = DECK.slice(0, 15), start = arrange(dealt, [emptySpots()]), at = (spot: number) => ({ board: 0, spot });
+    let now = { cards: start, selected: [] as readonly Card[] };
+    const go = (where: Place | null, card: Card | null) => { now = tap(now.cards, now.selected, where, card); };
+    for (const i of [4, 2, 9]) go('hand', dealt[i]!);
+    go('hand', dealt[2]!);
+    expect(now).toEqual({ cards: start, selected: [dealt[4], dealt[9]] });
+    go(at(5), null);
+    expect(now.selected).toEqual([]);
+    expect(now.cards.boards[0]!.slice(3, 6)).toEqual([dealt[4], dealt[9], null]);
+    go(at(3), dealt[4]!); go(at(4), dealt[9]!); // the same row: both
+    expect(now.selected).toEqual([dealt[4], dealt[9]]);
+    go(at(0), null); // another row
+    expect(now.cards.boards[0]!.slice(0, 5)).toEqual([dealt[4], dealt[9], null, null, null]);
+    go(at(0), dealt[4]!); go(at(2), null); // one card moves along its own row
+    expect(now.cards.boards[0]!.slice(0, 3)).toEqual([null, dealt[9], dealt[4]]);
+    go(at(2), dealt[4]!); go('hand', dealt[0]!); // any card in the hand means the hand
+    expect(whereIs(now.cards, dealt[4]!)).toBe('hand');
+    expect(now.selected).toEqual([]);
+    go('hand', dealt[0]!); go(null, null);
+    expect(now.selected).toEqual([]);
+    for (let i = 0; i < 7; i++) go('hand', now.cards.hand[i]!);
+    const rest = now.selected.slice(5);
+    go(at(10), null);
+    expect(now.selected).toEqual(rest); // what does not fit stays selected
+  });
+
+  it.each([[1, 13], [1, 15], [1, 17], [2, 13], [2, 15], [2, 17]])('random taps, drags, sorts, fills and resets lose nothing: %i board(s), %i cards each', (n, each) => {
+    for (let game = 0; game < 40; game++) {
+      const roll = dice(game * 11 + n), dealt = shuffle(DECK, roll).slice(0, n * each);
+      let a = arrange(dealt, boardsOf(n)), selected: readonly Card[] = [];
+      for (let i = 0; i < 300; i++) {
+        const spot = { board: roll(n), spot: roll(13) }, kind = roll(40);
+        if (kind < 20) ({ cards: a, selected } = tap(a, selected, 'hand', a.hand[roll(a.hand.length + 2)] ?? null));
+        else if (kind < 32) ({ cards: a, selected } = tap(a, selected, spot, cardAt(a, spot)));
+        else if (kind < 33) ({ cards: a, selected } = tap(a, selected, null, null));
+        else if (kind < 35) { a = moveTo(a, selected, spot); selected = []; }
+        else if (kind < 36) { a = toHand(a, selected, roll(20)); selected = []; }
+        else if (kind < 38) a = sortHand(a, roll(2) ? 'rank' : 'suit');
+        else if (roll(5) === 0) { a = roll(2) ? fillRest(a, spot.board) : clearBoards(a); selected = []; }
+        expectAllThere(a, dealt);
+        expect(new Set(selected).size).toBe(selected.length);
+        for (const c of selected) expect(together(whereIs(a, c), whereIs(a, selected[0]!))).toBe(true);
+        expect(inOrder(a, selected)).toHaveLength(selected.length);
+      }
+    }
   });
 });
 
@@ -203,10 +296,14 @@ describe('the table', () => {
       expectAllThere(view.cards, props.dealt);
       if (sent.length) expect(sent).toEqual(view.cards.boards);
       if (view.phase === 'wait') expect(view.complete).toBe(true);
+      const where = view.selected.map((c) => whereIs(view.cards, c));
+      for (const at of where) expect(together(at, where[0]!)).toBe(true);
+      if (view.phase !== 'play') expect(view.selected).toEqual([]);
     }
   });
 
-  const fill = (scene: TableScene, n = 13) => { for (let i = 0; i < n; i++) { scene.press({ hand: 0 }); scene.press({ hand: 0 }); } };
+  /** One by one, to the next free spot. */
+  const fill = (scene: TableScene, n = 13) => { for (let i = 0; i < n; i++) { scene.press({ hand: 0 }); scene.press(nextFree(scene.snapshot().cards, 0, [1])!); } };
 
   it.each(['fingers', 'time'])('filling hands over every card at once, holds Set hand back until they land, and survives %s', async (what) => {
     vi.useFakeTimers();
@@ -256,7 +353,7 @@ describe('the table', () => {
       expect(isComplete(cards)).toBe(true);
       expect(cards).toEqual(fillRest(before.cards, 0));
       up(at);
-      expect(look()).toMatchObject({ cards, picked: null, dragging: false });
+      expect(look()).toMatchObject({ cards, selected: [], dragging: false });
     });
 
     it.each(['a card', 'the felt'])('on the table asks, starting on %s, and the answer decides', (where) => {
@@ -264,7 +361,7 @@ describe('the table', () => {
       down(at); wait(HOLD.full + 20);
       expect(look()).toMatchObject({ asking: true, cards: before });
       up(at);
-      expect(look()).toMatchObject({ asking: true, cards: before, picked: null });
+      expect(look()).toMatchObject({ asking: true, cards: before, selected: [] });
       down(at); up(at); // beside the question: no, and nothing else
       expect(look()).toMatchObject({ asking: false, cards: before });
       down(at); wait(HOLD.full + 20); up(at);
@@ -293,16 +390,21 @@ describe('the table', () => {
     it('let go early is a tap, and let go later is nothing', () => {
       const { look, wait, card, down, up } = table(), at = card(3);
       down(at); wait(HOLD.tap + 20); up(at); wait(1000);
-      expect(look().cards.hand).toHaveLength(15);
+      expect(look().selected).toEqual([]);
       down(at); wait(HOLD.tap - 20); up(at);
-      expect(look().cards.hand).toHaveLength(14);
+      expect(look().selected).toEqual([look().cards.hand[3]]);
+      expect(look().cards.hand).toHaveLength(15); // a tap never sends a card away
     });
 
     it('two quick taps are two taps', () => {
       const { look, wait, card, down, up } = table(), at = card(3);
-      for (let i = 0; i < 2; i++) { down(at); wait(40); up(at); wait(100); }
-      expect(look().cards.hand).toHaveLength(13);
+      for (let i = 0; i < 2; i++) { down(at); wait(40); up(at); expect(look().selected).toHaveLength(1 - i); wait(100); }
       expect(look()).toMatchObject({ asking: false, filling: false });
+    });
+    it('two thumbs that overlap are two taps', () => {
+      const { look, wait, card, down, up } = table(), { hand } = look().cards;
+      down(card(2)); wait(60); down(card(5), 2); wait(40); up(card(2)); wait(40); up(card(5), 'pointerup', 2);
+      expect(look().selected).toEqual([hand[2], hand[5]]);
     });
 
     it.each(['second finger on the table', 'second finger elsewhere', 'pointercancel', 'something over the table', 'another card moved by keyboard'])('is cancelled by: %s', (what) => {
@@ -312,10 +414,10 @@ describe('the table', () => {
       else if (what === 'second finger elsewhere') scene.otherFinger(2);
       else if (what === 'pointercancel') up(at, 'pointercancel');
       else if (what === 'something over the table') scene.forgetPress();
-      else { scene.press({ hand: 0 }); scene.press({ hand: 0 }); }
+      else fill(scene, 1);
       const { cards } = look();
       wait(1000); up(at);
-      expect(look()).toMatchObject({ cards, asking: false, picked: null });
+      expect(look()).toMatchObject({ cards, asking: false, selected: [] });
     });
 
     it('is cancelled by the end of the clock and by a hand that is set', () => {
@@ -331,22 +433,24 @@ describe('the table', () => {
     it('does nothing where there is nothing to do: cards left over, and an empty table', () => {
       const full = table(13), left = full.card(0), { cards } = full.look();
       full.down(left); full.wait(HOLD.full + 50); full.up(left);
-      expect(full.look()).toMatchObject({ cards, picked: null, asking: false });
+      expect(full.look()).toMatchObject({ cards, selected: [], asking: false });
       const empty = table(0), felt = empty.gap();
       empty.down(felt); empty.wait(HOLD.full + 50); empty.up(felt);
       expect(empty.look()).toMatchObject({ asking: false });
       expect(empty.look().cards.hand).toHaveLength(15);
     });
 
-    it('keeps a leftover card that was already picked up', () => {
+    it('keeps what was selected, unless the answer is yes', () => {
       const { scene, look, wait, card, spot, down, up } = table(13);
       down(card(0)); up(card(0)); wait(500);
-      const { picked } = look();
-      expect(picked).not.toBeNull();
+      const { selected } = look();
+      expect(selected).toHaveLength(1);
       down(spot(4)); wait(HOLD.full + 20); up(spot(4));
-      expect(look()).toMatchObject({ asking: true, picked });
+      expect(look()).toMatchObject({ asking: true, selected });
       scene.answer(false);
-      expect(look().picked).toBe(picked);
+      expect(look().selected).toEqual(selected);
+      scene.askReset(); scene.answer(true);
+      expect(look().selected).toEqual([]);
     });
 
     it('shows a ring only after a moment, and only where a hold does something', () => {
@@ -377,29 +481,118 @@ describe('the table', () => {
       scene.down(px, py, finger('pointerdown')); scene.move(sx, sy + 14, finger('pointermove')); scene.up(sx, sy + 14, finger('pointerup'));
     } else {
       tap(...leftover(1));
-      expect(look().picked).toBe(b);
+      expect(look().selected).toEqual([b]);
       tap(...leftover(1)); // again: down
-      expect(look().picked).toBeNull();
-      tap(...leftover(1));
-      tap(...leftover(0)); // the other one instead
-      expect(look().picked).toBe(a);
+      expect(look().selected).toEqual([]);
+      tap(...leftover(0));
+      expect(look().selected).toEqual([a]);
       tap(...spot(6));
     }
     expect(look().cards.boards[0]![6]).toBe(a);
     expect(look().cards.hand).toEqual([x, b]);
-    expect(look()).toMatchObject({ complete: true, picked: null });
-    // The other way round: take one back, and the next tap in the hand fills its place.
+    expect(look()).toMatchObject({ complete: true, selected: [] });
+    // The other way round: take one back, then put another in its place.
     wait(500); settle();
     tap(...spot(6));
-    expect(look()).toMatchObject({ complete: false });
+    tap(...leftover(0));
+    expect(look()).toMatchObject({ complete: false, selected: [] });
     const free = handXY(look().layout!, 1, 3);
     tap(free[0], free[1]);
+    tap(...spot(6));
     expect(look()).toMatchObject({ complete: true });
     expect(look().cards.boards[0]![6]).toBe(b);
     const now = look().cards;
     scene.setHand();
     expect(vi.mocked(props.onSet).mock.lastCall![0]).toEqual(now.boards);
     vi.useRealTimers();
+  });
+
+  describe('selecting', () => {
+    function table(boards = 1, each = 13) {
+      const made = setUp(boards, 0, { deadline: null, hand: { cards: [], sort: null } }, [390, 844], each), { scene } = made, look = scene.snapshot;
+      const wait = (ms: number) => { for (let t = 0; t < ms; t += 5) scene.step(0.005); };
+      wait(1500);
+      const card = (i: number) => handXY(look().layout!, i, look().cards.hand.length).slice(0, 2) as [number, number], spot = (i: number) => spotXY(look().layout!, 0, i);
+      const tap = (at: [number, number]) => { scene.down(...at, finger('pointerdown')); wait(30); scene.up(...at, finger('pointerup')); };
+      const drag = (from: [number, number], [x, y]: [number, number]) => { scene.down(...from, finger('pointerdown')); scene.move(x, y + 14, finger('pointermove')); scene.up(x, y + 14, finger('pointerup')); };
+      return { ...made, look, wait, card, spot, tap, drag };
+    }
+    it('five cards and one tap on the bottom row, told to the server once', () => {
+      const { props, look, card, spot, tap } = table(), { hand } = look().cards;
+      for (const i of [10, 0, 7, 3, 5]) tap(card(i));
+      expect(props.onArrange).not.toHaveBeenCalled();
+      tap(spot(11));
+      expect(look().cards.boards[0]!.slice(8)).toEqual([0, 3, 5, 7, 10].map((i) => hand[i]));
+      expect(look().selected).toEqual([]);
+      expect(props.onArrange).toHaveBeenCalledTimes(1);
+    });
+    it('a card on its way up is not in the way of the next tap', () => {
+      const { look, card, spot, tap } = table();
+      for (const i of [3, 4, 5, 6, 7]) tap(card(i));
+      tap(spot(8)); // they leave one by one
+      const before = look().cards;
+      for (const i of [2, 3, 4]) { tap(card(i)); expect(look().cards).toBe(before); }
+      for (const c of look().selected) expect(look().cards.hand).toContain(c);
+      expect(look().selected.length).toBeGreaterThan(0);
+    });
+    it('dragging one of them brings them all, and dragging another one does not', () => {
+      const { look, wait, card, spot, drag, tap } = table(), { hand } = look().cards;
+      for (const i of [1, 4, 9]) tap(card(i));
+      wait(800);
+      drag(card(6), spot(0));
+      expect(look().cards.boards[0]![0]).toBe(hand[6]);
+      expect(look().selected).toEqual([1, 4, 9].map((i) => hand[i]));
+      wait(1500);
+      drag(card(4), spot(12));
+      expect(look().cards.boards[0]!.slice(8)).toEqual([hand[1], hand[4], hand[9], null, null]);
+      expect(look().selected).toEqual([]);
+    });
+    it('let go beside the rows, cards from the hand stay selected and cards from the table go back', () => {
+      const { look, wait, card, spot, drag, tap } = table(), { cards } = look();
+      for (const i of [1, 4]) tap(card(i));
+      const { selected } = look(), beside: [number, number] = [10, spot(0)[1]];
+      wait(800);
+      drag(card(4), beside);
+      expect(look()).toMatchObject({ cards, selected, dragging: false });
+      tap(spot(8)); wait(1500);
+      tap(spot(8)); tap(spot(9)); wait(800);
+      drag(spot(9), beside);
+      expect(look().cards.hand).toHaveLength(13);
+      expect(look().selected).toEqual([]);
+    });
+    it('sorting and turning to the other hand keep it, filling and setting do not', () => {
+      const { scene, look, card, spot, tap } = table(2);
+      for (const i of [0, 5, 6]) tap(card(i));
+      const { selected } = look();
+      scene.sortBy('suit');
+      scene.show(1);
+      expect(look().selected).toEqual(selected);
+      tap(spot(1));
+      expect(new Set(look().cards.boards[1]!.slice(0, 3))).toEqual(new Set(selected));
+      scene.press({ hand: 0 });
+      scene.fill();
+      expect(look().selected).toEqual([]);
+    });
+    it('ends with the clock', () => {
+      const { scene, props, look, card, tap } = table();
+      tap(card(2));
+      scene.sync({ ...props, deadline: Date.now() - 1 });
+      scene.step(1 / 120);
+      expect(look()).toMatchObject({ phase: 'over', selected: [] });
+    });
+    it('says how many, and never what they make', () => {
+      const { scene, look } = table(), said = () => look().said.text;
+      scene.press({ hand: 0 });
+      expect(said()).toMatch(/^\S+ of \S+ selected$/);
+      scene.press({ hand: 1 });
+      expect(said()).toMatch(/ selected, 2 in all$/);
+      scene.press({ board: 0, spot: 5 });
+      expect(said()).toBe('2 cards to Middle');
+      scene.press({ board: 0, spot: 3 });
+      scene.press({ board: 0, spot: 4 });
+      scene.press({ hand: 0 });
+      expect(said()).toBe('2 cards back in your hand');
+    });
   });
 
   it('sets only a full hand, and once', () => {
@@ -440,8 +633,7 @@ describe('the table', () => {
         const { scene } = setUp(boards, 0, { deadline: null, hand: { cards: [], sort: null } });
         const at = scene.snapshot().layout!;
         expect(at.clock).toBeNull();
-        scene.press({ hand: 0 });
-        scene.press({ hand: 0 });
+        fill(scene, 1);
         const said = scene.snapshot().said;
         for (let i = 0; i < 400; i++) { vi.setSystemTime(Date.now() + 1000); scene.step(1 / 60); }
         vi.setSystemTime(Date.now() + 86_400_000 * 9);
@@ -455,7 +647,7 @@ describe('the table', () => {
       const onHand = vi.fn(), { scene, props } = setUp(boards, 0, { deadline: null, onHand, hand: { cards: [], sort: null } });
       scene.sortBy('suit');
       scene.press({ hand: 2 });
-      scene.press({ hand: 2 });
+      scene.press({ board: 0, spot: 8 });
       const { cards } = scene.snapshot(), hand = onHand.mock.lastCall![0];
       expect(hand).toEqual({ cards: cards.hand, sort: 'suit' });
       const back = new TableScene({ ...props, boards: cards.boards as TableProps['boards'], hand }).snapshot();

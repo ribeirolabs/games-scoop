@@ -22,12 +22,14 @@ export function Spoken({ scene, view, others }: { scene: TableScene; view: Table
 
   const boards: Key[][] = at ? cards.boards.map((spots, board) => (at.tabs && board !== view.board ? [] : spots.map((c, spot) => {
     const [x, y] = spotXY(at, board, spot);
-    return { id: `b${board}-${spot}`, target: { board, spot }, x, y, k: at.boardScale, label: say.spot(spotName(spot).split(' ')[0]!, Number(spotName(spot).split(' ')[1]), c && cardName(c)), picked: !!c && c === view.picked };
+    return { id: `b${board}-${spot}`, target: { board, spot }, x, y, k: at.boardScale, label: say.spot(spotName(spot).split(' ')[0]!, Number(spotName(spot).split(' ')[1]), c && cardName(c)), picked: !!c && view.selected.includes(c) };
   }))) : [];
   const hand: Key[] = at ? cards.hand.map((c, i) => {
     const [x, y] = handXY(at, i, cards.hand.length);
-    return { id: `h${i}`, target: { hand: i }, x, y, k: at.handScale, label: cardName(c), picked: c === view.picked };
+    return { id: `h${i}`, target: { hand: i }, x, y, k: at.handScale, label: cardName(c), picked: view.selected.includes(c) };
   }) : [];
+  // Cards on the table are selected: a place to send them, also when the hand is empty.
+  if (at && phase === 'play' && view.selected.some((c) => !cards.hand.includes(c))) hand.push({ id: 'back', target: { hand: cards.hand.length }, x: at.hand.x, y: at.hand.y + (cards.hand.length ? at.hand.rowPitch : 0), k: at.handScale, label: say.back, picked: false });
   const all = [...boards.flat(), ...(phase === 'wait' ? [] : hand)];
   // One Tab stop for each board and one for the hand. Arrows do the rest.
   const stops = [...boards, hand].map((group) => group.find((q) => q.id === last.hand || q.id === last.board)?.id ?? group[0]?.id);
@@ -72,7 +74,7 @@ export function Spoken({ scene, view, others }: { scene: TableScene; view: Table
     <section ref={root} aria-label={say.table} className="tb-spoken">
       <p id={how} className="tb-unseen">{say.how}</p>
       {boards.map((keys, i) => keys.length > 0 && group(keys, say.board(i + 1, boards.length), stops[i], `b${i}`))}
-      {phase !== 'deal' && phase !== 'wait' && group(hand, say.yourHand(hand.length), stops.at(-1), 'hand')}
+      {phase !== 'deal' && phase !== 'wait' && group(hand, say.yourHand(cards.hand.length), stops.at(-1), 'hand')}
       <div className="tb-unseen">
         {scene.seconds() !== null && <TimeLeft scene={scene} />}
         {others.length > 0 && (
