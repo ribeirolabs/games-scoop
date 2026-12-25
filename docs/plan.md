@@ -11,7 +11,7 @@ The design and its build plan are in `design/`. This page says who builds what, 
 | `packages/engine` | One table's life as a pure state machine: no sockets, no timers, no host-specific code |
 | `apps/server` | Puts the engine on the internet |
 | `apps/web` | The game. `src/kit` is the shared canvas kit from the feel test, with the sounds and the music (`tune.ts` makes it, `music.ts` plays it) |
-| `apps/e2e` | A whole match in four browsers, and two players when one leaves. `fit.spec.ts` checks that the buttons of each screen stay clear of the edges, status bar and home indicator on phones, a tablet and a computer. `sync.spec.ts` is one player on two devices, and in two tabs. `music.spec.ts` listens to the music: when it plays, the switches, two windows, no network. `npm run e2e`, about 11 minutes. It leaves a build with online play in `apps/web/dist` |
+| `apps/e2e` | A whole match in four browsers, and two players when one leaves. `fit.spec.ts` checks that the buttons of each screen stay clear of the edges, status bar and home indicator on phones, a tablet and a computer. `share.spec.ts` shares a hand from the built game in every way a device allows. `sync.spec.ts` is one player on two devices, and in two tabs. `music.spec.ts` listens to the music: when it plays, the switches, two windows, no network. `npm run e2e`, about 13 minutes. It leaves a build with online play in `apps/web/dist` |
 | `apps/social` | The pictures for shared links and social media, made from the game with `npm run social`. Not in the game's download |
 
 `apps/web/src/contracts.ts` holds the props each part must accept.
@@ -27,6 +27,7 @@ The design and its build plan are in `design/`. This page says who builds what, 
 | Solo | `apps/web/src/solo`, offline install (service worker, manifest) |
 | Experience | `apps/web/src/xp`: what a hand gives, the levels, what they open. To add another kind of unlock, add it to `UNLOCKS` in `xp.ts` |
 | Places | `apps/web/src/rooms`: where the table stands. One file for each in `places/`, painted by code, so there are no pictures to download. Scenes ask `room()` for the colours and `draw.ts` for the rest. To add one: a file, its id in `settings.ts`, a level in `xp.ts` and a name in the texts |
+| Share | `apps/web/src/share`: the picture of a result. `words.ts` is what goes in, `draw.ts` paints it, `send.ts` hands it over, `ShareButton.tsx` is all a page needs. No server. `#/dev/share` shows every kind |
 | Player code | `packages/player`, `apps/web/src/sync`, `apps/server/src/players.ts`, `player-object.ts`. To share another setting, add its line to `SHARED` in `sync/shared.ts` |
 | Art | `apps/web/src/assets`, `apps/web/src/art` |
 | Main session | `packages/poker`, `packages/rules`, `packages/protocol`, `apps/web/src/kit`, `contracts.ts`, and joining it all up |

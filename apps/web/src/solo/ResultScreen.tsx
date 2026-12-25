@@ -7,6 +7,8 @@ import { BoardScene, type Place, type Progress } from './BoardScene.ts';
 import { averageOf, beats, cleanHands, isLast, lengthOf, totalOf, type BoardResult, type Done, type Records, type Run } from './run.ts';
 import { soloEarned } from '../xp/xp.ts';
 import { XpLine } from '../xp/XpLine.tsx';
+import { ShareButton } from '../share/ShareButton.tsx';
+import { sharedHand } from '../share/words.ts';
 import { RunBars } from './RunBars.tsx';
 import type { Best } from './best.ts';
 import { useBest } from './useBest.ts';
@@ -84,6 +86,7 @@ export function ResultScreen({ run, records, onNext, onHome, best: given }: Resu
             {best === 'failed' ? t.noBest : !ready ? t.looking : open ? t.showYours : beside ? t.showBest : t.showBestShort}
           </button>
         )}
+        {done && <ShareButton what={sharedHand(mode, hand)} className="btn share" />}
         <button className="btn gold next" onClick={onNext}>{isLast(run) ? t.seeRun : t.next[mode]}</button>
       </div>
     </main>

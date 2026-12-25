@@ -1,0 +1,3 @@
+/* Over the page for a moment, where the game's other news is. Nothing moves for it. */
+.share-news { position: fixed; z-index: 50; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; justify-content: center; pointer-events: none; }
+.share-news p { padding: 10px 16px; background: #1c1426; box-shadow: 4px 0 0 #6a5078, -4px 0 0 #6a5078, 0 -4px 0 #6a5078, 0 4px 0 #3a2c4a; font-size: 20px; line-height: 22px; text-align: center; }

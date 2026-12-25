@@ -27,6 +27,7 @@
 .solo .btn.gold { background: var(--gold); color: var(--ink); box-shadow: 4px 0 0 var(--gold), -4px 0 0 var(--gold), 0 -4px 0 var(--gold), 0 4px 0 var(--gold-shade); }
 .solo .btn.quiet { background: none; box-shadow: 0 4px 0 -1px var(--panel-edge); padding: 0 8px; }
 .solo .best { grid-area: best; }
+.solo .share { grid-area: share; position: relative; z-index: 1; } /* The same. */
 .solo .next { grid-area: next; position: relative; z-index: 1; } /* Above the title, which can share its place. */
 
 /* While a record falls, the page steps back. */
@@ -35,8 +36,8 @@
 
 /* ---------- after a hand */
 /* Upright, the cards take what the rest leaves: `--row` at most, `--least` at worst. */
-.result .page { max-width: 640px; grid-template: "title title" "boards boards" minmax(calc(var(--least) * 3 + 36px), max-content) "numbers numbers" "run run" "xp xp" "best next" / 1fr 1fr; --row: min(17.5vw, 124px); --least: 56px; }
-.result.two .page { max-width: 500px; grid-template: "title title" "boards boards" minmax(calc(var(--least) * 6 + 76px), max-content) "run run" "xp xp" "best next" / 1fr 1fr; --row: min(17.5vw, 104px); --least: 38px; }
+.result .page { max-width: 640px; grid-template: "title title title" "boards boards boards" minmax(calc(var(--least) * 3 + 36px), max-content) "numbers numbers numbers" "run run run" "xp xp xp" "best share next" / 1fr 104px 1fr; --row: min(17.5vw, 124px); --least: 56px; }
+.result.two .page { max-width: 500px; grid-template: "title title title" "boards boards boards" minmax(calc(var(--least) * 6 + 76px), max-content) "run run run" "xp xp xp" "best share next" / 1fr 104px 1fr; --row: min(17.5vw, 104px); --least: 38px; }
 .result header .home { position: absolute; right: 0; top: -4px; }
 .result .boards { grid-area: boards; display: grid; grid-auto-rows: minmax(0, 1fr); gap: 20px; padding: 8px; }
 .board { position: relative; display: flex; flex-direction: column; padding: 10px 6px 10px 12px; }
@@ -92,8 +93,10 @@
   }
   .result .page:has(.xp-news) { --row: clamp(72px, (100dvh - 414px) / 3, 128px); }
   .result h1 { padding: 0; }
-  .result header { display: flex; align-items: baseline; gap: 24px; padding: 0 320px 0 8px; }
+  .result header { display: flex; align-items: baseline; gap: 24px; padding: 0 390px 0 8px; }
   .result header .home { right: 204px; top: 6px; }
+  .result h1 { flex: none; }
+  .result .share { grid-area: title; place-self: center end; margin-right: 288px; }
   .result .next { grid-area: title; justify-self: end; align-self: center; width: 180px; }
   .result .boards { grid-template-columns: 1fr 1fr; gap: 32px; }
   .result .board { padding: 14px 4px 14px 14px; }
@@ -107,6 +110,11 @@
   .result .bars { --tall: clamp(40px, 100dvh - 650px, 140px); gap: 12px; }
   .result .page:has(.xp-news) .bars { --tall: clamp(40px, 100dvh - 680px, 140px); }
   .result .numbers dd { font-size: 54px; line-height: 50px; }
+}
+
+@media (min-width: 900px) and (max-width: 1159px) {
+  .result header { align-items: center; }
+  .result header p { font-size: 20px; line-height: 20px; }
 }
 
 /* ---------- the end of a run */
@@ -150,7 +158,12 @@
   /* Above the line below the title, which can run as wide as the page. */
   .result header .home { top: calc(var(--lift) * -1); }
   .solo .page > .btn { position: sticky; bottom: 0; }
+  /* Three side by side, the way on the widest. Share has its place before it is there, so nothing moves. */
+  .result .page, .result.two .page { grid-template-columns: 127px 64px 1fr; column-gap: 4px; }
+  .result .best, .result .share { padding: 0 6px; font-size: 20px; }
+  .result .next { padding: 0 4px; }
 }
+@media (max-width: 374px) { .result .next { font-size: 20px; } }
 /* Opened from its icon, the page starts under the status bar, which is margin enough. */
 @media (max-width: 599px) and (display-mode: standalone) {
   .solo .page { --top: calc(var(--safe-top) + var(--lift)); }
@@ -159,9 +172,10 @@
 @media (min-width: 600px) and (max-height: 500px) {
   .result.one .page, .result.two .page { max-width: 1000px; --air: 10px; --side: 20px; --lift: 4px; gap: 8px 20px; }
   .result .page h1 { font-size: 34px; line-height: 38px; flex: none; }
-  .result header { display: flex; align-items: center; gap: 20px; min-height: 48px; padding: 0 260px 0 8px; }
-  .result header p { font-size: 20px; line-height: 20px; }
+  .result header { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 322px 0 8px; }
+  .result header p { font-size: 18px; line-height: 18px; }
   .result header .home { right: 172px; top: -4px; }
+  .result .share { grid-area: title; place-self: center end; margin-right: 248px; min-height: 40px; }
   .result .next { grid-area: title; place-self: center end; width: 150px; min-height: 40px; }
   .result .run { grid-template-columns: 1fr; gap: 4px; align-items: start; padding: 0 8px; }
   .result .run .sum, .result.two .run .sum { display: flex; align-self: auto; padding: 0; font-size: 20px; }

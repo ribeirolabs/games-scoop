@@ -118,6 +118,7 @@ test('four players finish a match, through lost signal, a missed clock and a rel
     await marina.setHand();
     await everyone(playHand(1), [igor, bia, teo]);
     await igor.lookAtHands();
+    await igor.shareRound();
     await everyone((p) => p.next(1));
   });
 
