@@ -1,8 +1,8 @@
 # Names for the hands you made
 
-Options for a label that names the hand in each row while arranging. Asked for by Igor, **not approved or built yet**. The game itself is unchanged.
+The first options for a label that names the hand in each row while arranging, asked for by Igor on 25 December 2026. None of them is what the game does.
 
-**Later:** Igor asked to see the names over the bottom edge of the cards, so that the cards keep their size. That is in `apps/web/src/table`, waiting for a yes. This page stays for the record, and builds at commit c878162.
+**Later:** Igor asked to see the names over the bottom edge of the cards, so that the cards keep their size. That is in `apps/web/src/table`. This page stays for the record, and builds at commit c878162.
 
 It runs the game's own table from `apps/web/src`, and `build.mjs` changes a few lines of its layout on the way in. The names come from `evaluate` in `packages/poker`. Nothing about them is sent anywhere.
 
@@ -22,4 +22,3 @@ node design/hand-labels/check.mjs           # moves cards and reads the names
 node design/hand-labels/shots.mjs <folder>  # every option, size and game, with the card sizes
 ```
 
-Not covered: the names for screen readers, and the change to the rule in `CLAUDE.md` and the design documents. Both belong to the build.
