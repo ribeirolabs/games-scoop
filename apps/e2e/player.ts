@@ -163,6 +163,22 @@ export class Player {
     await expect(hands).toHaveCount(0);
     await expect(this.button(en.standings.seeHands)).toHaveAttribute('aria-expanded', 'false');
   }
+  /** The picture of your round, through a share sheet that only remembers what it was given. */
+  async shareRound(): Promise<void> {
+    await this.page.evaluate(() => {
+      const given: File[] = [];
+      Object.assign(window, { given });
+      Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
+      Object.defineProperty(navigator, 'share', { value: async ({ files }: { files: File[] }) => { given.push(...files); }, configurable: true });
+    });
+    await this.button(en.share.aloud).click();
+    await expect.poll(() => this.page.evaluate(async () => {
+      const [file] = (window as unknown as { given: File[] }).given;
+      if (!file) return null;
+      const { width, height } = await createImageBitmap(file);
+      return { type: file.type, width, height };
+    })).toEqual({ type: 'image/png', width: 1080, height: 1350 });
+  }
   async next(round: number): Promise<void> {
     expect(this.problems, this.name).toEqual([]);
     const button = round < this.view.settings.rounds ? en.standings.next(round + 1) : en.standings.toPodium;

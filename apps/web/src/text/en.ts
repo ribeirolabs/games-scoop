@@ -460,5 +460,14 @@ export const en = {
     card: (rank: string, suit: string) => `${rank} of ${suit}`,
     suits: { s: 'spades', h: 'hearts', d: 'diamonds', c: 'clubs' },
   },
+
+  /** A picture of a result, to send to someone. `copied` and the rest say what became of it. */
+  share: {
+    share: 'Share', aloud: 'Share a picture of this result',
+    /** In the picture, above the number. */
+    unit: (n: number) => (n === 1 ? 'point' : 'points'),
+    bonus: (points: string, each: boolean) => `${points}${each ? ' each' : ''}`,
+    copied: 'Picture copied. Paste it in a chat.', saved: 'Picture downloaded.', again: 'The picture is ready. Tap Share again.', failed: 'Could not make the picture.',
+  },
 };
 export type Text = typeof en;

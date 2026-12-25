@@ -1,5 +1,6 @@
 /** Turns results into the lines on screen. */
 import type { Fact, SeatIndex, SeatView } from '@scoop/protocol';
+import type { PlayerResult } from '@scoop/rules';
 import { signed, text } from '../../text/index.ts';
 import type { Against, Podium } from './order.ts';
 
@@ -11,6 +12,13 @@ export function noteFor(s: SeatView, showReady: boolean): string {
   if (s.away) return s.returning ? t.returning : t.away;
   if (!s.connected) return t.noSignal;
   return showReady && s.ready ? t.ready : '';
+}
+
+/** How the round went for you. */
+export function roundTitle(mine: { points: number; status: PlayerResult['status'] } | null): string {
+  const t = text.standings;
+  if (!mine || mine.status === 'sat-out') return t.satOutTitle;
+  return mine.points > 0 ? t.won : mine.points < 0 ? t.lost : t.even;
 }
 
 /** Out of the game and not on the way back. Drawn grey. */

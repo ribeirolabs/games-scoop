@@ -82,6 +82,8 @@ export const cases: Record<string, Case> = {
     const c = round(6, [marina(10), bia(4)], { '0-1': [1, 1, -1] }), at = (s: SeatView) => ({ ...s, seat: s.seat + 1 });
     return { ...c, seats: [seat(0, 'Igor', 'you', -14, { away: true }), ...c.seats.map(at)], showdown: { ...c.showdown, seats: [1, 2] } };
   })(),
+  'Hands: as good as it gets': dealt(6, [you(-20), marina(22), bia(-5), teo(3)], [
+    'Qs Qh Qd|5s 6s 7s 8s 9s|Tc Jc Qc Kc Ac', 'Kd 7d 2s|Js Jd 6d 6h Ad|3h 3s 3c 4h 4s', '8h 5d 2h|Th Td 4d 9c 2d|Ah As 8c 8d 7h', '9h 6c 2c|5h 5c Jh 7c 3d|Kh Ks 9d Ts 4c']),
   'Last round': round(10, [you(61, { bonus: 2 }), marina(58, { bonus: 8 }), bia(-20), teo(-99)], { '1-0': [1, 1, -1] }),
 };
 
