@@ -11,7 +11,7 @@ import { useSeats } from './standings/useSeats.ts';
 import { nameOf, winnerTitle } from './standings/words.ts';
 
 /** The podium, then what to do next. */
-export function MatchEndScreen({ seats: live, you, facts, earned = null, onPlayAgain, onHome }: MatchEndProps) {
+export function MatchEndScreen({ seats: live, you, facts, earned = null, late = null, onPlayAgain, onHome }: MatchEndProps) {
   const t = text.standings, id = useId();
   const seats = useSeats(live, 'match');
   const [done, setDone] = useState(false);
@@ -33,7 +33,7 @@ export function MatchEndScreen({ seats: live, you, facts, earned = null, onPlayA
           <tbody>{rows.map((r) => <tr key={r.seat}><td>{r.place}</td><th scope="row">{nameOf(r, you)}</th><td>{signed(r.total)}</td></tr>)}</tbody>
         </table>
         <p className="st-aloud" role="status">{done ? winnerTitle(rows, you).join(' ') : ''}</p>
-        <XpCorner earned={[earned]} shown={done} />
+        <XpCorner earned={[earned]} late={late} shown={done} />
       </div>
       <footer className="st-foot">
         {told && <Facts facts={told} rows={rows} you={you} shown={done} />}

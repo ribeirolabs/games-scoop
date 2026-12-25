@@ -36,7 +36,9 @@ Physics runs in fixed steps of 1/120 s, so it feels the same at any frame rate. 
 | Scooped | Your cards are swept away. "Scooped!" lands, then sags |
 | Standings | Points count up, players pass one place at a time, the crown moves last |
 | Match end | Podium from 4th to 1st, a drumroll in the dark before the winner, crown, confetti, cat |
-| A new card back or place | It turns over in the line under the result, with the sound of one card. With less motion it is just there. Nothing waits for it |
+| Experience | After the points, a short pause, then the bar fills in steps while +XP counts up: about 0.6 s with the pause for 10, about 1.2 s for 60. The new part is cream, and turns gold when it lands. With less motion only the end shows, with one short sound |
+| A new level | The bar fills to the end and blinks, the number jumps out, squares fly off. Then the bar empties and goes on. Several levels in one go each get this, a little shorter |
+| A new card back or place | About a second after the bar has landed, it turns over in the line under the result, with the sound of one card. With less motion it is just there. Nothing waits for it |
 | The place around the table | Slow: hills go by, snow falls, a drum turns, the sea rises and falls. Painted 15 times a second, however fast the cards move. Still with less motion |
 | Hold | Holding anywhere on the table runs showdowns 2.6 times faster |
 
@@ -45,6 +47,7 @@ Online, everyone watches the same showdown but may hold to speed it up. Run it l
 ## Sound
 All sounds are generated with Web Audio, with no files. Notes come from a C minor pentatonic scale. Igor makes beats, so expect him to replace some of these with his own samples: keep each sound behind a named function, as in `S`.
 
+- Experience has three sounds: `gain`, round drops that glide up as the bar fills, `gained`, a small bell with more notes for a bigger gain, and `level`. All are quieter than the points, and nothing like their ticks. A small gain starts higher and is over sooner, but all end on the same note.
 - Browsers block sound until the first touch. Start audio on a tap, before the first deal.
 - On iPhone, sound plays in silent mode and follows the volume buttons, like a video. That stops music from other apps, so the game only holds the phone's audio while Card sounds is on and the page is in sight.
 - Phones may vibrate on key moments. iPhones ignore it, so never rely on it.

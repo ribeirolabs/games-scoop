@@ -157,7 +157,7 @@ export function LiveTable({ view, clockOffset, send, onLeave, onAskLeave = onLea
       case 'showdown': return <ShowdownScreen showdown={showdown!} seats={seats} you={you} onDone={() => { setWatched(round); if (phase === 'showdown') send({ type: 'next', round }); }} />;
       case 'standings': return showdown && <StandingsScreen showdown={showdown} seats={seats} you={you} round={round} rounds={settings.rounds} deadline={phase === 'standings' ? local(view.deadline) : null} earned={roundEarned(view)} onNext={() => setWantsNext(true)} />;
       case 'stopped': return <Stopped view={view} onEnd={() => send({ type: 'end' })} onBack={back} onLeave={onLeave} />;
-      case 'match-end': return <MatchEndScreen seats={seats} you={you} facts={view.facts ?? null} earned={matchEarned(view)} onPlayAgain={you === view.host ? () => send({ type: 'start' }) : undefined} onHome={onLeave} />;
+      case 'match-end': return <MatchEndScreen seats={seats} you={you} facts={view.facts ?? null} earned={matchEarned(view)} late={roundEarned(view)} onPlayAgain={you === view.host ? () => send({ type: 'start' }) : undefined} onHome={onLeave} />;
     }
   };
   return (

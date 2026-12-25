@@ -382,6 +382,9 @@ export const en = {
   /** Experience, and what it opens. */
   xp: {
     gain: (n: number) => `+${n} XP`,
+    /** At the end of a run, about hands that were shown one by one. No plus: it is not a new gain. */
+    run: (n: number) => `${n} XP this run`,
+    aloud: (gain: number, level: number, left: number) => `${gain} XP gained. Level ${level}, ${left} to go.`,
     level: (n: number) => `Level ${n}`,
     toGo: (level: number, left: number) => `Level ${level}, ${left} to go`,
     outOf: (into: number, of: number) => `${into} of ${of} XP`,

@@ -150,6 +150,53 @@ describe('counting', () => {
   });
 });
 
+describe('showing a gain once', () => {
+  const round = table([played(GOOD), played(WEAK)]), hand = roundEarned(round)!, end = { ...round, phase: 'finished' as const }, won = matchEarned(end)!;
+  it('until it was seen, also over a reload', async () => {
+    let tab = await open();
+    expect(tab.unseen(hand)).toBe(false);
+    tab.countTable(round);
+    tab = await open();
+    expect(tab.unseen(hand)).toBe(true);
+    tab.saw([hand]);
+    tab.countTable(round); // the table says it again
+    expect([tab.unseen(hand), (await open()).unseen(hand)]).toEqual([false, false]);
+  });
+  it('the match apart from its last round', async () => {
+    const tab = await open();
+    tab.countTable(round);
+    tab.saw([hand]);
+    tab.countTable(end);
+    expect([tab.unseen(hand), tab.unseen(won), tab.unseen(null)]).toEqual([false, true, false]);
+  });
+  it('not in a second tab, which hears of the hand late', async () => {
+    const a = await open(), b = await open();
+    a.countTable(round);
+    expect(b.unseen(hand)).toBe(true);
+    a.saw([hand]);
+    b.countTable(round);
+    expect([a.unseen(hand), b.unseen(hand)]).toEqual([false, false]);
+  });
+  it('not what came from another device', async () => {
+    const other = await open();
+    other.countTable(round);
+    const { hands } = other.keptExperience();
+    kept.clear();
+    const tab = await open();
+    tab.addExperience(hands);
+    tab.countTable(round);
+    expect([tab.xp(), tab.unseen(hand)]).toEqual([hand.xp, false]);
+  });
+  it('without storage, for as long as the page is open', async () => {
+    blocked = true;
+    const tab = await open();
+    tab.countTable(round);
+    expect(tab.unseen(hand)).toBe(true);
+    tab.saw([hand]);
+    expect(tab.unseen(hand)).toBe(false);
+  });
+});
+
 describe('two tabs', () => {
   const a1 = table([played(GOOD), played(WEAK)]), b1 = table([played(WEAK), played(GOOD)], { code: 'AAAA' }), all = roundEarned(a1)!.xp + roundEarned(b1)!.xp;
   it('add up, and the same hand in both is one hand', async () => {
