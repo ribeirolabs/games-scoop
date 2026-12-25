@@ -46,5 +46,17 @@ Online, everyone watches the same showdown but may hold to speed it up. Run it l
 All sounds are generated with Web Audio, with no files. Notes come from a C minor pentatonic scale. Igor makes beats, so expect him to replace some of these with his own samples: keep each sound behind a named function, as in `S`.
 
 - Browsers block sound until the first touch. Start audio on a tap, before the first deal.
-- On iPhone, sound plays in silent mode and follows the volume buttons, like a video. That stops music from other apps, so the game only holds the phone's audio while Card sounds is on and the page is in sight.
+- On iPhone, sound plays in silent mode and follows the volume buttons, like a video. That stops music from other apps, so the game only holds the phone's audio while Card sounds or Music is on and the page is in sight. With both off there is no audio at all.
 - Phones may vibrate on key moments. iPhones ignore it, so never rely on it.
+
+## Music
+The promo's tune, asked for by Igor: plucked bass, brushes, soft drum, a few chords, 120 a minute, in the key of the sounds. `apps/web/src/kit/tune.ts` makes it, for the game and for `npm run promo`. No files.
+
+- **The loop** is 32 bars, 64 seconds: eight verses of four bars. The first is the promo's. In the others the line walks elsewhere, or the drum, the brushes or the chords sit out. What rings past the end goes on at the start, so there is no seam.
+- **When:** from the deal to the last result, alone and online, and on between hands. Silent in the menus, the waiting room and when a match stops for lack of players. It comes and goes in about a second.
+- **How loud:** `LEVEL` in `kit/music.ts`, about 5 dB lower against the sounds than in the promo. A typical beat is 7 dB under a card put down and 11 under a card turning over. The brushes are softer than in the promo, and the bass has a few more overtones, because a phone's speaker gives nothing of its low notes.
+- **It makes room** for the clock's last 10 seconds, the showdown, fouls, big bonuses and most of all the scoop, where it nearly stops. Each sound in `S` that wants room says so with `room(how far down, how long)`. With Card sounds off it does not step back.
+- **The switches** are separate. Music on its own works, and switching it on again goes on where it was.
+- **After a lock, a call or another app** an iPhone waits for the first touch, because the player may have put on music of their own. Other devices go on when the page is seen again.
+- **Two windows:** only the one touched last plays.
+- A worker makes the loop at the first touch, before the deal needs it. The browser repeats it by itself, so no code runs while it plays. It takes 12 MB of memory.

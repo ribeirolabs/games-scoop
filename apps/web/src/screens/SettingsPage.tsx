@@ -41,7 +41,7 @@ export function SettingsPanels({ collection = false, children }: { collection?: 
   const t = text.menus.settings, settings = useSettings(), backs = useId(), rooms = useId(), { level } = useExperience();
   // Someone with only the back room has nothing to choose in the middle of a game.
   const places = UNLOCKS.filter((u) => u.kind === 'room').filter(({ id }) => collection || has('room', id, level));
-  const flip = (name: Flag) => <Switch key={name} label={t[name][0]!} say={name === 'sound' && playsInSilentMode ? t.soundOnPhone : t[name][1]!} on={settings[name]} onFlip={(on) => changeSettings({ [name]: on })} />;
+  const flip = (name: Flag) => <Switch key={name} label={t[name][0]!} say={(name === 'sound' || name === 'music') && playsInSilentMode ? t.soundOnPhone : t[name][1]!} on={settings[name]} onFlip={(on) => changeSettings({ [name]: on })} />;
   return (
     <div className="settings-panels">
       <section className="panel">
