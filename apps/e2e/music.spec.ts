@@ -43,7 +43,15 @@ const heard = (page: Page, more: Partial<Ears> = {}) => expect.poll(async () => 
 const silent = (page: Page, more: Partial<Ears> = {}) => expect.poll(async () => ears(page), { timeout: 20_000 }).toMatchObject({ loops: 0, level: 0, ...more });
 const see = (page: Page, seen: boolean) => page.evaluate((s) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => !s }); document.dispatchEvent(new Event('visibilitychange')); }, seen);
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-const flip = (page: Page, name: 'music' | 'sound') => page.getByRole('switch', { name: en.menus.settings[name][0]! }).click();
+const flip = (page: Page) => page.getByRole('switch', { name: en.menus.settings.sound[0]! }).click();
+const music = (page: Page, to: keyof typeof en.menus.settings.musicLevels) => page.getByRole('radio', { name: en.menus.settings.musicLevels[to], exact: true }).check();
+/** Loudest over a few seconds, so whatever beat it is. */
+async function loudest(page: Page): Promise<number> {
+  await page.waitForTimeout(1000);
+  let most = 0;
+  for (let i = 0; i < 8; i++) { most = Math.max(most, (await ears(page)).level); await page.waitForTimeout(500); }
+  return most;
+}
 
 async function browserFor(browser: Browser): Promise<{ context: BrowserContext; page: Page; url: string }> {
   const context = await browser.newContext({ viewport: { width: 1000, height: 700 }, reducedMotion: 'reduce' }), w = await way();
@@ -84,13 +92,20 @@ test('alone: from the deal, over the next hand, with every combination of the sw
   await heard(page, { made: 1, started: 1 });
 
   await settingsInGame(page);
-  await flip(page, 'music');
+  await music(page, 'off');
   await silent(page, { open: 1 });
-  await flip(page, 'sound');
+  await flip(page);
   await silent(page, { open: 0 });
-  await flip(page, 'music');
+  await music(page, 'medium');
   await heard(page, { made: 2, started: 2 });
-  await flip(page, 'sound');
+  await flip(page);
+  await heard(page, { made: 2, started: 2 });
+  const medium = await loudest(page);
+  await music(page, 'high');
+  expect(await loudest(page)).toBeGreaterThan(medium * 1.3);
+  await music(page, 'low');
+  expect(await loudest(page)).toBeLessThan(medium * 0.8);
+  await music(page, 'medium');
   await heard(page, { made: 2, started: 2 });
   await button(page, en.menus.points.close).click();
 
@@ -153,10 +168,10 @@ test('an iPhone: the phone’s audio is held for either switch, and not when out
   await settingsInGame(page);
   await heard(page);
   await expect(page.getByText(en.menus.settings.soundOnPhone)).toHaveCount(1);
-  await flip(page, 'sound');
+  await flip(page);
   await heard(page);
   expect(await session()).toBe('playback');
-  await flip(page, 'music');
+  await music(page, 'off');
   await silent(page, { open: 0 });
   expect(await session()).toBe('auto');
 });

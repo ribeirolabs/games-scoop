@@ -145,6 +145,24 @@ test('the switch works in the middle of a game, and it goes on where it was', as
   expect(playing()).toHaveLength(1);
 });
 
+test('a louder or softer choice slides what is playing, and starts nothing new', async () => {
+  const { changeSettings } = await game(), level = () => playing()[0]!.fade.to, medium = level();
+  changeSettings({ musicLevel: 'high' });
+  const high = level();
+  changeSettings({ musicLevel: 'low' });
+  expect(level()).toBeLessThan(medium);
+  expect(high).toBeGreaterThan(medium);
+  changeSettings({ music: false });
+  changeSettings({ music: true, musicLevel: 'high' });
+  expect(level()).toBe(high);
+  expect(started()).toBe(1);
+});
+
+test('a level nobody knows is the usual one', async () => {
+  vi.stubGlobal('localStorage', { getItem: () => '{"music":true,"musicLevel":"deafening"}', setItem() {} });
+  expect((await load()).settings()).toMatchObject({ music: true, musicLevel: 'medium' });
+});
+
 test('off and on faster than it fades', async () => {
   const { changeSettings } = await game();
   for (let i = 0; i < 9; i++) { changeSettings({ music: false }); changeSettings({ music: true }); }

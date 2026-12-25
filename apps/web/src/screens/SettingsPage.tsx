@@ -12,6 +12,7 @@ import { has, useExperience } from '../xp/store.ts';
 import { LevelBar, LevelLine } from '../xp/XpLine.tsx';
 import { UNLOCKS } from '../xp/xp.ts';
 import { VersionLine } from '../version/VersionLine.tsx';
+import { MusicVolume } from './MusicVolume.tsx';
 import { usePlayer } from './player.ts';
 import { putBefore, replace, SETTINGS_PAGES, stepBack, useStep, type SettingsPageName } from './router.ts';
 import { WhoDialog } from './Who.tsx';
@@ -115,7 +116,7 @@ function useLines(all: boolean): LineOf[] {
 }
 const Line = ({ pic, name, say }: Omit<LineOf, 'id'>) => <><span className="set-pic" aria-hidden>{pic}</span><span className="set-words"><span className="big">{name}</span> <span className="quiet">{say}</span></span><Forward /></>;
 
-type Flag = 'music' | 'sound' | 'vibration' | 'lessMotion' | 'fourColours';
+type Flag = 'sound' | 'vibration' | 'lessMotion' | 'fourColours';
 function Flip({ name }: { name: Flag }) {
   return <Switch label={t[name][0]!} say={t[name][1]!} on={useSettings()[name]} onFlip={(on) => changeSettings({ [name]: on })} />;
 }
@@ -134,7 +135,7 @@ function Contents({ page, collection = false }: { page: SettingsPageName; collec
       </>
     );
     case 'place': return <Looks kind="room" name={t.room} collection={collection} />;
-    case 'sound': return <><Flip name="music" /><Flip name="sound" />{playsInSilentMode && <p className="quiet">{t.soundOnPhone}</p>}<Flip name="vibration" /><Flip name="lessMotion" /></>;
+    case 'sound': return <><MusicVolume say={t.music[1]!} /><Flip name="sound" />{playsInSilentMode && <p className="quiet">{t.soundOnPhone}</p>}<Flip name="vibration" /><Flip name="lessMotion" /></>;
   }
 }
 

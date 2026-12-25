@@ -1,4 +1,4 @@
-import { onSettings, settings } from '../settings.ts';
+import { onSettings, settings, type MusicLevel } from '../settings.ts';
 import { LOOP_SECONDS } from './tune.ts';
 
 /**
@@ -6,7 +6,8 @@ import { LOOP_SECONDS } from './tune.ts';
  * sound.ts owns the audio, with all that phones need, and says through `follow` what there is to play on.
  * It has its own way out, past the compressor of the sounds: they do not push each other down. `hush` makes the room.
  */
-const LEVEL = 0.12;
+/** Medium is 5 dB lower against the sounds than in the promo. High is as in the promo, low is 5 dB below medium. */
+const LEVEL: Record<MusicLevel, number> = { low: 0.07, medium: 0.12, high: 0.21 };
 /** Seconds to come and go: with a game, and with the switch or after a pause. */
 const GAME = 1.2, SWITCH = 0.25;
 
@@ -16,7 +17,7 @@ let ac: AudioContext | null = null, may = false;
 /** Made once and kept: it does not belong to one audio, and a lock takes the audio away. */
 let tune: AudioBuffer | null = null, making: Worker | null = null;
 /** What plays now. `came` is the second of the loop it would have been at when the audio began. */
-let on: { source: AudioBufferSourceNode; fade: GainNode; room: GainNode; came: number; leaving: ReturnType<typeof setTimeout> | null } | null = null;
+let on: { source: AudioBufferSourceNode; fade: GainNode; level: number; room: GainNode; came: number; leaving: ReturnType<typeof setTimeout> | null } | null = null;
 /** Where in the loop to go on from. */
 let from = 0;
 /** Another tab has it, until this one is touched. */
@@ -59,12 +60,14 @@ function sync(seconds = SWITCH): void {
     source.buffer = tune; source.loop = true; fade.gain.value = 0;
     source.connect(fade); fade.connect(room); room.connect(audio.destination);
     source.start(0, from);
-    on = { source, fade, room, came: from - audio.currentTime, leaving: null };
+    on = { source, fade, level: 0, room, came: from - audio.currentTime, leaving: null };
     quiet = { to: 1, until: 0 };
     tabs?.postMessage(0);
-  } else if (on.leaving === null) return;
-  else { clearTimeout(on.leaving); on.leaving = null; }
-  slide(on.fade.gain, LEVEL, seconds);
+  }
+  const level = LEVEL[settings().musicLevel];
+  if (on.leaving !== null) { clearTimeout(on.leaving); on.leaving = null; } else if (on.level === level) return;
+  on.level = level;
+  slide(on.fade.gain, level, seconds);
 }
 /** From wherever it is now. Four fifths of the way after half of `seconds`. */
 function slide(gain: AudioParam, to: number, seconds: number): void {

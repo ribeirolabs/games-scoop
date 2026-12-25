@@ -306,7 +306,7 @@ export const en = {
       youSay: 'Name, face, other devices', cardsSay: (back: string, four: boolean) => `${back}, ${four ? 'four' : 'two'} colours`,
       soundSay: (music: boolean, sound: boolean, less: boolean) => `${music && sound ? 'Music and sounds on' : music ? 'Music on, no card sounds' : sound ? 'Card sounds on, no music' : 'No sound'}${less ? ', less motion' : ''}`,
       nameAndFace: 'Name and face', noName: 'No name yet', change: 'Change',
-      music: ['Music', 'Low and jazzy'], sound: ['Card sounds', 'Deals, swaps and the clock'], /** Under both, on an iPhone. */ soundOnPhone: 'Music and sounds play in silent mode, and stop other music.', vibration: ['Vibration', 'Phones only, last 10 seconds'],
+      music: ['Music', 'Bass and brushes'], musicLevels: { off: 'Off', low: 'Low', medium: 'Medium', high: 'High' }, sound: ['Card sounds', 'Deals, swaps and the clock'], /** Under both, on an iPhone. */ soundOnPhone: 'Music and sounds play in silent mode, and stop other music.', vibration: ['Vibration', 'Phones only, last 10 seconds'],
       lessMotion: ['Less motion', 'No card flips or flicker'], fourColours: ['Four colours', 'A colour for each suit'],
       back: 'Card back', backs: { lattice: 'Keyhole', moon: 'Moonlit', palm: 'Palm court', harlequin: 'Harlequin', pinstripe: 'Pinstripe', bricks: 'Back wall', koi: 'Carp pond', bamboo: 'Bamboo', deco: 'Matinee', cat: 'House cat', thirteen: 'Thirteen' },
       room: 'Place', rooms: { 'back-room': 'The back room', 'night-train': 'Night train', laundromat: 'Laundromat', 'mountain-hut': 'Mountain hut', aquarium: 'Aquarium', 'ships-cabin': 'Ship’s cabin', 'projection-booth': 'Projection booth', rooftop: 'Rooftop' },
