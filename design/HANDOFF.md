@@ -60,9 +60,9 @@ The feel test is a prototype of motion, so it cuts corners. The real game must n
 | More time with 17 cards? | No, same clocks |
 | Language | Screens are in English. Keep all text in one file so Portuguese is easy to add |
 | Which Scoop moment, A (slam) or B (rake)? | A, with the sweep from B, as in the feel test |
-| Music | Settings has a switch for "low and jazzy" music. Nothing is composed yet |
+| Music | The promo's tune as a loop, during games only. See "Music" in `docs/3-motion-and-sound.md`. How loud it is on a real phone is Igor's to confirm |
 
-The second is Igor's to confirm. Bonus values may still be tuned, so keep them in one table.
+The second and the last are Igor's to confirm. Bonus values may still be tuned, so keep them in one table.
 
 ## Not drawn yet
 

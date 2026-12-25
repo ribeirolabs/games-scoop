@@ -115,7 +115,7 @@ const Line = ({ pic, name, say }: Omit<LineOf, 'id'>) => <><span className="set-
 
 type Flag = 'music' | 'sound' | 'vibration' | 'lessMotion' | 'fourColours';
 function Flip({ name }: { name: Flag }) {
-  return <Switch label={t[name][0]!} say={name === 'sound' && playsInSilentMode ? t.soundOnPhone : t[name][1]!} on={useSettings()[name]} onFlip={(on) => changeSettings({ [name]: on })} />;
+  return <Switch label={t[name][0]!} say={t[name][1]!} on={useSettings()[name]} onFlip={(on) => changeSettings({ [name]: on })} />;
 }
 
 /** `collection` shows your level and the looks still to come. Not in a game. */
@@ -132,7 +132,7 @@ function Contents({ page, collection = false }: { page: SettingsPageName; collec
       </>
     );
     case 'place': return <Looks kind="room" name={t.room} collection={collection} />;
-    case 'sound': return <><Flip name="music" /><Flip name="sound" /><Flip name="vibration" /><Flip name="lessMotion" /></>;
+    case 'sound': return <><Flip name="music" /><Flip name="sound" />{playsInSilentMode && <p className="quiet">{t.soundOnPhone}</p>}<Flip name="vibration" /><Flip name="lessMotion" /></>;
   }
 }
 

@@ -20,7 +20,7 @@ const ME = { name: 'You', face: 'you' } as const;
 const settings = (seats: 2 | 3 | 4, cards: 13 | 15 | 17 = 15, rounds: 5 | 10 = 10) => ({ rounds, clock: 60, seats, bonuses: true, cards }) as const;
 /** Places and backs open with experience, so whoever uses a later one has it. The three first backs are everyone's. */
 const look = (room = 'back-room', back = 'lattice') => ({
-  'scoop.settings': { room, back },
+  'scoop.settings': { room, back, music: false }, // the film has only the sounds, and the promo adds the tune in time with its cuts
   ...(room !== 'back-room' || !['lattice', 'moon', 'palm'].includes(back) ? { 'scoop.xp': { version: 1, hands: { a: 9000, b: 2000 }, told: 17, toldRooms: 17 } } : {}),
 });
 const dealt = async (p: Player) => { await p.until(() => !!document.querySelector('[data-id="h0"]') && !document.querySelector('.tb-set:disabled[data-dealing]')); await p.wait(400); };

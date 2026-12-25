@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import type { ClientMessage, ErrorCode, TableView } from '@scoop/protocol';
 import type { Cards } from '@scoop/rules';
+import { playMusic } from '../kit/music.ts';
 import { MatchEndScreen } from '../show/MatchEndScreen.tsx';
 import { ShowdownScreen } from '../show/ShowdownScreen.tsx';
 import { StandingsScreen } from '../show/StandingsScreen.tsx';
@@ -24,10 +25,14 @@ import { countTable } from '../xp/store.ts';
 import { matchEarned, roundEarned } from '../xp/xp.ts';
 import { useTable } from './useTable.ts';
 
+/** From the deal to the last result. It plays on between hands. */
+const useMusic = (playing: boolean) => useEffect(() => (playing ? playMusic() : undefined), [playing]);
+
 export function Solo({ mode, cards: asked }: { mode: 'one' | 'two'; cards: Cards | null }) {
   const [cards] = useState(() => asked ?? cardsFor(mode)), game = { mode, cards };
   const [menu, setMenu] = useState(false);
   const [caught, setCaught] = useState(0);
+  useMusic(true);
   const run = useSyncExternalStore(onSolo, () => readRun(game)), home = () => go('#/');
   return (
     <>
@@ -131,6 +136,7 @@ export function LiveTable({ view, clockOffset, send, onLeave, onAskLeave = onLea
   useEffect(() => { if (wantsNext && phase === 'standings') send({ type: 'next', round }); }, [wantsNext, phase, round, send]);
   const local = (time: number | null) => (time === null ? null : time + clockOffset);
   const me = seats.find((s) => s.seat === you)!, shown = screenFor(view, watched === round);
+  useMusic(shown !== 'lobby' && shown !== 'stopped');
   const landing = useLanding(`${shown} ${me.returning}`);
   const back = () => send({ type: 'back' });
   // The end of the match, being the only one left and losing your own signal are said on the screen below, with their own way out.
