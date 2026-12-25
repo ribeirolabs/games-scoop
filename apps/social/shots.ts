@@ -64,7 +64,7 @@ export const SHOTS: Shot[] = [
   { name: 'royal', band: true, at: '#/dev/social/royal', ...phone, scale: 1.4, middle: [806, 466], tilt: [8, -14, 4], on: 'night', play: async (_, wait, said) => { await said(/royal/i); await wait(300); } },
   { name: 'two-hands', at: '#/dev/social/two', ...desk, on: 'felt', play: still },
   { name: 'podium', at: '#/dev/social/podium', ...tablet, on: 'night', play: (_, wait) => wait(9500) },
-  { name: 'backs', at: '#/settings', ...tablet, screen: [420, 474], scale: 1.14, on: 'felt', play: async (page, wait) => { await wait(300); await page.locator('.backs-all').first().evaluate((el) => el.scrollIntoView()); await wait(200); } },
+  { name: 'backs', at: '#/settings/cards', ...tablet, screen: [420, 474], scale: 1.14, on: 'felt', play: async (page, wait) => { await wait(300); await page.locator('.backs-all').first().evaluate((el) => el.scrollIntoView()); await wait(200); } },
   { name: 'aquarium', at: '#/dev/social/place', ...desk, on: 'night', settings: { room: 'aquarium' }, play: still },
 ];
 /** The one shown when a link is shared. */

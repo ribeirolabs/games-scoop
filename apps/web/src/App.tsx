@@ -22,7 +22,7 @@ function screenOf(route: Route) {
     case 'alone': return route.mode ? <Solo key={`${route.mode} ${route.cards}`} mode={route.mode} cards={route.cards} /> : <Alone />;
     case 'how': return <HowTo />;
     case 'points': return <PointsPage />;
-    case 'settings': return <SettingsPage />;
+    case 'settings': return <SettingsPage page={route.page} />;
   }
 }
 const titles: Partial<Record<Route['name'], string>> = {
@@ -31,15 +31,15 @@ const titles: Partial<Record<Route['name'], string>> = {
 
 export function App() {
   const hash = useHash(), route = parseRoute(hash), { lessMotion } = useSettings();
-  const root = useRef<HTMLDivElement>(null), first = useRef(true);
+  const root = useRef<HTMLDivElement>(null), last = useRef<Route['name'] | null>(null);
   const playing = route.name === 'table' || (route.name === 'alone' && route.mode !== null);
   useLayoutEffect(() => hold(playing), [playing]);
   useEffect(() => {
-    const name = route.name === 'table' ? text.menus.join.table(route.code) : titles[route.name];
+    const name = route.name === 'table' ? text.menus.join.table(route.code) : route.name === 'settings' && route.page ? text.menus.settings.pages[route.page] : titles[route.name];
     document.title = name ? `${name}, ${text.title}` : text.title;
-    // A new screen starts from its top, for the keyboard too. Not on the first load.
-    if (!first.current) root.current?.focus();
-    first.current = false;
+    // A new screen starts from its top, for the keyboard too. Not on the first load, and Settings sees to it between its own pages.
+    if (last.current && !(last.current === 'settings' && route.name === 'settings')) root.current?.focus();
+    last.current = route.name;
   }, [hash]);
   return <div ref={root} className={`app${lessMotion ? ' less-motion' : ''}`} tabIndex={-1}>{screenOf(route)}</div>;
 }

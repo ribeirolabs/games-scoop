@@ -54,14 +54,14 @@ test('one player on a computer and a phone', async ({ browser }) => {
   let code = '';
 
   await test.step('a name and a hand on the computer, then a code', async () => {
-    await desk.to('#/settings');
+    await desk.to('#/settings/you');
     await desk.button(en.menus.settings.change).click();
     await desk.page.getByLabel(en.menus.who.name).fill('Igor');
     await desk.button(en.menus.who.save).click();
     await desk.to('#/alone/one/15');
     await desk.playHand(1);
     await desk.next();
-    await desk.to('#/settings');
+    await desk.to('#/settings/you');
     await desk.button(t.get).click();
     await expect(desk.page.locator('.sync-code span')).toHaveCount(3);
     code = (await desk.page.locator('.sync-code span').allInnerTexts()).join('-');
@@ -73,7 +73,7 @@ test('one player on a computer and a phone', async ({ browser }) => {
   await test.step('a wrong code says so, the right one asks first', async () => {
     await phone.to('#/alone/one/13');
     await phone.playHand(1);
-    await phone.to('#/settings');
+    await phone.to('#/settings/you');
     await phone.button(t.type).click();
     const field = phone.page.getByLabel(t.label, { exact: true });
     await field.fill('AAAA-AAAA-AAAA');
@@ -89,7 +89,7 @@ test('one player on a computer and a phone', async ({ browser }) => {
   });
 
   await test.step('experience from both, on both', async () => {
-    await desk.again('#/settings');
+    await desk.again('#/settings/you');
     await expect.poll(desk.level).toBe(await phone.level());
     const xp = Number(/(\d+) /.exec((await phone.page.locator('.xp-level p .quiet').first().innerText()))![1]);
     expect(xp).toBeGreaterThanOrEqual(20);
@@ -102,7 +102,7 @@ test('one player on a computer and a phone', async ({ browser }) => {
     await phone.page.getByRole('link', { name: alone.carryOn }).first().click();
     await phone.playHand(2);
     await phone.next();
-    await phone.to('#/settings');
+    await phone.to('#/settings/you');
     await phone.says(t.line.ok);
     const cards = () => desk.page.locator('.tb-key[data-id^="h"]').evaluateAll((all) => all.map((k) => k.getAttribute('aria-label')));
     const before = await cards();
@@ -119,7 +119,7 @@ test('one player on a computer and a phone', async ({ browser }) => {
     for (let n = 3; n <= 10; n++) { await desk.playHand(n); await desk.next(); }
     await expect(desk.page.locator('.run-end.done')).toBeVisible();
     await desk.page.locator('.btn.home').click();
-    await desk.to('#/settings');
+    await desk.to('#/settings/you');
     await desk.says(t.line.ok);
     await phone.page.evaluate(() => dispatchEvent(new Event('online')));
     await expect(phone.page.getByText(t.ended)).toBeVisible();
@@ -133,7 +133,7 @@ test('one player on a computer and a phone', async ({ browser }) => {
   await test.step('a reset on the phone reaches the computer', async () => {
     await phone.button(alone.reset).click();
     await phone.button(alone.resetYes).click();
-    await phone.to('#/settings');
+    await phone.to('#/settings/you');
     await phone.says(t.line.ok);
     await desk.again('#/alone');
     await expect.poll(desk.records).toEqual([alone.none, alone.none]);
@@ -144,11 +144,11 @@ test('one player on a computer and a phone', async ({ browser }) => {
     await phone.wire.cut();
     await phone.to('#/alone/one/15');
     await phone.playHand(1);
-    await phone.to('#/settings');
+    await phone.to('#/settings/you');
     await phone.says(t.line.waiting);
     phone.wire.mend();
     await phone.says(t.line.ok);
-    await desk.again('#/settings');
+    await desk.again('#/settings/you');
     await expect.poll(desk.level).toBe(await phone.level());
     await desk.to('#/alone');
     await expect.poll(async () => (await desk.records())[0]).not.toBe(alone.none);
@@ -158,19 +158,19 @@ test('one player on a computer and a phone', async ({ browser }) => {
     const third = await Device.open(browser, 390, 844);
     await third.to(`#/player/${code}`);
     await expect(third.page.getByRole('heading', { name: t.found('Igor') })).toBeVisible();
-    expect(third.page.url()).toBe(`${third.wire.url}#/settings`);
+    expect(third.page.url()).toBe(`${third.wire.url}#/settings/you`);
     await third.button(t.cancel).click();
     await expect(third.page.locator('.settings-me .bigger')).toHaveText(en.menus.settings.noName);
     await third.to(`#/player/${code}`); // the page is open already
     await third.button(t.use).click();
     await expect(third.page.locator('.settings-me .bigger')).toHaveText('Igor');
 
-    await desk.to('#/settings');
+    await desk.to('#/settings/you');
     await desk.button(t.show).click();
     await desk.button(t.erase).click();
     await desk.button(t.eraseYes).click();
     await expect(desk.button(t.get)).toBeVisible();
-    await phone.again('#/settings');
+    await phone.again('#/settings/you');
     await expect(phone.page.getByText(t.gone)).toBeVisible();
     await expect(phone.page.locator('.settings-me .bigger')).toHaveText('Igor');
   });
@@ -188,8 +188,8 @@ test('two tabs of one browser, and another device', async ({ browser }) => {
   const hands = (d: Device) => d.page.evaluate(() => Object.keys((JSON.parse(localStorage.getItem('scoop.xp') ?? '{}') as { hands?: object }).hands ?? {}).length);
   // The clock is the test's own, for the hours further down.
   await left.page.context().clock.install();
-  await left.to('#/settings');
-  await right.to('#/settings');
+  await left.to('#/settings/you');
+  await right.to('#/settings/you');
   await left.button(t.get).click();
   await expect(left.page.locator('.sync-code span')).toHaveCount(3);
   const code = (await left.page.locator('.sync-code span').allInnerTexts()).join('-');
@@ -204,7 +204,7 @@ test('two tabs of one browser, and another device', async ({ browser }) => {
     await right.to('#/alone/one/13');
     for (let n = 1; n <= 3; n++) { await Promise.all(tabs.map((d) => d.playHand(n))); await Promise.all(tabs.map((d) => d.next())); }
     expect(await hands(left)).toBe(6);
-    await Promise.all(tabs.map((d) => d.to('#/settings')));
+    await Promise.all(tabs.map((d) => d.to('#/settings/you')));
     for (const d of tabs) await d.says(t.line.ok);
     await online(phone);
     await expect.poll(() => hands(phone)).toBe(6);
@@ -218,8 +218,9 @@ test('two tabs of one browser, and another device', async ({ browser }) => {
     await phone.to('#/alone/one/15');
     await phone.playHand(4);
     await phone.next();
-    await phone.to('#/settings');
+    await phone.to('#/settings/cards');
     await phone.page.getByRole('radio', { name: en.menus.settings.backs.palm }).check({ force: true });
+    await phone.to('#/settings/you');
     await phone.says(t.line.ok);
     const table = () => left.page.evaluate(() => JSON.stringify([localStorage.getItem('scoop.solo.run.one.15'), JSON.parse(localStorage.getItem('scoop.settings') ?? '{}')]));
     const before = await table(), sent = right.sent;
@@ -229,11 +230,11 @@ test('two tabs of one browser, and another device', async ({ browser }) => {
     expect(await table()).toBe(before);
     await expect(left.page.getByRole('heading', { name: en.solo.heading.one(4, 10) })).toBeAttached();
     // The game leaves the screen, and then it goes in, in both.
-    await left.to('#/settings');
+    await left.to('#/settings/you');
     for (const d of tabs) await expect(d.page.getByRole('radio', { name: en.menus.settings.backs.palm })).toBeChecked();
     await left.to('#/alone/one/15');
     await expect(left.page.getByRole('heading', { name: en.solo.heading.one(5, 10) })).toBeAttached();
-    await left.to('#/settings');
+    await left.to('#/settings/you');
   });
 
   await test.step('a change in one tab settles, and then hours go by without a word', async () => {

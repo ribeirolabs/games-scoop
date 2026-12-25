@@ -1,6 +1,8 @@
 # Settings, three ways
 
-Pictures of three ways to arrange Settings, for Igor to choose from. Made of the game's own parts, but nothing works when pressed, and none of it is in the game.
+Pictures of three ways to arrange Settings. Igor chose B, the short list, on 25 December 2026, and it is in the game now, in `apps/web/src/screens/SettingsPage.tsx`. Change it there. This stays for the record.
+
+The screens borrow parts of the game that have changed since, so the scripts below only run at commit 1f3aa0a.
 
 | File | What it is |
 |---|---|
