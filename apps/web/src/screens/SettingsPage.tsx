@@ -9,10 +9,11 @@ import { has, useExperience } from '../xp/store.ts';
 import { UNLOCKS } from '../xp/xp.ts';
 import { LevelBar } from '../xp/XpLine.tsx';
 import { PlayerCode } from '../sync/PlayerCode.tsx';
+import { MusicVolume } from './MusicVolume.tsx';
 import { usePlayer } from './player.ts';
 import { WhoDialog } from './Who.tsx';
 
-type Flag = 'music' | 'sound' | 'vibration' | 'lessMotion' | 'fourColours';
+type Flag = 'sound' | 'vibration' | 'lessMotion' | 'fourColours';
 
 export function SettingsPage() {
   const t = text.menus.settings, me = usePlayer();
@@ -41,12 +42,12 @@ export function SettingsPanels({ collection = false, children }: { collection?: 
   const t = text.menus.settings, settings = useSettings(), backs = useId(), rooms = useId(), { level } = useExperience();
   // Someone with only the back room has nothing to choose in the middle of a game.
   const places = UNLOCKS.filter((u) => u.kind === 'room').filter(({ id }) => collection || has('room', id, level));
-  const flip = (name: Flag) => <Switch key={name} label={t[name][0]!} say={(name === 'sound' || name === 'music') && playsInSilentMode ? t.soundOnPhone : t[name][1]!} on={settings[name]} onFlip={(on) => changeSettings({ [name]: on })} />;
+  const flip = (name: Flag) => <Switch key={name} label={t[name][0]!} say={name === 'sound' && playsInSilentMode ? t.soundOnPhone : t[name][1]!} on={settings[name]} onFlip={(on) => changeSettings({ [name]: on })} />;
   return (
     <div className="settings-panels">
       <section className="panel">
         {children}
-        {flip('music')}{flip('sound')}{flip('vibration')}{flip('lessMotion')}
+        <MusicVolume say={playsInSilentMode ? t.soundOnPhone : t.music[1]!} />{flip('sound')}{flip('vibration')}{flip('lessMotion')}
       </section>
       <section className="panel">
         {flip('fourColours')}

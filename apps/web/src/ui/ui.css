@@ -77,6 +77,9 @@ label:has(input:focus-visible) { outline: 4px solid #fff; outline-offset: 4px; z
 .input:focus { --edge: var(--gold); outline: 0; }
 .input[aria-invalid] { --edge: var(--coral); }
 
+.music-volume { padding: 6px 0 12px; font-size: 22px; line-height: 22px; }
+.music-volume legend { color: inherit; }
+.music-volume .quiet { margin: 14px 0 0; }
 .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 56px; font-size: 22px; line-height: 22px; }
 .switch { --edge: var(--line); flex: none; position: relative; width: 88px; height: 44px; margin: 0 4px; background: var(--pit); }
 .switch span { position: absolute; left: 4px; top: 4px; width: 36px; height: 36px; background: #6a5480; transition: left 0.12s steps(3); }

@@ -54,9 +54,9 @@ The promo's tune, asked for by Igor: plucked bass, brushes, soft drum, a few cho
 
 - **The loop** is 32 bars, 64 seconds: eight verses of four bars. The first is the promo's. In the others the line walks elsewhere, or the drum, the brushes or the chords sit out. What rings past the end goes on at the start, so there is no seam.
 - **When:** from the deal to the last result, alone and online, and on between hands. Silent in the menus, the waiting room and when a match stops for lack of players. It comes and goes in about a second.
-- **How loud:** `LEVEL` in `kit/music.ts`, about 5 dB lower against the sounds than in the promo. A typical beat is 7 dB under a card put down and 11 under a card turning over. The brushes are softer than in the promo, and the bass has a few more overtones, because a phone's speaker gives nothing of its low notes.
+- **How loud:** the player chooses Off, Low, Medium or High in Settings, asked for by Igor, because a phone's buttons turn music and sounds up and down together. `LEVEL` in `kit/music.ts` has the numbers. Medium is the default, about 5 dB lower against the sounds than in the promo. High is as in the promo, Low 5 dB below Medium. At Medium, a typical beat is 7 dB under a card put down and 11 under a card turning over. The brushes are softer than in the promo, and the bass has a few more overtones, because a phone's speaker gives nothing of its low notes.
 - **It makes room** for the clock's last 10 seconds, the showdown, fouls, big bonuses and most of all the scoop, where it nearly stops. Each sound in `S` that wants room says so with `room(how far down, how long)`. With Card sounds off it does not step back.
-- **The switches** are separate. Music on its own works, and switching it on again goes on where it was.
+- **Music and Card sounds** are separate. Music on its own works, and turning it on again goes on where it was.
 - **After a lock, a call or another app** an iPhone waits for the first touch, because the player may have put on music of their own. Other devices go on when the page is seen again.
 - **Two windows:** only the one touched last plays.
 - A worker makes the loop at the first touch, before the deal needs it. The browser repeats it by itself, so no code runs while it plays. It takes 12 MB of memory.

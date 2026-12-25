@@ -297,7 +297,7 @@ export const en = {
     },
     settings: {
       title: 'Settings', nameAndFace: 'Name and face', noName: 'No name yet', change: 'Change',
-      music: ['Music', 'Low and jazzy'], sound: ['Card sounds', 'Deals, swaps and the clock'], soundOnPhone: 'Plays in silent mode. Stops other music', vibration: ['Vibration', 'Phones only, last 10 seconds'],
+      music: ['Music', 'Bass and brushes'], musicLevels: { off: 'Off', low: 'Low', medium: 'Medium', high: 'High' }, sound: ['Card sounds', 'Deals, swaps and the clock'], soundOnPhone: 'Plays in silent mode. Stops other music', vibration: ['Vibration', 'Phones only, last 10 seconds'],
       lessMotion: ['Less motion', 'No card flips or flicker'], fourColours: ['Four colours', 'A colour for each suit'],
       back: 'Card back', backs: { lattice: 'Keyhole', moon: 'Moonlit', palm: 'Palm court', harlequin: 'Harlequin', pinstripe: 'Pinstripe', bricks: 'Back wall', koi: 'Carp pond', bamboo: 'Bamboo', deco: 'Matinee', cat: 'House cat', thirteen: 'Thirteen' },
       room: 'Place', rooms: { 'back-room': 'The back room', 'night-train': 'Night train', laundromat: 'Laundromat', 'mountain-hut': 'Mountain hut', aquarium: 'Aquarium', 'ships-cabin': 'Ship’s cabin', 'projection-booth': 'Projection booth', rooftop: 'Rooftop' },
