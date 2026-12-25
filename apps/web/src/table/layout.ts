@@ -159,6 +159,18 @@ export function spotXY(l: Layout, board: number, spot: number): [x: number, y: n
   return [l.boardX[board]! + (column - last / 2) * PITCH_X * l.boardScale, l.boardY + row * PITCH_Y * l.boardScale];
 }
 
+/** The longest name of a hand, "Three of a kind", is this many letter sizes wide. */
+export const LONGEST_NAME = 5.25;
+/**
+ * Where the name of a row's hand goes, for the longest one: over the bottom edge of the cards, where they show nothing
+ * that matters, and into the gap below. So the cards keep their size. `size` is the letters': small enough to leave the
+ * suits in sight, but never under 14 screen pixels. On the smallest screens that takes the very tip of a suit.
+ */
+export function nameBox(l: Layout, board: number, row: number, scale: number): Rect & { size: number } {
+  const k = l.boardScale, size = Math.max(14 / scale, Math.min(17, 20 * k - 2)), w = LONGEST_NAME * size + 12, h = size + 2;
+  return { x: l.boardX[board]! - w / 2, y: l.boardY + (row * PITCH_Y + CH / 2 + 6) * k - h, w, h, size };
+}
+
 /** Middle and turn of card `i` of `count` in the hand. */
 export function handXY(l: Layout, i: number, count: number): [x: number, y: number, turn: number] {
   const h = l.hand, rows = Math.max(1, Math.ceil(count / h.perRow));

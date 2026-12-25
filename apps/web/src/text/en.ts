@@ -50,6 +50,8 @@ export const en = {
     away: 'Away',
     place: ['1st', '2nd', '3rd', '4th'],
     placed: (n: number) => `${n} of 13`,
+    /** What lies in a row, and never more than that. Not which kings: those are in sight. */
+    made: { 'high-card': 'High card', pair: 'Pair', 'two-pairs': 'Two pairs', 'three-of-a-kind': 'Three of a kind', straight: 'Straight', flush: 'Flush', 'full-house': 'Full house', 'four-of-a-kind': 'Four of a kind', 'straight-flush': 'Straight flush' },
     hand: (n: number) => `Hand ${n}`,
     /** Counts empty spots, not cards in the hand: some of those are never placed. */
     toPlace: (n: number) => (n === 1 ? '1 card to place' : `${n} cards to place`),
@@ -86,6 +88,9 @@ export const en = {
       board: (n: number, of: number) => (of > 1 ? `Table, hand ${n}` : 'Table'),
       yourHand: (n: number) => `Your hand, ${n} ${n === 1 ? 'card' : 'cards'}`,
       spot: (row: string, n: number, card: string | null) => `${row} ${n}, ${card ?? 'empty'}`,
+      /** A row and what is in it, also when that changes. */
+      row: (row: string, name: string | null) => (name ? `${row}: ${name}` : row),
+      noName: (row: string) => `${row}: no name`,
       how: 'Arrow keys move around. Enter selects a card, as many as you like. Then Enter on a row moves them there, and Enter in your hand takes them back. Escape puts them down.',
       back: 'Back to your hand',
       others: 'Other players',

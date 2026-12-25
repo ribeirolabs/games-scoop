@@ -2,6 +2,8 @@
 
 Options for a label that names the hand in each row while arranging. Asked for by Igor, **not approved or built yet**. The game itself is unchanged.
 
+**Later:** Igor asked to see the names over the bottom edge of the cards, so that the cards keep their size. That is in `apps/web/src/table`, waiting for a yes. This page stays for the record, and builds at commit c878162.
+
 It runs the game's own table from `apps/web/src`, and `build.mjs` changes a few lines of its layout on the way in. The names come from `evaluate` in `packages/poker`. Nothing about them is sent anywhere.
 
 Igor leans to A, with the names between the rows in landscape too, as they are upright. The first try, with the names at the end of the rows in landscape, is still there as `?bare&option=side`.

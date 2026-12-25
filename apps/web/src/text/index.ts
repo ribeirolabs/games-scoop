@@ -3,7 +3,7 @@ import { en, type Text } from './en.ts';
 
 export const text: Text = en;
 
-/** What a finished hand is called. Never show this while someone is arranging. */
+/** What a finished hand is called, in full. For after the showdown: while arranging, `table/names.ts` has the shorter words. */
 export function handName(cards: readonly Card[]): string {
   const { kind, values, royal } = evaluate(cards), t = text.cards, v = values[0]!, many = t.ranks[v]!;
   switch (kind) {

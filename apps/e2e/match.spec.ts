@@ -61,6 +61,7 @@ test('four players finish a match, through lost signal, a missed clock and a rel
     await p.canArrange(round);
     if (p === igor || p === bia) await p.placeWell();
     else await p.place(13);
+    await p.rowsAreNamed();
     await p.setHand();
   };
 
@@ -100,6 +101,7 @@ test('four players finish a match, through lost signal, a missed clock and a rel
     await everyone(async (p) => { await p.canArrange(1); await p.wasDealt(13); });
     await marina.place(5);
     await igor.sees('five cards placed', () => igor.seat('Marina').placed === 5);
+    await marina.rowsAreNamed();
     const { dealt } = marina.view.hand!, before = await marina.onBoard();
     expect(before.filter(Boolean)).toHaveLength(5);
 
