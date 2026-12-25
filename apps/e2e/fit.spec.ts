@@ -83,13 +83,14 @@ test.afterAll(() => vite?.close());
 // Where the names go is in apps/web/test/table.test.ts, which trusts this width: LONGEST_NAME in src/table/layout.ts.
 test('the names of the hands are no wider than the room for them', async ({ browser }) => {
   const page = await open(browser, SCREENS.arranging!);
+  const room = await page.evaluate(async (file) => ((await import(file)) as { LONGEST_NAME: number }).LONGEST_NAME, `${url}src/table/layout.ts`);
   const widest = await page.evaluate(async (names) => {
     await document.fonts.load("100px 'Jersey 10'");
     const g = document.createElement('canvas').getContext('2d')!;
     g.font = "100px 'Jersey 10'";
     return Math.max(...names.map((name) => g.measureText(name).width / 100));
   }, [...Object.values(en.arrange.made), en.cards.royalFlush]);
-  expect(widest).toBeLessThanOrEqual(5.251);
+  expect(widest).toBeLessThanOrEqual(room);
   expect(widest).toBeGreaterThan(5); // or it is not the right font
   await page.context().close();
 });

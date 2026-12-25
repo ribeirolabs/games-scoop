@@ -159,8 +159,8 @@ export function spotXY(l: Layout, board: number, spot: number): [x: number, y: n
   return [l.boardX[board]! + (column - last / 2) * PITCH_X * l.boardScale, l.boardY + row * PITCH_Y * l.boardScale];
 }
 
-/** The longest name of a hand, "Three of a kind", is this many letter sizes wide. */
-export const LONGEST_NAME = 5.25;
+/** Room for the longest name of a hand, "Three of a kind", in letter sizes. It is about 5.25 wide, and not every browser measures the same. */
+export const LONGEST_NAME = 5.4;
 /**
  * Where the name of a row's hand goes, for the longest one: over the bottom edge of the cards, where they show nothing
  * that matters, and into the gap below. So the cards keep their size. `size` is the letters': small enough to leave the
