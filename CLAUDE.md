@@ -7,7 +7,7 @@ The design is approved. Read `design/HANDOFF.md` first, then the file in `design
 `design/` is reference material. Put the game's own code outside it.
 
 ## Always true
-- **No gameplay help.** While someone is arranging, never show hand names, bonuses, points, suggestions or foul warnings. Working it out is the fun. Everything is revealed at the showdown.
+- **No gameplay help.** While someone is arranging, never show suggestions, what could be made, bonuses, points or foul warnings. The one thing it may say is the name of the hand that already lies in a row ("Pair"), always in the same look, good or bad, foul or not. Working out the rest is the fun. Everything is revealed at the showdown.
 - **The server decides.** It shuffles, deals, keeps the clock, checks hands and scores. A client only ever receives its own cards until the showdown.
 - **`design/rules/vectors.json` must pass** on the shared rules code, always.
 - **`design/feel/index.html` is the reference for how it moves and sounds.** Match it before changing it.

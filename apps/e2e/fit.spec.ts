@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { createServer, type ViteDevServer } from 'vite';
+import { en } from '../web/src/text/en.ts';
 
 /**
  * Every button whole, and clear of the status bar, the island and the home indicator. The screens come from the demos
@@ -74,6 +75,20 @@ test.beforeAll(async () => {
   url = vite.resolvedUrls!.local[0]!;
 });
 test.afterAll(() => vite?.close());
+
+// Where the names go is in apps/web/test/table.test.ts, which trusts this width: LONGEST_NAME in src/table/layout.ts.
+test('the names of the hands are no wider than the room for them', async ({ browser }) => {
+  const page = await open(browser, SCREENS.arranging!);
+  const widest = await page.evaluate(async (names) => {
+    await document.fonts.load("100px 'Jersey 10'");
+    const g = document.createElement('canvas').getContext('2d')!;
+    g.font = "100px 'Jersey 10'";
+    return Math.max(...names.map((name) => g.measureText(name).width / 100));
+  }, [...Object.values(en.arrange.made), en.cards.royalFlush]);
+  expect(widest).toBeLessThanOrEqual(5.251);
+  expect(widest).toBeGreaterThan(5); // or it is not the right font
+  await page.context().close();
+});
 
 async function open(browser: Browser, screen: Screen, icon = false): Promise<Page> {
   const context = await browser.newContext({ viewport: { width: 393, height: 793 } }), page = await context.newPage();
