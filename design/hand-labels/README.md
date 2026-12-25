@@ -1,0 +1,21 @@
+# Names for the hands you made
+
+Options for a label that names the hand in each row while arranging. Asked for by Igor, **not approved or built yet**. The game itself is unchanged.
+
+It runs the game's own table from `apps/web/src`, and `build.mjs` changes a few lines of its layout on the way in. The names come from `evaluate` in `packages/poker`. Nothing about them is sent anywhere.
+
+| File | What it does |
+|---|---|
+| `src/options.js` | The room each option asks for. Start here |
+| `src/labelTable.js` | Draws the names |
+| `src/names.js` | When a row has a name, and which word |
+| `src/words.js` | What the page says about each option |
+
+```
+npm ci                                      # once, at the top of the repo
+node design/hand-labels/build.mjs           # makes dist/index.html, one file, no outside requests
+node design/hand-labels/check.mjs           # moves cards and reads the names
+node design/hand-labels/shots.mjs <folder>  # every option, size and game, with the card sizes
+```
+
+Not covered: the names for screen readers, and the change to the rule in `CLAUDE.md` and the design documents. Both belong to the build.
