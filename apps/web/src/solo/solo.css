@@ -171,12 +171,13 @@
 /* A phone on its side: the cards on one side, the words on the other, and the way on always in sight. */
 @media (min-width: 600px) and (max-height: 500px) {
   .result.one .page, .result.two .page { max-width: 1000px; --air: 10px; --side: 20px; --lift: 4px; gap: 8px 20px; }
-  .result .page h1 { font-size: 34px; line-height: 38px; flex: none; }
-  .result header { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 322px 0 8px; }
+  .result .page h1 { font-size: 34px; line-height: 38px; flex: none; padding: 0; }
+  /* As high as it is, however its words wrap: every pixel under it is taken. */
+  .result header { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 284px 0 8px; }
   .result header p { font-size: 18px; line-height: 18px; }
-  .result header .home { right: 172px; top: -4px; }
-  .result .share { grid-area: title; place-self: center end; margin-right: 248px; min-height: 40px; }
-  .result .next { grid-area: title; place-self: center end; width: 150px; min-height: 40px; }
+  .result header .home { right: 142px; top: -4px; }
+  .result .share { grid-area: title; place-self: center end; margin-right: 210px; min-height: 40px; }
+  .result .next { grid-area: title; place-self: center end; width: 128px; min-height: 40px; }
   .result .run { grid-template-columns: 1fr; gap: 4px; align-items: start; padding: 0 8px; }
   .result .run .sum, .result.two .run .sum { display: flex; align-self: auto; padding: 0; font-size: 20px; }
   .result .run .sum b, .result .numbers dd { font-size: 32px; line-height: 28px; }
