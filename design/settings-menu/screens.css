@@ -1,0 +1,63 @@
+/* Only what the options add to the game's own styles. */
+.m input { pointer-events: none; }
+.m.sheet { --top: 24px; }
+.m-head { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-bottom: 16px; }
+.m-head .title { font-size: 36px; line-height: 44px; white-space: nowrap; }
+.m-side { text-align: right; font-size: 18px; line-height: 20px; color: var(--quiet); }
+.settings.m .panel.m-body { gap: 20px; }
+.m .xp-level { margin: 0; }
+.m .backs.places .backs-all { grid-template-columns: repeat(3, 1fr); }
+.m .backs-all { grid-template-columns: repeat(4, 1fr); gap: 14px 8px; }
+.m-tabs { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin-bottom: 24px; border-bottom: 4px solid var(--gold); }
+.m-tabs span { display: grid; place-items: center; height: 48px; background: var(--panel); color: var(--quiet); font-size: 24px; }
+.m-tabs [aria-current] { background: var(--gold); color: var(--ink); }
+.m-colours { display: grid; gap: 12px; }
+.m-colours .suits { padding: 8px 14px; }
+.m-list { display: flex; flex-direction: column; gap: 12px; margin: 4px; }
+.m-row { display: flex; align-items: center; gap: 16px; min-height: 84px; padding: 8px 16px; background: var(--panel); box-shadow: 4px 0 0 var(--panel), -4px 0 0 var(--panel), 0 -4px 0 var(--panel), 0 4px 0 #1c1428; }
+.m-row[aria-current] { background: var(--violet); box-shadow: 4px 0 0 var(--gold), -4px 0 0 var(--gold), 0 -4px 0 var(--gold), 0 4px 0 var(--gold-shade); }
+.m-row > span:nth-child(2) { flex: 1; } .m-row > span > span { display: block; }
+.m-pic { flex: none; width: 56px; height: 60px; display: grid; place-items: center; overflow: hidden; }
+.m-pic .room-img { object-fit: none; object-position: 62% 80%; width: 56px; height: 56px; }
+.m-note { font-size: 48px; color: var(--gold-lit); }
+.m-level { margin: 36px 4px 0; }
+.m-preview { position: relative; flex: none; overflow: hidden; }
+.sheet > .m-preview { margin: 0 calc(var(--side) * -1); }
+.m-preview canvas { display: block; }
+.m-preview > div { position: absolute; left: 0; right: 0; bottom: 24px; display: flex; justify-content: center; gap: 8px; }
+.m-back { box-shadow: 0 0 0 3px var(--cream); margin: 4px 3px; }
+.m-looks h2 { flex: none; font-size: 24px; line-height: 28px; margin: 16px 0 8px; color: var(--gold-lit); }
+.m-looks .backs .backs-all, .m-looks .backs.places .backs-all { grid-template-columns: repeat(6, 1fr); gap: 10px 0; padding: 4px 0; }
+.m-looks .backs.places .backs-all { grid-template-columns: repeat(4, 1fr); }
+.m-looks .backs-all label { gap: 6px; min-height: 56px; }
+.m-looks .backs-all img { width: 38px; height: 56px; }
+.m-looks .backs-all .room-img { width: 76px; height: 52px; object-fit: none; object-position: 62% 78%; }
+.m-looks .backs-all label:not(.locked) > span { display: none; }
+.dialog .m-looks { display: flex; flex-direction: column; } .dialog .m-looks .m-preview { margin: 0 auto; }
+.m-c.m .panel.m-body { gap: 14px; } .m-c .m-split { display: grid; gap: 14px; }
+:focus-visible { outline: 0 !important; }
+.m-short { font-size: 20px; line-height: 20px; }
+.m-two .m-short { display: none; }
+@media (max-width: 599px) {
+  .settings.m-c .panel + .panel { padding-top: 0; border: 0; }
+  .m-home .front.tall .home-small { gap: 14px; } .m-home .front.tall .home-me { max-width: calc(100vw - 280px); }
+  .m-home .home-me .quiet { display: none !important; }
+}
+@media (min-width: 900px) {
+  .m-head { margin-bottom: 28px; } .m-head .title { font-size: 40px; }
+  .m-tabs, .m > .m-body { width: 100%; max-width: 760px; margin-inline: auto; }
+  .m-tabs { margin-bottom: 12px; }
+  .m .backs-all { grid-template-columns: repeat(6, 1fr); }
+  .m .backs.places .backs-all { grid-template-columns: repeat(4, 1fr); }
+  .m-two { display: grid; grid-template-columns: 400px 1fr; gap: 40px; width: 100%; max-width: 1140px; margin: 4px auto; align-items: start; }
+  .m-looks .m-two { grid-template-columns: 560px 1fr; }
+  .m-looks h2:first-child { margin-top: 0; }
+  .m-looks .backs-all .room-img { width: 104px; height: 72px; }
+  .m-two .xp-level { margin: 28px 4px 0; } 
+  .m-c .m-split { grid-template-columns: 1fr 1fr; gap: 56px; max-width: 1048px; width: 100%; margin: 8px auto; }
+  .m-preview > div { bottom: 110px; gap: 16px; }
+}
+@media (min-width: 900px) { .m-c .sync + hr { display: none; } }
+/* The suits do not fit under the tabs on a phone. */
+@media (max-width: 599px) { .m-tabs ~ .m-body .suits { display: none; } }
+.m-how { flex: none; margin-top: 16px; font-size: 20px; line-height: 24px; }

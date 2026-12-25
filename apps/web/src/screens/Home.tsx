@@ -48,7 +48,7 @@ export function Home() {
             <a href="#/settings">{t.settings}</a>
           </div>
         </nav>
-        <a className="home-me" href="#/settings" aria-label={t.profile}>
+        <a className="home-me" href="#/settings/you" aria-label={t.profile}>
           <span className="rim gold"><FaceImg face={me.face} size={2} /></span>
           <span><span>{me.name || text.common.you}</span>{bestHand !== null && <span className="quiet">{kept === cards ? t.best(bestHand) : t.bestWith(bestHand, kept!)}</span>}</span>
         </a>

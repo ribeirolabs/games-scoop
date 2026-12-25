@@ -19,8 +19,9 @@ export function Button({ look, height, className, onClick, ...rest }: Shape & Bu
 export function ButtonLink({ to, look, height, className, children }: Shape & { to: string }) {
   return <a href={to} className={classes({ look, height, className })} onClick={tap}>{children}</a>;
 }
-export function BackLink({ to = '#/', children = text.common.back }: { to?: string; children?: ReactNode }) {
-  return <a href={to} className="back" onClick={tap}><Back />{children}</a>;
+/** `onStep` when it goes back in another way than by following the link. */
+export function BackLink({ to = '#/', onStep, children = text.common.back }: { to?: string; onStep?(): void; children?: ReactNode }) {
+  return <a href={to} className="back" onClick={(e) => { tap(); if (onStep && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); onStep(); } }}><Back />{children}</a>;
 }
 
 /** One of a few, side by side. Real radio buttons underneath, so arrow keys work. */
@@ -133,7 +134,9 @@ export function Dialog({ label, className = '', onClose, children }: { label: st
     return () => dialog.close();
   }, []);
   return (
-    <dialog ref={box} className={`dialog ${className}`} aria-label={label} onCancel={(e) => { e.preventDefault(); onClose(); }} onClick={(e) => { if (e.target === box.current) onClose(); }}>
+    <dialog ref={box} className={`dialog ${className}`} aria-label={label} onCancel={(e) => { e.preventDefault(); onClose(); }} onClick={(e) => { if (e.target === box.current) onClose(); }}
+      // A browser may close it without asking first: Android's back gesture, the second time in a row.
+      onClose={() => { if (box.current && !box.current.open) onClose(); }}>
       <div className="dialog-body">{children}</div>
     </dialog>
   );
@@ -148,7 +151,7 @@ export function Sheet({ className = '', children }: { className?: string; childr
 export function Page({ back, title, side, className = '', children }: { back?: ReactNode; title?: string; side?: ReactNode; className?: string; children: ReactNode }) {
   return (
     <Sheet className={className}>
-      {(back || title || side) && <header className="sheet-head">{back}{title && <h1 className="title">{title}</h1>}{side && <div className="side">{side}</div>}</header>}
+      {(back || title || side) && <header className="sheet-head">{back}{title && <h1 className="title" tabIndex={-1}>{title}</h1>}{side && <div className="side">{side}</div>}</header>}
       {children}
     </Sheet>
   );

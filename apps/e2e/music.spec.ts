@@ -60,6 +60,7 @@ async function playAlone(page: Page): Promise<void> {
 async function settingsInGame(page: Page): Promise<void> {
   await button(page, en.menus.game.menu).click();
   await button(page, en.menus.settings.title).click();
+  await page.locator('.set-line', { hasText: en.menus.settings.pages.sound }).click();
 }
 async function goHome(page: Page): Promise<void> {
   await button(page, en.menus.game.menu).click();
@@ -151,7 +152,7 @@ test('an iPhone: the phone’s audio is held for either switch, and not when out
   await silent(page);
   await settingsInGame(page);
   await heard(page);
-  await expect(page.getByText(en.menus.settings.soundOnPhone)).toHaveCount(2);
+  await expect(page.getByText(en.menus.settings.soundOnPhone)).toHaveCount(1);
   await flip(page, 'sound');
   await heard(page);
   expect(await session()).toBe('playback');

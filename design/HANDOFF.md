@@ -11,6 +11,7 @@ Approved 23 December 2026. Working from a phone-first set of screens and a playa
 | `feel/` | The playable animation test. Open `index.html` | The reference for motion and sound. `page.html` is the readable source |
 | `screens/images/` | A picture of every screen | What it should look like |
 | `screens/source/` | The markup behind each picture | For exact sizes, colours and SVG paths. It uses a design-tool format, so copy values from it, not code |
+| `settings-menu/` | Pictures of three ways to arrange Settings. B was chosen on 25 December 2026 | For the record |
 | `art/sprites/` | PNG sprites at 1 pixel per pixel | Scale by whole numbers with smoothing off |
 | `hand-labels/` | The first options for naming the hand in a row. The game does it another way, see "Names of the hands" in `docs/2-screens.md` | For the record |
 | `environments/` | The prototype of the eight places, approved 24 December 2026. The game's own version is newer | For the record |

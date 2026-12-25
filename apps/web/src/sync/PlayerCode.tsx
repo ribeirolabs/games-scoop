@@ -49,7 +49,6 @@ export function PlayerCode() {
           </>
         )}
       </section>
-      <hr />
       {linked !== null ? <JoinDialog key={linked} link={linked} onClose={close} />
         : open === 'type' ? <JoinDialog link={null} onClose={close} />
         : open === 'code' && code && <CodeDialog code={code} onClose={close} />}

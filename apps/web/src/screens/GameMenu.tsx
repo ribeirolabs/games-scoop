@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { text } from '../text/index.ts';
 import { Button, clockText, Dialog, useSecondsLeft } from '../ui/index.ts';
 import { PointsGuide } from './Points.tsx';
-import { SettingsPanels } from './SettingsPage.tsx';
+import { SettingsInGame } from './SettingsPage.tsx';
 
 const t = text.menus.game;
 
@@ -20,7 +20,7 @@ interface GameMenuProps {
   onClose(): void;
 }
 
-/** Over a game in progress. Everything in it closes straight back to the game. */
+/** Over a game in progress. Everything in it closes straight back to the game; the pages of Settings go back to their list first. */
 export function GameMenu({ heading, deadline, leave, leaveSay, onLeave, onClose }: GameMenuProps) {
   const [page, setPage] = useState<'menu' | 'points' | 'settings'>('menu');
   // The key that opened it can be gone by now, with the screen it was on.
@@ -29,15 +29,7 @@ export function GameMenu({ heading, deadline, leave, leaveSay, onLeave, onClose 
   }, []);
   const clock = deadline !== null && <Clock deadline={deadline} />;
   if (page === 'points') return <Dialog key={page} label={text.menus.points.title} className="wide" onClose={onClose}>{clock}<PointsGuide close={<Button height={44} data-first onClick={onClose}>{text.menus.points.close}</Button>} /></Dialog>;
-  if (page === 'settings') {
-    return (
-      <Dialog key={page} label={text.menus.settings.title} className="wide" onClose={onClose}>
-        {clock}
-        <div className="menu-head"><h2 className="title">{text.menus.settings.title}</h2><Button height={44} data-first onClick={onClose}>{text.menus.points.close}</Button></div>
-        <div className="settings"><SettingsPanels /></div>
-      </Dialog>
-    );
-  }
+  if (page === 'settings') return <SettingsInGame clock={clock} onClose={onClose} />;
   return (
     <Dialog key={page} label={t.menu} className="menu" onClose={onClose}>
       {clock}
