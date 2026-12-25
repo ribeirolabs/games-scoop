@@ -11,6 +11,7 @@ import { BackLink, Button, Dialog, FaceImg, Page, SuitImg, Switch, useMedia } fr
 import { has, useExperience } from '../xp/store.ts';
 import { LevelBar, LevelLine } from '../xp/XpLine.tsx';
 import { UNLOCKS } from '../xp/xp.ts';
+import { VersionLine } from '../version/VersionLine.tsx';
 import { usePlayer } from './player.ts';
 import { putBefore, replace, SETTINGS_PAGES, stepBack, useStep, type SettingsPageName } from './router.ts';
 import { WhoDialog } from './Who.tsx';
@@ -50,7 +51,7 @@ export function SettingsPage({ page }: { page: SettingsPageName | null }) {
       {both ? (
         <Page back={<BackLink onStep={stepBack} />} title={t.title} className="settings">
           <div className="set-both">
-            <div className="set-side">{list}<LevelBar /></div>
+            <div className="set-side">{list}<LevelBar /><VersionLine /></div>
             <section className="set-page panel" key={shown} aria-label={t.pages[shown!]}><Contents page={shown!} collection /></section>
           </div>
         </Page>
@@ -60,7 +61,7 @@ export function SettingsPage({ page }: { page: SettingsPageName | null }) {
         </Page>
       ) : (
         <Page key="list" back={<BackLink onStep={stepBack} />} title={t.title} className="settings">
-          <div className="set-side">{list}<LevelBar /></div>
+          <div className="set-side">{list}<LevelBar /><VersionLine /></div>
         </Page>
       )}
     </div>
@@ -90,6 +91,7 @@ export function SettingsInGame({ clock, onClose }: { clock: ReactNode; onClose()
       <div className="set-list">
         {lines.map(({ id, pic, name, say }) => <button key={id} type="button" className="set-line" data-first={id === from || undefined} onClick={() => setPage(id)}><Line pic={pic} name={name} say={say} /></button>)}
       </div>
+      <VersionLine playing />
     </Dialog>
   );
 }

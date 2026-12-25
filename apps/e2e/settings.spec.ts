@@ -129,3 +129,32 @@ test('over a game there is no Place with only the back room', async ({ browser }
   await page.getByRole('button', { name: t.title }).click();
   await expect(page.locator('.set-line')).toHaveCount(2);
 });
+
+/** Only a build has a version, so here the page gets one by hand, and the site answers with another. */
+test('says which version it is, and brings the newer one', async ({ browser }) => {
+  const page = await open(browser, '#/'), v = en.version, old = '0ld0000 2026-12-01T10:00:00+00:00', fresh = 'f4e5400 2026-12-02T10:00:00+00:00';
+  let opens = old, site = old;
+  await page.route(url, async (route) => {
+    const response = await route.fetch(), version = route.request().isNavigationRequest() ? opens : site;
+    await route.fulfill({ response, body: (await response.text()).replace('<head>', `<head><meta name="version" content="${version}">`) });
+  });
+  const shows = page.locator('.version'), update = page.getByRole('button', { name: v.update });
+  await page.goto(`${url}#/settings`);
+  await page.reload();
+  await expect(shows).toContainText('0ld0000');
+  await expect(shows).toContainText(v.newest.yes);
+  await expect(update).toHaveCount(0);
+
+  site = fresh;
+  await page.reload();
+  await expect(shows).toContainText(v.newest.no);
+  opens = fresh;
+  await update.click();
+  await expect(shows).toContainText('f4e5400');
+  await expect(shows).toContainText(v.newest.yes);
+  await at(page, '#/settings');
+
+  await page.route(url, (route) => (route.request().isNavigationRequest() ? route.fallback() : route.abort()));
+  await page.reload();
+  await expect(shows).toContainText(v.newest.unknown);
+});

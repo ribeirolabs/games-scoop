@@ -14,6 +14,8 @@ The design and its build plan are in `design/`. This page says who builds what, 
 | `apps/e2e` | A whole match in four browsers, and two players when one leaves. `fit.spec.ts` checks that the buttons of each screen stay clear of the edges, status bar and home indicator on phones, a tablet and a computer. `share.spec.ts` shares a hand from the built game in every way a device allows. `settings.spec.ts` goes back and forth in Settings. `sync.spec.ts` is one player on two devices, and in two tabs. `music.spec.ts` listens to the music: when it plays, the switches, two windows, no network. `npm run e2e`, about 14 minutes. It leaves a build with online play in `apps/web/dist` |
 | `apps/social` | The pictures for shared links and social media, made from the game with `npm run social`. Not in the game's download |
 
+The version at the bottom of Settings is the commit the site was built from (`apps/web/src/version`). The build writes it into the page, and the game compares it with the page the site has now.
+
 `apps/web/src/contracts.ts` holds the props each part must accept.
 
 ## Parts
