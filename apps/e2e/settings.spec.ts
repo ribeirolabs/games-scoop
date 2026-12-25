@@ -101,7 +101,7 @@ test('over a game it closes one step at a time, and the game is as it was', asyn
   await expect(line(page, en.menus.settings.youSay)).toHaveCount(0);
   await line(page, t.pages.sound).click();
   await expect(dialog.locator('h2')).toBeFocused();
-  await dialog.getByRole('switch', { name: t.music[0] }).click();
+  await dialog.getByRole('radio', { name: t.musicLevels.off, exact: true }).check();
   await page.goBack();
   await expect(line(page, t.pages.sound)).toBeFocused();
   await expect(line(page, t.pages.sound)).toContainText(t.soundSay(false, true, false));
