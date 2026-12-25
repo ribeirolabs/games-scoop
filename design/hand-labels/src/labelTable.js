@@ -4,7 +4,7 @@ import { spotXY } from '../../../apps/web/src/table/layout.ts';
 import { COL } from '../../../apps/web/src/kit/feel.ts';
 import { room } from '../../../apps/web/src/rooms/rooms.ts';
 import { rowLabel } from './names.js';
-import { letters, LONGEST, now, sideOf, SMALLEST } from './options.js';
+import { letters, LONGEST, now, sideOf, SMALLEST, under } from './options.js';
 export * from '../../../apps/web/src/table/TableScene.ts';
 
 const ROWS = [[0, 3], [3, 8], [8, 13]], clamp = (v, low, high) => Math.max(low, Math.min(high, v));
@@ -13,7 +13,7 @@ export class TableScene extends Game {
   // The page may show the table scaled down, so sizes come from the page's own layout, not from what the eye sees.
   pixels() { return this.stage.canvas.offsetWidth / this.stage.W; }
   size(want) { return letters(want, this.pixels()); }
-  side(board = 0) { return now.option === 'a' ? sideOf(this.at, board, this.stage.W, this.pixels()) : null; }
+  side(board = 0) { return now.option === 'side' || (now.option === 'a' && this.at.kind === 'tall') ? sideOf(this.at, board, this.stage.W, this.pixels()) : null; }
   /** Small screens still say Top, Middle and Bottom beside the rows. Where a hand's name takes that place, they go. */
   drawSpots() {
     const { at } = this, { labels } = at;
@@ -49,9 +49,9 @@ export class TableScene extends Game {
         if (this.oval && !room().scenery) stage.box(d > 0 ? from - 4 : from - w + 4, rowY(row) - size * 0.55, w, size * 1.1, COL.felt);
         say(name, from, rowY(row), size, d > 0 ? 'left' : 'right');
       });
-    } else if (now.option === 'a') {
+    } else if (now.option === 'a' || now.option === 'side') {
       // A tab hanging from the row it names, so it cannot be read as the title of the next one.
-      const size = this.size(17), high = size * 0.95;
+      const size = under(stage.W, this.pixels()), high = size * 0.95;
       names.forEach((name, row) => {
         if (!name) return;
         stage.g.font = `${size}px 'Jersey 10', monospace`;

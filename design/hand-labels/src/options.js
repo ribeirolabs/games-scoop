@@ -10,7 +10,10 @@ export const letters = (want, scale) => Math.max(want, SMALLEST / scale);
 /** Half a row of five, and a gap. */
 const HALF = 157, GAP = 12;
 
-/** Option A: on which side of the rows there is room for the longest word. null: neither, so the names go under the rows. */
+/** Letter size of the names under the rows. A computer shows a unit bigger, so there it can be a smaller number. */
+export const under = (W, scale) => letters(W >= 730 ? 13 : 17, scale);
+
+/** The first try of A in landscape, now option `side`: on which side of the rows there is room for the longest word. null: neither, so the names go under the rows. */
 export function sideOf(l, board, W, scale) {
   if (l.kind === 'tall') return l.side ?? null;
   const x = l.boardX[board], reach = HALF * l.boardScale + GAP, need = LONGEST * letters(18, scale) + 6, t = l.tables[board], beside = l.panels.filter((p) => p.y + p.h > l.boardY);
@@ -24,17 +27,18 @@ export function layOut(make, { W, scale }) {
   if (now.option === 'none') return make(plain);
   // The corner beside the top row has to fit the longest word.
   if (now.option === 'b') return make({ ...plain, widest: (W / 2 - 14 - LONGEST * letters(16, scale)) / 93 });
-  let l = make(plain), under = plain;
-  if (now.option === 'a' && sideOf(l, 0, W, scale)) return l;
+  const at = now.option === 'a' || now.option === 'side';
+  let l = make(plain), last = plain;
+  if (now.option === 'side' && sideOf(l, 0, W, scale)) return l;
   // The words keep their size while the cards shrink, so the room for them is found in a few rounds.
   for (let i = 0; i < 6; i++) {
-    const room = (now.option === 'a' ? high * 0.95 + 1 : high + 9) / l.boardScale;
-    under = now.option === 'a' ? { ...plain, pitch: 87 + room, foot: room } : { ...plain, foot: room };
-    l = make(under);
+    const room = (at ? under(W, scale) * 0.95 + 1 : high + 9) / l.boardScale;
+    last = at ? { ...plain, pitch: 87 + room, foot: room } : { ...plain, foot: room };
+    l = make(last);
   }
   if (now.option === 'c' || l.kind !== 'tall') return l;
   // On short phones and on tablets the rows leave room at the sides. All of it together, on the right, may cost less than the gaps.
   const most = (W - 8 - GAP - 6 - LONGEST * letters(17, scale)) / (HALF * 2), beside = make({ ...plain, widest: most });
-  if (beside.boardScale > most || beside.boardScale < l.boardScale) return make(under);
+  if (beside.boardScale > most || beside.boardScale < l.boardScale) return make(last);
   return { ...beside, side: 'right', labels: null, boardX: beside.boardX.map(() => 8 + HALF * beside.boardScale) };
 }

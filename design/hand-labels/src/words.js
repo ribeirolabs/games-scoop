@@ -1,10 +1,10 @@
 export const OPTIONS = {
   a: {
     short: 'At the row', name: 'A. At each row',
-    what: 'The name is next to its own row. On a computer it stands at the end of the row, on a phone it hangs under it.',
-    good: 'You never wonder which row it means. On a computer with one hand the cards stay as big as now.',
-    cost: 'On a phone the rows move apart, so the cards get smaller: with friends 4% on a tall phone, 10% on a small one. On a computer nothing with one hand, 13% with two, or in a narrow window.',
-    pick: 'My pick. It says what is there, where it is, and the big cost is only for two hands on a computer.',
+    what: 'The name is next to its own row. It hangs under it, on a phone and on a computer.',
+    good: 'You never wonder which row it means.',
+    cost: 'The rows move apart, so the cards get smaller: with friends 4% on a tall phone, 10% on a small one. On a computer 9 to 10%. On a phone on its side 21 to 25%.',
+    pick: 'My pick. It says what is there, where it is, and it is the same upright and in landscape.',
   },
   b: {
     short: 'Corner', name: 'B. In the corner',

@@ -4,6 +4,8 @@ Options for a label that names the hand in each row while arranging. Asked for b
 
 It runs the game's own table from `apps/web/src`, and `build.mjs` changes a few lines of its layout on the way in. The names come from `evaluate` in `packages/poker`. Nothing about them is sent anywhere.
 
+Igor leans to A, with the names between the rows in landscape too, as they are upright. The first try, with the names at the end of the rows in landscape, is still there as `?bare&option=side`.
+
 | File | What it does |
 |---|---|
 | `src/options.js` | The room each option asks for. Start here |
