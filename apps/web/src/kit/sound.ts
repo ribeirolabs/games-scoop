@@ -108,9 +108,9 @@ export const S = {
   pass: (i: number) => { hiss(1200, .16, .3, 4200, .8); tone(note(i + 3), .12, .14, 'triangle', note(i + 5)) },
   up: () => { [233, 220, 156].forEach(f => tone(f, .8, .16, 'sawtooth', f * .97)); tone(110, .5, .6, 'sine', 40) },
   // experience: drops that glide up an octave as the bar fills, then a small bell. Quieter than any points, and rounder
-  gain: (i: number) => { const f = note(i); tone(f / 2, .075, .075, 'sine', f); hiss(900 + i * 120, .03, .03, 1800 + i * 160, 2) },
-  gained: (n: number) => { [10, ...(n > 20 ? [13] : []), ...(n > 45 ? [15] : [])].forEach((i, k) => { tone(note(i), .34, .075, 'sine', note(i), k * .06); tone(note(i) * 2, .12, .02, 'sine', note(i) * 2, k * .06) }) },
-  level: (short: boolean) => { (short ? [10, 13] : [5, 8, 10, 13, 15]).forEach((i, k) => { tone(note(i), .3, .1, 'triangle', note(i), k * .06); tone(note(i) * 2, .5, .035, 'sine', note(i) * 2, k * .06) }); if (!short) { tone(131, .3, .22, 'sine', 65); hiss(3000, .3, .05, 8000, 1.2, .1) } },
+  gain: (i: number) => { const f = note(i); tone(f / 2, .075, .1, 'sine', f); hiss(900 + i * 120, .03, .03, 1800 + i * 160, 2) },
+  gained: (n: number) => { [10, ...(n > 20 ? [13] : []), ...(n > 45 ? [15] : [])].forEach((i, k) => { tone(note(i), .34, .1, 'sine', note(i), k * .06); tone(note(i) * 2, .12, .02, 'sine', note(i) * 2, k * .06) }) },
+  level: (short: boolean) => { (short ? [10, 13] : [5, 8, 10, 13, 15]).forEach((i, k) => { tone(note(i), .3, .08, 'triangle', note(i), k * .06); tone(note(i) * 2, .5, .03, 'sine', note(i) * 2, k * .06) }); if (!short) { tone(131, .3, .12, 'sine', 65); hiss(3000, .3, .05, 8000, 1.2, .1) } },
   foul: () => { tone(180, .5, .5, 'sawtooth', 55); hiss(700, .3, .5, 120) },
 };
 
