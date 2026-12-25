@@ -230,11 +230,11 @@ test('two tabs of one browser, and another device', async ({ browser }) => {
     expect(await table()).toBe(before);
     await expect(left.page.getByRole('heading', { name: en.solo.heading.one(4, 10) })).toBeAttached();
     // The game leaves the screen, and then it goes in, in both.
-    await left.to('#/settings/you');
+    for (const d of tabs) await d.to('#/settings/cards');
     for (const d of tabs) await expect(d.page.getByRole('radio', { name: en.menus.settings.backs.palm })).toBeChecked();
     await left.to('#/alone/one/15');
     await expect(left.page.getByRole('heading', { name: en.solo.heading.one(5, 10) })).toBeAttached();
-    await left.to('#/settings/you');
+    await left.to('#/settings/cards');
   });
 
   await test.step('a change in one tab settles, and then hours go by without a word', async () => {
@@ -243,12 +243,17 @@ test('two tabs of one browser, and another device', async ({ browser }) => {
     const total = () => left.sent + right.sent, pass = async (ms: number) => { for (const d of tabs) await d.page.clock.runFor(ms); await left.page.waitForTimeout(150); };
     const start = total();
     for (let i = 0; i < 12; i++) await pass(5_000);
+    const sent = total() - start;
+    console.log(`one change with two tabs open: ${sent} requests`);
+    expect(sent).toBeLessThanOrEqual(4);
+    // Whether it is up to date is on another page, and going there may ask once more.
+    for (const d of tabs) await d.to('#/settings/you');
+    await pass(5_000);
     for (const d of tabs) await d.says(t.line.ok);
     const settled = total();
-    console.log(`one change with two tabs open: ${settled - start} requests`);
-    expect(settled - start).toBeLessThanOrEqual(4);
     for (let i = 0; i < 24; i++) await pass(10 * 60_000);
     expect(total()).toBe(settled);
+    await right.to('#/settings/cards');
     await expect(right.page.getByRole('radio', { name: en.menus.settings.backs.moon })).toBeChecked();
   });
   expect(problems).toEqual([]);
