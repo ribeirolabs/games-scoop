@@ -9,7 +9,8 @@ import { text } from '../text/index.ts';
 import { arrange, cardAt, clearBoards, fillRest, inOrder, isComplete, landing, moveTo, sortHand, spotOf, strongestFirst, tap, together, toHand, whereIs, type Arrangement, type Place, type Sort, type Spot } from './arrangement.ts';
 import { drawLamp, drawShelf } from './corner.ts';
 import { Press } from './hold.ts';
-import { handXY, inside, layoutTable, spotXY, zoneAt, type Layout } from './layout.ts';
+import { handXY, inside, layoutTable, nameBox, spotXY, zoneAt, type Layout } from './layout.ts';
+import { boardNames } from './names.ts';
 import { drawOval, makeOval, type Oval } from './oval.ts';
 import { blend, clockText, drawPanel, frame, panelShape, type Seat } from './panel.ts';
 
@@ -20,6 +21,8 @@ export type TablePhase = 'deal' | 'play' | 'wait' | 'over';
 export interface TableView {
   phase: TablePhase;
   cards: Arrangement;
+  /** What each row of each board makes, null for nothing to say. From your own cards, and it goes nowhere. */
+  names: readonly (readonly (string | null)[])[];
   complete: boolean;
   dragging: boolean;
   /** "Fill the rest" is still laying cards down. Set hand waits, so a stray tap cannot set by accident. */
@@ -119,13 +122,25 @@ export class TableScene implements Scene {
   snapshot = (): TableView => this.view;
   private look(): TableView {
     return {
-      phase: this.phase, cards: this.cards, complete: isComplete(this.cards), dragging: !!this.drag, filling: !!this.late, asking: this.asking, selected: this.selected, sort: this.sort, board: this.board,
+      phase: this.phase, cards: this.cards, names: this.names(), complete: isComplete(this.cards), dragging: !!this.drag, filling: !!this.late, asking: this.asking, selected: this.selected, sort: this.sort, board: this.board,
       layout: this.at, scale: this.stage && this.at ? this.pixels() : 1, hot: this.hot, said: this.said,
     };
   }
   private tell(): void {
     this.view = this.look();
     for (const f of this.listeners) f();
+  }
+  /** Cards on their way from the hand do not count yet. */
+  private names(): (string | null)[][] {
+    return this.cards.boards.map((b) => boardNames(b.map((c) => (c && this.late?.has(c) ? null : c))));
+  }
+  /** The rows that got another name since `was`, for a screen reader. */
+  private renamed(was: Arrangement): string {
+    const { boards } = this.cards;
+    return boards.map((b, i) => {
+      const old = boardNames(was.boards[i]!), rows = boardNames(b).flatMap((name, row) => (name === old[row] ? [] : [name ? say.row(text.cards.rows[row]!, name) : say.noName(text.cards.rows[row]!)]));
+      return rows.length ? `. ${boards.length > 1 ? `${text.arrange.hand(i + 1)}, ` : ''}${rows.join(', ')}` : '';
+    }).join('');
   }
   private speak(t: string): void {
     this.said = { text: t, n: this.said.n + 1 };
@@ -356,9 +371,10 @@ export class TableScene implements Scene {
       c.vr += 4 * tilt;
     }
     const one = went[0] ?? cards[0]!;
-    if (went.length > 1) this.speak(to ? say.manyTo(went.length, text.cards.rows[rowOfSpot(to.spot)]!, out.length, this.selected.length) : say.manyToHand(went.length));
-    else if (to) this.speak(out[0] ? say.swapped(cardName(one), spotName(to.spot), cardName(out[0])) : say.nowAt(cardName(one), spotName(to.spot)));
-    else this.speak(spotOf(this.cards, one) ? say.putDown(cardName(one), 0) : cards.length > 1 ? say.manyToHand(cards.length) : say.toHand(cardName(one)));
+    const heard = went.length > 1 ? (to ? say.manyTo(went.length, text.cards.rows[rowOfSpot(to.spot)]!, out.length, this.selected.length) : say.manyToHand(went.length))
+      : to ? (out[0] ? say.swapped(cardName(one), spotName(to.spot), cardName(out[0])) : say.nowAt(cardName(one), spotName(to.spot)))
+        : spotOf(this.cards, one) ? say.putDown(cardName(one), 0) : cards.length > 1 ? say.manyToHand(cards.length) : say.toHand(cardName(one));
+    this.speak(heard + this.renamed(was));
     this.landAll(went.length ? went : [one]);
   }
   /** A quick run, not one loud hit. With less motion they go as one, with one sound. */
@@ -411,13 +427,13 @@ export class TableScene implements Scene {
   /** Every empty spot gets a card from the hand, like quick taps in a row. The cards are placed at once; only the flight takes time. */
   fill = (): void => {
     wake();
-    const hand = this.cards.hand, stage = this.stage;
+    const was = this.cards, { hand } = was, stage = this.stage;
     if (!this.free || this.late || !this.canFill() || !stage) return;
     this.selected = [];
     this.settle();
     this.change(fillRest(this.cards, this.board));
     const cards = strongestFirst(hand).filter((c) => spotOf(this.cards, c));
-    this.speak(say.filled(cards.length, hand.length - cards.length));
+    this.speak(say.filled(cards.length, hand.length - cards.length) + this.renamed(was));
     const late = (this.late = new Set(cards));
     this.tell();
     void this.layDown(stage, cards, late);
@@ -730,7 +746,11 @@ export class TableScene implements Scene {
       if (place) { stage.box(at.you.x - 4, at.you.y + 48, 34, 15, COL.cream); stage.box(at.you.x - 4, at.you.y + 63, 34, 3, '#c9a97c'); stage.text(place, at.you.x + 13, at.you.y + 56, 16, COL.ink); }
     }
     this.drawClock(hot);
-    for (const c of [...this.bodies.values()].sort((a, b) => a.z - b.z)) if (Math.abs(c.x - stage.ox) < stage.W) drawCard(stage, c);
+    // The names lie on the cards of the table. A lifted card goes over them: its rank would be under the name of the row above.
+    const cards = [...this.bodies.values()].sort((a, b) => a.z - b.z), show = (c: CardBody) => { if (Math.abs(c.x - stage.ox) < stage.W) drawCard(stage, c); };
+    cards.filter((c) => c.z <= 5).forEach(show);
+    this.drawNames();
+    cards.filter((c) => c.z > 5).forEach(show);
     this.drawDread();
     this.drawRing();
     stage.drawPops();
@@ -837,6 +857,25 @@ export class TableScene implements Scene {
       }
     });
     if (this.phase === 'play' && !this.drag && this.cards.hand.length === this.props.dealt.length) stage.text((this.selected.length ? text.arrange.hintRow : text.arrange.hint)[how], at.boardX[at.tabs ? this.board : 0]!, spotXY(at, 0, 5)[1], 24 * Math.min(1, k), tone.label);
+  }
+  /**
+   * What lies in each row, on a small plate over the bottom edge of its cards. Always the same letters in the same
+   * colours, whatever the hand is and however the rows compare. Nothing moves.
+   */
+  private drawNames(): void {
+    const stage = this.stage!, at = this.at!, { tone } = room(), scale = this.pixels();
+    this.names().forEach((names, board) => {
+      if (at.tabs && board !== this.board) return;
+      names.forEach((name, row) => {
+        if (!name) return;
+        const { x, y, w: most, h, size } = nameBox(at, board, row, scale), middle = x + most / 2;
+        stage.g.font = `${size}px 'Jersey 10', monospace`;
+        const w = px(stage.g.measureText(name).width) + 12;
+        stage.box(middle - w / 2, y + 2, w, h - 4, tone.spot);
+        stage.box(middle - w / 2 + 2, y, w - 4, h, tone.spot);
+        stage.text(name, middle, y + h / 2 + 1, size, tone.label);
+      });
+    });
   }
   /** What a tap does now, and how to do the two things that have no button, where they have none. */
   private drawHints(): void {

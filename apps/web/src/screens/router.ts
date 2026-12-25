@@ -1,18 +1,24 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { CARDS_OPTIONS, type Cards } from '@scoop/rules';
 import { codeFromPath } from '@scoop/player';
 import { CODE_ALPHABET, CODE_LENGTH } from '@scoop/protocol';
 
+/** The pages of Settings. A new one also needs a line in `useLines`, in SettingsPage.tsx. */
+export const SETTINGS_PAGES = ['you', 'cards', 'place', 'sound'] as const;
+export type SettingsPageName = (typeof SETTINGS_PAGES)[number];
+
 /** Routes live in the hash, because the site may run from a subfolder. */
 export type Route =
-  | { name: 'home' | 'new' | 'join' | 'how' | 'points' | 'settings' }
+  | { name: 'home' | 'new' | 'join' | 'how' | 'points' }
+  | { name: 'settings'; /** null is the list. */ page: SettingsPageName | null }
   | { name: 'table'; code: string }
   | { name: 'alone'; mode: 'one' | 'two' | null; /** null when the address does not say. */ cards: Cards | null };
 
 export function parseRoute(hash: string): Route {
   const [name = '', part = '', more] = hash.replace(/^#?\/?/, '').split(/[?&]/)[0]!.split('/');
   switch (name) {
-    case 'new': case 'join': case 'how': case 'points': case 'settings': return { name };
+    case 'new': case 'join': case 'how': case 'points': return { name };
+    case 'settings': return { name, page: SETTINGS_PAGES.find((p) => p === part) ?? null };
     case 't': return { name: 'table', code: part.toUpperCase() };
     case 'alone': return { name, mode: part === 'one' || part === 'two' ? part : null, cards: CARDS_OPTIONS.find((n) => String(n) === more) ?? null };
     default: return { name: 'home' };
@@ -34,12 +40,16 @@ let guard: Guard | null = null;
 /** A player's code from a link, until someone looks at it. '' when the link is no good. */
 let playerCode: string | null = null;
 let current = typeof location === 'undefined' ? '' : address();
-/** Where to go. A player's code is taken out of the address before anything else happens: it is a key. Settings asks about it. */
+/** Kept with every entry of the browser's history: which address of the game came before it, and how many of `useStep` are open. */
+interface Entry { from: string | null; step?: number }
+const entry = (): Entry | null => history.state as Entry | null;
+if (typeof history !== 'undefined' && !entry()) history.replaceState({ from: null } satisfies Entry, '');
+/** Where to go. A player's code is taken out of the address before anything else happens: it is a key. The page with the player code asks about it. */
 function address(): string {
   const code = codeFromPath(location.hash);
   if (code === null) return location.hash;
   playerCode = code;
-  history.replaceState(null, '', '#/settings');
+  history.replaceState(history.state, '', '#/settings/you');
   return location.hash;
 }
 const listeners = new Set<() => void>();
@@ -55,6 +65,8 @@ function moved(): void {
     location.hash = current;
     return guard(wanted);
   }
+  // An entry that has been here before knows already.
+  if (!entry()) history.replaceState({ from: current } satisfies Entry, '');
   current = wanted;
   for (const tell of listeners) tell();
 }
@@ -75,3 +87,45 @@ export function forgetLinkedPlayer(): void {
   for (const tell of listeners) tell();
 }
 export const useHash = (): string => useSyncExternalStore(listen, () => current);
+
+/** To another address without a new step for the browser's Back button. */
+export function replace(path: string): void {
+  history.replaceState(history.state, '', path);
+  current = path;
+  for (const tell of listeners) tell();
+}
+/** Makes `path` the step before this one, for whoever came here by a shortcut. */
+export function putBefore(path: string): void {
+  if (entry()?.from === path) return;
+  history.replaceState(history.state, '', path);
+  history.pushState({ from: path } satisfies Entry, '', current);
+}
+/** The Back on the screen, for where it has to do the same as the browser's. */
+export function stepBack(): void {
+  if (entry()?.from != null) history.back();
+  else go('#/');
+}
+
+/** What is open over a screen, and closes on the browser's Back before the screen itself goes. */
+const steps: (() => void)[] = [];
+if (typeof addEventListener === 'function') addEventListener('popstate', () => {
+  const left = entry()?.step ?? 0;
+  while (steps.length > left) steps.pop()!();
+});
+/** While this is on screen the browser's Back calls `onBack`, and stays at the same address. */
+export function useStep(onBack: () => void): void {
+  const latest = useRef(onBack);
+  latest.current = onBack;
+  useEffect(() => {
+    const close = () => latest.current();
+    steps.push(close);
+    if ((entry()?.step ?? 0) < steps.length) history.pushState({ from: entry()?.from ?? null, step: steps.length } satisfies Entry, '');
+    return () => {
+      const at = steps.indexOf(close);
+      if (at < 0) return; // the browser's Back closed it
+      steps.splice(at);
+      // Once, after everything that closes together has closed.
+      queueMicrotask(() => { const extra = (entry()?.step ?? 0) - steps.length; if (extra > 0) history.go(-extra); });
+    };
+  }, []);
+}

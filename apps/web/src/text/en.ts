@@ -50,6 +50,8 @@ export const en = {
     away: 'Away',
     place: ['1st', '2nd', '3rd', '4th'],
     placed: (n: number) => `${n} of 13`,
+    /** What lies in a row, and never more than that. Not which kings: those are in sight. */
+    made: { 'high-card': 'High card', pair: 'Pair', 'two-pairs': 'Two pairs', 'three-of-a-kind': 'Three of a kind', straight: 'Straight', flush: 'Flush', 'full-house': 'Full house', 'four-of-a-kind': 'Four of a kind', 'straight-flush': 'Straight flush' },
     hand: (n: number) => `Hand ${n}`,
     /** Counts empty spots, not cards in the hand: some of those are never placed. */
     toPlace: (n: number) => (n === 1 ? '1 card to place' : `${n} cards to place`),
@@ -86,6 +88,9 @@ export const en = {
       board: (n: number, of: number) => (of > 1 ? `Table, hand ${n}` : 'Table'),
       yourHand: (n: number) => `Your hand, ${n} ${n === 1 ? 'card' : 'cards'}`,
       spot: (row: string, n: number, card: string | null) => `${row} ${n}, ${card ?? 'empty'}`,
+      /** A row and what is in it, also when that changes. */
+      row: (row: string, name: string | null) => (name ? `${row}: ${name}` : row),
+      noName: (row: string) => `${row}: no name`,
       how: 'Arrow keys move around. Enter selects a card, as many as you like. Then Enter on a row moves them there, and Enter in your hand takes them back. Escape puts them down.',
       back: 'Back to your hand',
       others: 'Other players',
@@ -296,8 +301,12 @@ export const en = {
       royal: 'Royal flush',
     },
     settings: {
-      title: 'Settings', nameAndFace: 'Name and face', noName: 'No name yet', change: 'Change',
-      music: ['Music', 'Low and jazzy'], sound: ['Card sounds', 'Deals, swaps and the clock'], soundOnPhone: 'Plays in silent mode. Stops other music', vibration: ['Vibration', 'Phones only, last 10 seconds'],
+      title: 'Settings', pages: { you: 'You', cards: 'Cards', place: 'Place', sound: 'Sound and motion' },
+      /** What is set now, under each line of the list. */
+      youSay: 'Name, face, other devices', cardsSay: (back: string, four: boolean) => `${back}, ${four ? 'four' : 'two'} colours`,
+      soundSay: (music: boolean, sound: boolean, less: boolean) => `${music && sound ? 'Music and sounds on' : music ? 'Music on, no card sounds' : sound ? 'Card sounds on, no music' : 'No sound'}${less ? ', less motion' : ''}`,
+      nameAndFace: 'Name and face', noName: 'No name yet', change: 'Change',
+      music: ['Music', 'Bass and brushes'], musicLevels: { off: 'Off', low: 'Low', medium: 'Medium', high: 'High' }, sound: ['Card sounds', 'Deals, swaps and the clock'], /** Under both, on an iPhone. */ soundOnPhone: 'Music and sounds play in silent mode, and stop other music.', vibration: ['Vibration', 'Phones only, last 10 seconds'],
       lessMotion: ['Less motion', 'No card flips or flicker'], fourColours: ['Four colours', 'A colour for each suit'],
       back: 'Card back', backs: { lattice: 'Keyhole', moon: 'Moonlit', palm: 'Palm court', harlequin: 'Harlequin', pinstripe: 'Pinstripe', bricks: 'Back wall', koi: 'Carp pond', bamboo: 'Bamboo', deco: 'Matinee', cat: 'House cat', thirteen: 'Thirteen' },
       room: 'Place', rooms: { 'back-room': 'The back room', 'night-train': 'Night train', laundromat: 'Laundromat', 'mountain-hut': 'Mountain hut', aquarium: 'Aquarium', 'ships-cabin': 'Ship’s cabin', 'projection-booth': 'Projection booth', rooftop: 'Rooftop' },
@@ -314,13 +323,20 @@ export const en = {
     },
   },
 
+  /** At the bottom of Settings, to see whether this is the newest one. */
+  version: {
+    version: (made: Date, commit: string) => `Version ${made.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })} (${commit})`,
+    newest: { yes: 'Up to date', no: 'There is a newer version', unknown: 'Could not look for a newer version' },
+    later: 'There is a newer version. Update in Settings, from Home.', update: 'Update',
+  },
+
   /** One player on several devices. */
   sync: {
     title: 'Use on another device',
     say: 'The same name, experience and solo games on both, with a code. No account.',
     get: 'Get a code', getting: 'One moment', type: 'Type a code', show: 'Show',
     yours: 'Your code', label: 'Player code',
-    how: 'On the other device: Settings, Use on another device, Type a code. Or open the link there.',
+    how: 'On the other device: Settings, your name, Type a code. Or open the link there.',
     keep: 'Keep it to yourself: whoever has it plays as you. It is also your only way back, so write it down.',
     expires: 'The saved copy goes when nobody opens the game for a year.',
     copy: 'Copy', copyLink: 'Copy link', copied: 'Copied', copyFailed: 'Copy it by hand',
@@ -462,6 +478,15 @@ export const en = {
     row: (row: string, hand: string, points: number, cards: string) => `${row}: ${hand}, ${points === 1 ? '1 point' : `${points} points`}. ${cards}`,
     card: (rank: string, suit: string) => `${rank} of ${suit}`,
     suits: { s: 'spades', h: 'hearts', d: 'diamonds', c: 'clubs' },
+  },
+
+  /** A picture of a result, to send to someone. `copied` and the rest say what became of it. */
+  share: {
+    share: 'Share', aloud: 'Share a picture of this result',
+    /** In the picture, above the number. */
+    unit: (n: number) => (n === 1 ? 'point' : 'points'),
+    bonus: (points: string, each: boolean) => `${points}${each ? ' each' : ''}`,
+    copied: 'Picture copied. Paste it in a chat.', saved: 'Picture downloaded.', again: 'The picture is ready. Tap Share again.', failed: 'Could not make the picture.',
   },
 };
 export type Text = typeof en;

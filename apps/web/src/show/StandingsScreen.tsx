@@ -5,12 +5,14 @@ import { faceUrl, S, StageView, wake } from '../kit/index.ts';
 import { systemWantsLessMotion, useSettings } from '../settings.ts';
 import { signed, text } from '../text/index.ts';
 import { XpCorner } from '../xp/XpLine.tsx';
+import { ShareButton } from '../share/ShareButton.tsx';
+import { sharedRound } from '../share/words.ts';
 import { Hands } from './standings/Hands.tsx';
 import { againstYou, applyPass, passes, places, standings, type Standing } from './standings/order.ts';
 import './standings/standings.css';
 import { StandingsScene } from './standings/StandingsScene.ts';
 import { useSeats } from './standings/useSeats.ts';
-import { againstLine, nameOf, noteFor } from './standings/words.ts';
+import { againstLine, nameOf, noteFor, roundTitle } from './standings/words.ts';
 
 /** Between rounds: the points land, players pass each other, then how your round went. */
 export function StandingsScreen({ showdown, seats: live, you, round, rounds, deadline, earned = null, onNext }: StandingsProps) {
@@ -45,7 +47,7 @@ export function StandingsScreen({ showdown, seats: live, you, round, rounds, dea
   for (const at of passes(final.map((r) => r.total))) applyPass(final, at);
   const place = places(final.map((r) => r.total));
   const mine = final.find((r) => r.seat === you), points = mine?.add ?? 0;
-  const title = !mine || mine.add === null || mine.status === 'sat-out' ? t.satOutTitle : points > 0 ? t.won : points < 0 ? t.lost : t.even;
+  const title = roundTitle(mine && mine.add !== null && mine.status ? { points, status: mine.status } : null), shared = done ? sharedRound(showdown, you) : null;
   const against = againstYou(showdown, you, showdown.seats);
 
   return (
@@ -60,6 +62,7 @@ export function StandingsScreen({ showdown, seats: live, you, round, rounds, dea
               <p className="st-round">{t.roundOf(round, rounds)}</p>
               <h3 className="st-title">{title}</h3>
               <p className={`st-points ${tone(points)}`}>{signed(points)}</p>
+              {shared && <ShareButton what={shared} className="st-button st-share" />}
               <XpCorner earned={[earned]} />
             </div>
             <ul className="st-pairs" aria-label={t.aloud.againstYou}>

@@ -119,6 +119,12 @@ export function LevelBar() {
   );
 }
 
+/** The same in a few words, above what the levels open. */
+export function LevelLine() {
+  const { level, into, of } = useExperience();
+  return <p className="xp-short quiet">{t.toGo(level, of - into)}</p>;
+}
+
 /** While it fills, what is new is lighter than the `old` part. */
 const Bar = ({ part, old }: { part: number; old?: number }) => <span className="xp-bar" aria-hidden="true"><i style={{ width: `${Math.floor(part * 100)}%` }} />{old !== undefined && <i className="xp-old" style={{ width: `${Math.floor(old * 100)}%` }} />}</span>;
 const Look = ({ of: u }: { of: Unlock }) => (u.kind === 'room' ? <RoomImg room={u.id} className="xp-back" /> : <img className="xp-back" src={spriteUrl(`back-${u.id}`)} alt="" draggable={false} />);

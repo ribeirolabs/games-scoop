@@ -22,6 +22,9 @@ describe('routes', () => {
     expect(parseRoute('#/alone/two')).toEqual({ name: 'alone', mode: 'two', cards: null });
     expect(parseRoute('#/alone/two/17')).toEqual({ name: 'alone', mode: 'two', cards: 17 });
     expect(parseRoute('#/alone/one/52')).toEqual({ name: 'alone', mode: 'one', cards: null });
+    expect(parseRoute('#/settings')).toEqual({ name: 'settings', page: null });
+    expect(parseRoute('#/settings/place')).toEqual({ name: 'settings', page: 'place' });
+    expect(parseRoute('#/settings/what')).toEqual({ name: 'settings', page: null });
     expect(parseRoute('#/what')).toEqual({ name: 'home' });
   });
 });

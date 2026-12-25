@@ -67,7 +67,8 @@ canvas.xp-back { width: 56px; object-fit: none; object-position: 62% 100%; }
 .xp-several button { padding: 4px; }
 .xp-several button[aria-pressed=true] .xp-back { box-shadow: 0 0 0 4px var(--gold), 0 0 0 8px var(--night), 0 0 0 10px var(--gold); }
 
-.xp-level { display: grid; gap: 10px; margin-bottom: 22px; }
+.xp-level { display: grid; gap: 10px; }
+.xp-short { font-size: 20px; line-height: 20px; }
 .xp-level p { line-height: 24px; }
 .xp-level p:first-child { display: flex; justify-content: space-between; gap: 12px; }
 @media (max-height: 500px) {

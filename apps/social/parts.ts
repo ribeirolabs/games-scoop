@@ -20,7 +20,7 @@ const ME = { name: 'You', face: 'you' } as const;
 const settings = (seats: 2 | 3 | 4, cards: 13 | 15 | 17 = 15, rounds: 5 | 10 = 10) => ({ rounds, clock: 60, seats, bonuses: true, cards }) as const;
 /** Places and backs open with experience, so whoever uses a later one has it. The three first backs are everyone's. */
 const look = (room = 'back-room', back = 'lattice') => ({
-  'scoop.settings': { room, back },
+  'scoop.settings': { room, back, music: false }, // the film has only the sounds, and the promo adds the tune in time with its cuts
   ...(room !== 'back-room' || !['lattice', 'moon', 'palm'].includes(back) ? { 'scoop.xp': { version: 1, hands: { a: 9000, b: 2000 }, told: 17, toldRooms: 17 } } : {}),
 });
 const dealt = async (p: Player) => { await p.until(() => !!document.querySelector('[data-id="h0"]') && !document.querySelector('.tb-set:disabled[data-dealing]')); await p.wait(400); };
@@ -89,13 +89,12 @@ export const PARTS: Part[] = [
     },
   },
   {
-    name: 'place', says: 'A change of place: the rooftop', at: '#/settings', seed: 46,
+    name: 'place', says: 'A change of place: the rooftop', at: '#/settings/place', seed: 46,
     kept: { ...look('back-room', 'koi'), 'scoop.xp': { version: 1, hands: { a: 9000, b: 2000 }, told: 17, toldRooms: 17 } },
     solo: { mode: 'one', cards: 15, done: [11, 4], bestHand: 28, bestRun: 101 },
     async play(p) {
       await p.wait(500);
-      await p.page.evaluate(() => { const all = document.querySelector<HTMLElement>('.sheet')!, to = document.querySelector('.places')!.getBoundingClientRect().top - 60; let i = 0; const go = () => { i++; all.scrollTop = to * (1 - (1 - i / 70) ** 3); if (i < 70) requestAnimationFrame(go); }; requestAnimationFrame(go); });
-      await p.wait(1900);
+      await p.wait(700);
       await p.button('Aquarium'); await p.think(700, 900); await p.button('Rooftop'); await p.wait(1100);
       await p.page.evaluate(() => { location.hash = '#/alone/one/15'; });
       await dealt(p); await p.arrange({ sort: 'suit', drag: [1] }); await set(p); await p.until(result); await p.wait(2800);

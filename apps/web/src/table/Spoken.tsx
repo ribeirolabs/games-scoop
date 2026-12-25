@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import type { SeatView } from '@scoop/protocol';
+import { ROW_INDEXES, rowOfSpot } from '@scoop/rules';
 import { signed, text } from '../text/index.ts';
 import type { Spot } from './arrangement.ts';
 import { CH, CW } from '../kit/index.ts';
@@ -57,9 +58,7 @@ export function Spoken({ scene, view, others }: { scene: TableScene; view: Table
     }
     if (best) go(best.id);
   };
-  const group = (keys: Key[], label: string, stop: string | undefined, name: string) => (
-    <div key={name} role="group" aria-label={label} aria-describedby={how}>
-      {keys.map((q) => (
+  const buttons = (keys: Key[], stop: string | undefined) => keys.map((q) => (
         <button
           key={q.id} data-id={q.id} type="button" className="tb-key" tabIndex={q.id === stop ? 0 : -1} aria-label={q.label} aria-pressed={q.picked} aria-disabled={phase !== 'play'}
           style={{ left: (q.x - (CW / 2) * q.k) * scale, top: (q.y - (CH / 2) * q.k) * scale, width: CW * q.k * scale, height: CH * q.k * scale }}
@@ -67,13 +66,18 @@ export function Spoken({ scene, view, others }: { scene: TableScene; view: Table
           onFocus={() => { inHand.current = 'hand' in q.target; setLast((l) => ('hand' in q.target ? { ...l, hand: q.id } : { ...l, board: q.id })); }}
           onBlur={(e) => { if (e.relatedTarget) inHand.current = false; }}
         />
-      ))}
+  ));
+  const group = (keys: Key[], label: string, stop: string | undefined, name: string) => <div key={name} role="group" aria-label={label} aria-describedby={how}>{buttons(keys, stop)}</div>;
+  /** What a row makes belongs to the row, not to each of its cards. */
+  const table = (keys: Key[], board: number) => (
+    <div key={`b${board}`} role="group" aria-label={say.board(board + 1, boards.length)} aria-describedby={how}>
+      {ROW_INDEXES.map((row) => <div key={row} role="group" aria-label={say.row(text.cards.rows[row]!, view.names[board]![row]!)}>{buttons(keys.filter((_, spot) => rowOfSpot(spot) === row), stops[board])}</div>)}
     </div>
   );
   return (
     <section ref={root} aria-label={say.table} className="tb-spoken">
       <p id={how} className="tb-unseen">{say.how}</p>
-      {boards.map((keys, i) => keys.length > 0 && group(keys, say.board(i + 1, boards.length), stops[i], `b${i}`))}
+      {boards.map((keys, i) => keys.length > 0 && table(keys, i))}
       {phase !== 'deal' && phase !== 'wait' && group(hand, say.yourHand(cards.hand.length), stops.at(-1), 'hand')}
       <div className="tb-unseen">
         {scene.seconds() !== null && <TimeLeft scene={scene} />}
