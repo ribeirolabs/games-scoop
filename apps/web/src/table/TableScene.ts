@@ -746,11 +746,11 @@ export class TableScene implements Scene {
       if (place) { stage.box(at.you.x - 4, at.you.y + 48, 34, 15, COL.cream); stage.box(at.you.x - 4, at.you.y + 63, 34, 3, '#c9a97c'); stage.text(place, at.you.x + 13, at.you.y + 56, 16, COL.ink); }
     }
     this.drawClock(hot);
-    // The names lie on the cards of the table, and under any card in the hand or in the air.
+    // The names lie on the cards of the table. A lifted card goes over them: its rank would be under the name of the row above.
     const cards = [...this.bodies.values()].sort((a, b) => a.z - b.z), show = (c: CardBody) => { if (Math.abs(c.x - stage.ox) < stage.W) drawCard(stage, c); };
-    cards.filter((c) => c.z < 10).forEach(show);
+    cards.filter((c) => c.z <= 5).forEach(show);
     this.drawNames();
-    cards.filter((c) => c.z >= 10).forEach(show);
+    cards.filter((c) => c.z > 5).forEach(show);
     this.drawDread();
     this.drawRing();
     stage.drawPops();
