@@ -53,7 +53,9 @@ export class WinScene implements Scene {
     this.cards = this.win.offered.map((_, i) => Object.assign(newCard(null, cx + (i - 1) * 128, -SH), { s: 1, z: i }));
     if (this.picked !== null) { this.comeBack(); return; }
     if (this.begun) void this.start();
-    else if (Array.isArray(this.passed)) { const [x, y] = this.passed; this.passed = null; this.burst(x, y); }
+    // The points may stand past the mark already, as after a look at the home page. Then nothing will pass it.
+    else void stage.wait(1000).then(() => this.start());
+    if (Array.isArray(this.passed)) { const [x, y] = this.passed; this.passed = null; this.burst(x, y); }
     this.tell();
   }
   /** The points passed the mark, there on the screen. In CSS pixels. */

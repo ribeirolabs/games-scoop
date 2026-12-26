@@ -58,6 +58,11 @@ test.describe('on a phone', () => {
     // What the three cards are is kept before one can be picked.
     await expect(faceDown(page, 3)).toBeVisible();
     const first = (await kept(page)).sleeve.win!;
+    // Home and back, without closing the app: the points already stand past the mark.
+    await page.evaluate(() => { location.hash = '#/'; });
+    await expect(page.locator('.sleeve-win')).toHaveCount(0);
+    await page.evaluate(() => { location.hash = '#/alone/sleeve/15'; });
+    await expect(faceDown(page, 3)).toBeVisible();
     expect([first.offered.length, first.offered.filter((c) => c === null).length, new Set(first.offered).size, first.picked]).toEqual([3, 1, 3, null]);
     await page.reload();
     await expect(faceDown(page, 3)).toBeVisible();
