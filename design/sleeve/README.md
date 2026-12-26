@@ -97,12 +97,37 @@ Not drawn, only described. Springs, sparks and shake as in `feel/`, sounds from 
 
 **Less motion:** no shake, freeze, rays or flying. Cards appear in place, fewer sparks, the meter shows only its end, one short sound for each step.
 
+## Shown to Igor, waiting for a yes
+**Do not build these yet.** Igor said of the four open face cards "I like both 4. Let's do that", and asked for the streak: "you should get bonuses for streaks without file because it's easier to file on OpenFace" (dictated, "file" is "foul"). The pictures, the texts and the streak's numbers are a proposal.
+
+### Special cards in open face (`mix-open.png`, `open-play-1.png`, `open-play-2.png`)
+The same corner, meter, pick and taps. Only these four and the blank come up there.
+
+| Card | Rare | Line | Button | What happens |
+|---|---|---|---|---|
+| Slip | Common | Slip: a card, then a spot | Move it | One card set in an earlier turn goes to a free spot. Not onto another card |
+| Lost and found | Medium | Lost and found: tap 1 | Take it back | The cards left out come up face up beside the sort keys, "You left these out". One joins the hand. Still 2 to place, 2 are left out |
+| Fresh deal | Medium | Fresh deal: all 3 | Swap 3 | All cards of this turn burn, new ones come. On the first turn all 5 |
+| Rewind | Rare | Rewind: your last turn | Go back | The last turn's cards light up, then return to the hand with the one left out. That turn is played again. The cards just seen come back after it |
+
+- Lost and found needs a card left out, so from the third turn. Slip and Rewind from the second. Before that they only say so. None of them works in Fantasyland.
+- Cards of this turn already placed come back to the hand first with Fresh deal and Rewind.
+- On a short phone the cards left out take the place of the hand while you choose (words only, not drawn).
+
+### The streak, in open face (`open-streak.png`)
+- Hands in a row without a foul. The second pays +2, the third +3, the fourth +4, each one after that +5. A foul or giving up ends it, and it starts again from nothing.
+- While playing it stands top left in place of the best run, from two on: "2 in a row", in `--gold-lit`. Otherwise "Best 84".
+- After the hand, the line under the title says it in gold: "3 in a row without a foul: +3". After a foul that ended one: "Streak over." after the usual words.
+- It counts for the run, its bar and the meter. Not for the best hand.
+
+### Starting a run (`mix-choice.png`, `mix-choice-computer.png`)
+- In Play alone, One hand and Open face have two keys above Start: "Plain" and "Special cards". Two hands does not.
+- "Special cards" shows two of them in the picture, and its own records. The last pick stays.
+- On a computer those two panels show one row of cards instead of two, so that the page keeps its height.
+
 ## Still open
-- **"Streak":** Igor asked for "points and streak" at the top left. The game has no streak, so the best run is there. A real streak, such as hands without a foul, would take that line.
 - **Second look after "Most possible":** the player knows how much was possible, not how. Drawn that way. Igor was asked whether it is too much help.
 - **The back row on the short phone** shows only the tips of the suits with a full hand, as today. Igor was asked.
-- **Special cards for open face:** four ideas in `mix-open.png`. Slip (move 1 card that is already set), Lost and found (take back a card you left out), Fresh deal (swap the cards just dealt), Rewind (play your last turn again). Igor has not said which to keep, and playing them is not drawn. **Do not build them yet.**
-- **How a run with special cards is started** is not drawn. Nor whether two hands has them.
 - The marks and how often each card comes up are to be tuned.
 
 ## The pictures
