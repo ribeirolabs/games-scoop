@@ -31,6 +31,7 @@
 .solo .most > p:first-child { display: grid; font-size: 20px; line-height: 20px; color: var(--quiet); }
 .solo .most b { font-size: 30px; line-height: 28px; color: var(--cream); }
 .solo .most b.pays { color: var(--gold-lit); }
+@media (max-width: 599px) { .solo .fantasy b { font-size: 25px; } }
 .solo .share { grid-area: share; position: relative; z-index: 1; } /* The same. */
 .solo .next { grid-area: next; position: relative; z-index: 1; } /* Above the title, which can share its place. */
 

@@ -5,7 +5,7 @@ import { useSettings } from '../settings.ts';
 import { signed, text } from '../text/index.ts';
 import { Reset } from '../art/icons.tsx';
 import './arrange.css';
-import { emptyCount, placed } from './arrangement.ts';
+import { placed } from './arrangement.ts';
 import type { Rect } from './layout.ts';
 import { RunBoard } from './RunBoard.tsx';
 import { clockText } from './panel.ts';
@@ -16,7 +16,7 @@ const t = text.arrange;
 
 /** The canvas draws the table and moves the cards. This adds the buttons, the words and the spoken layer. */
 export function ArrangeScreen(props: ArrangeProps) {
-  const { dealId, others, me, heading, run, onEdit, onMenu } = props;
+  const { dealId, others, me, heading, run, open, onEdit, onMenu } = props;
   const scene = useMemo(() => new TableScene(props), [dealId]); // the scene owns the arrangement until the next deal
   useLayoutEffect(() => scene.sync(props));
   const view = useSyncExternalStore(scene.subscribe, scene.snapshot);
@@ -35,7 +35,7 @@ export function ArrangeScreen(props: ArrangeProps) {
   }, [scene]);
   const { layout: at, scale, phase } = view, two = view.cards.boards.length === 2, wide = at?.kind === 'wide', keys = at?.keys;
   const box = (r: Rect): CSSProperties => ({ left: r.x * scale, top: r.y * scale, width: r.w * scale, height: r.h * scale });
-  const free = phase === 'play', slow = arranging(others);
+  const free = phase === 'play', slow = arranging(others), turns = !!open && !open.fantasy;
 
   // Around the top and the bottom row of the board in use, and the middle of the table.
   const x = at?.boardX[at.tabs ? view.board : 0] ?? 0, k = at?.boardScale ?? 1;
@@ -47,8 +47,9 @@ export function ArrangeScreen(props: ArrangeProps) {
   const main = waiting ? (
     onEdit && others.length > 0 && <button type="button" className="tb-button tb-edit" {...inBar(keys?.set)} disabled={!slow.length} onClick={scene.editHand}>{t.edit}</button>
   ) : (
-    <button type="button" className="tb-button tb-set" {...inBar(keys?.set)} disabled={!free || !view.complete || view.filling} onClick={scene.setHand}>{two ? t.setBoth : t.set}</button>
+    <button type="button" className="tb-button tb-set" {...inBar(keys?.set)} disabled={!free || !view.complete || view.filling} onClick={scene.setHand}>{two ? t.setBoth : turns ? text.open.set(open!.place) : t.set}</button>
   );
+  const reset = turns ? text.open.takeBack : two ? t.resetBoth : t.reset;
   const by = view.sort === 'rank' ? 'suit' : 'rank'; // the button says what a press will do
   const sort = (keys ? !waiting : phase !== 'wait' || wide) && (
     <button type="button" className="tb-button" {...inBar(keys?.sort)} disabled={!free || !view.cards.hand.length} onClick={() => scene.sortBy(by)}>{by === 'rank' ? t.byRank : t.bySuit}</button>
@@ -82,10 +83,10 @@ export function ArrangeScreen(props: ArrangeProps) {
               </button>
             ))}
             <Spoken scene={scene} view={view} others={others} />
-            {!keys && phase === 'play' && key(lines(0), two ? t.resetBoth : t.reset, scene.canReset(), scene.askReset)}
-            {!keys && phase === 'play' && key(lines(2), t.fill, scene.canFill(), scene.fill)}
-            {view.asking && <AskReset two={two} at={box(middle)} answer={scene.answer} />}
-            {at.status && <div className="tb-status" style={box(at.status)}><Status view={view} others={others} /></div>}
+            {!keys && phase === 'play' && key(lines(0), reset, scene.canReset(), scene.askReset)}
+            {!keys && phase === 'play' && scene.fills && key(lines(2), t.fill, scene.canFill(), scene.fill)}
+            {view.asking && <AskReset ask={turns ? text.open.askReset : two ? t.askResetBoth : t.askReset} yes={turns ? text.open.takeBack : t.reset} at={box(middle)} answer={scene.answer} />}
+            {at.status && <div className="tb-status" style={box(at.status)}><Status view={view} others={others} open={open} /></div>}
             {wide && phase === 'wait' && others.length > 0 && at.tray && (
               <div className="tb-isset" style={box(at.tray)}>
                 <h2>{t.isSet}</h2>
@@ -94,15 +95,15 @@ export function ArrangeScreen(props: ArrangeProps) {
             )}
             {keys ? (
               <div className="tb-bar" style={box(at.bar)} data-desk>
-                <div className="tb-status" {...inBar(waiting ? keys.waiting : keys.status)}><Status view={view} others={others} /></div>
-                {!waiting && plain(keys.reset, two ? t.resetBoth : t.reset, scene.canReset(), scene.askReset)}
+                <div className="tb-status" {...inBar(waiting ? keys.waiting : keys.status)}><Status view={view} others={others} open={open} /></div>
+                {!waiting && plain(keys.reset, reset, scene.canReset(), scene.askReset)}
                 {sort}
-                {!waiting && plain(keys.fill, t.fill, scene.canFill(), scene.fill)}
+                {!waiting && scene.fills && plain(keys.fill, t.fill, scene.canFill(), scene.fill)}
                 {main}
               </div>
             ) : <div className="tb-bar" style={box(at.bar)}>
               {sort}
-              {wide && <div className="tb-status"><Status view={view} others={others} /></div>}
+              {wide && <div className="tb-status"><Status view={view} others={others} open={open} /></div>}
               {at.clock?.box && <span style={{ flex: 'none', width: (at.clock.box.w + 4) * scale }} />}
               {main || (wide && <span />)}
             </div>}
@@ -114,7 +115,7 @@ export function ArrangeScreen(props: ArrangeProps) {
 }
 
 /** A clock may be running, so this is small, in place, and gone with any tap beside it. */
-function AskReset({ two, at, answer }: { two: boolean; at: CSSProperties; answer(yes: boolean): void }) {
+function AskReset({ ask, yes, at, answer }: { ask: string; yes: string; at: CSSProperties; answer(yes: boolean): void }) {
   const box = useRef<HTMLDivElement>(null), title = useId();
   useEffect(() => {
     const from = document.activeElement as HTMLElement | null;
@@ -130,9 +131,9 @@ function AskReset({ two, at, answer }: { two: boolean; at: CSSProperties; answer
   return (
     <div className="tb-ask" style={at}>
       <div ref={box} role="alertdialog" aria-labelledby={title} onKeyDown={onKey}>
-        <h2 id={title}>{two ? t.askResetBoth : t.askReset}</h2>
+        <h2 id={title}>{ask}</h2>
         <button type="button" className="tb-button" data-first onClick={() => answer(false)}>{t.keep}</button>
-        <button type="button" className="tb-button tb-yes" onClick={() => answer(true)}><Reset pixel={2} />{t.reset}</button>
+        <button type="button" className="tb-button tb-yes" onClick={() => answer(true)}><Reset pixel={2} />{yes}</button>
       </div>
     </div>
   );
@@ -144,7 +145,7 @@ const arranging = (others: ArrangeProps['others']) => others.filter((o) => !o.aw
 const soFar = (run: SoloRun) => t.run.short(run.total, run.bestRun ?? run.bestOne);
 
 /** One line about what is going on. The most pressing thing wins. */
-function Status({ view, others }: { view: TableView; others: ArrangeProps['others'] }): ReactNode {
+function Status({ view, others, open }: { view: TableView; others: ArrangeProps['others']; open: ArrangeProps['open'] }): ReactNode {
   const now = useNow(), slow = arranging(others), here = others.filter((o) => !o.away), lost = here.find((o) => !o.connected);
   if (view.phase === 'over') return <span data-warn>{t.timeUp}</span>;
   if (view.phase === 'deal') return null;
@@ -154,7 +155,8 @@ function Status({ view, others }: { view: TableView; others: ArrangeProps['other
   }
   if (view.phase === 'wait') return others.length ? <span>{slow.length ? t.waitingFor(t.and(slow.map((o) => o.name))) : t.everyoneSet}</span> : null;
   if (here.length && !slow.length) return <span data-warn>{t.waitingForYou(here.length === 1 ? here[0]!.name : null)}</span>;
-  const empty = emptyCount(view.cards);
+  const empty = view.toPlace;
+  if (open) return <><span>{open.fantasy ? text.open.fantasyland : text.open.turn(open.turn + 1, open.turns)}</span> <span data-warn={empty < 0 || undefined}>{empty > 0 ? t.toPlace(empty) : empty < 0 ? text.open.tooMany(-empty) : text.open.ready(view.cards.hand.length)}</span></>;
   return <span>{empty ? t.toPlace(empty) : t.allPlaced(view.cards.hand.length)}</span>;
 }
 

@@ -1,22 +1,32 @@
 import type { Card } from 'poker-hands';
-import type { BoardResult, Deal, HandStatus, Mode, Run } from '@scoop/player';
+import { OPEN_CARDS, openPlans, type BoardResult, type HandStatus, type Mode, type Run } from '@scoop/player';
 import type { HandOrder } from '../contracts.ts';
-import { emptySpots, isFoul, isLegalPlacement, placedCount, rowBonuses, rowsFromSpots, SOLO_RUN, SPOT_COUNT, type Cards, type Spots } from '@scoop/rules';
+import { CARDS_OPTIONS, dealtIn, emptySpots, isFoul, isLegalTurn, isLegalPlacement, placedCount, rowBonuses, rowsFromSpots, SOLO_RUN, SPOT_COUNT, type Cards, type Spots, type Turn } from '@scoop/rules';
 
 /**
  * A solo run, with no screen or storage of its own. Everything returns a new run.
  * There is no clock: a hand waits until it is set. The deal is part of the run, so closing the app does not change the cards.
  */
+export { OPEN_CARDS } from '@scoop/player';
 export type { BoardResult, Deal, Done, HandStatus, Mode, Run } from '@scoop/player';
 /** What a run is played with, start to end. `cards` is for each board, and 13 of them are placed. */
 export interface Game { mode: Mode; cards: Cards }
 export interface Records {
   one: { bestHand: number | null; bestRun: number | null };
   two: { bestRound: number | null; lastRun: number | null };
+  /** Open face. Only kept with `OPEN_CARDS`. */
+  open: { bestHand: number | null; bestRun: number | null };
 }
+/** Everything there is to play alone. */
+export const GAMES: readonly Game[] = [...CARDS_OPTIONS.flatMap((cards): Game[] => [{ mode: 'one', cards }, { mode: 'two', cards }]), { mode: 'open', cards: OPEN_CARDS }];
 
-export const NO_RECORDS: Records = { one: { bestHand: null, bestRun: null }, two: { bestRound: null, lastRun: null } };
-export const cardsIn = ({ mode, cards }: Game): number => (mode === 'one' ? 1 : 2) * cards;
+export const NO_RECORDS: Records = { one: { bestHand: null, bestRun: null }, two: { bestRound: null, lastRun: null }, open: { bestHand: null, bestRun: null } };
+/** The best hand, or round of two, and the best run. No best run is kept for rounds. */
+export const bestOf = (mode: Mode, records: Records): { hand: number | null; run: number | null } =>
+  mode === 'two' ? { hand: records.two.bestRound, run: null } : { hand: records[mode].bestHand, run: records[mode].bestRun };
+/** Open face counts in hands, like one hand. */
+export const unitOf = (mode: Mode): 'one' | 'two' => (mode === 'two' ? 'two' : 'one');
+export const cardsIn = ({ mode, cards }: Game): number => (mode === 'two' ? 2 : 1) * cards;
 export const lengthOf = (mode: Mode): number => SOLO_RUN[mode];
 export const totalOf = (run: Run): number => run.done.reduce((sum, d) => sum + d.points, 0);
 export const averageOf = (run: Run): number => (run.done.length ? totalOf(run) / run.done.length : 0);
@@ -30,21 +40,52 @@ export const newRun = ({ mode, cards }: Game, id: string): Run => ({ version: 1,
 /** Puts new cards on the table. Does nothing while a hand is out or once the run is full, so nobody gets a second deal. */
 export function deal(run: Run, shuffled: readonly Card[]): Run {
   if (run.deal || isLast(run)) return run;
-  const dealt = shuffled.slice(0, cardsIn(run));
+  const plan = planOf(run), dealt = shuffled.slice(0, plan ? dealtIn(plan) : cardsIn(run));
   return {
     ...run,
     deal: {
       // Two devices can each deal this hand of the same run. The cards tell them apart.
       id: `${run.id}-${run.done.length + 1}-${dealt.slice(0, 4).join('')}`,
       dealt,
-      boards: run.mode === 'one' ? [emptySpots()] : [emptySpots(), emptySpots()],
+      boards: run.mode === 'two' ? [emptySpots(), emptySpots()] : [emptySpots()],
+      ...(plan && { turn: 0 }),
     },
   };
 }
 
+/** How the cards of the hand on the table come, in open face. In Fantasyland there is one turn. */
+export const planOf = (run: Run): readonly Turn[] | null => (run.mode === 'open' ? openPlans(run.done).at(-1)! : null);
+/** Whether the next hand, or the one on the table, is played in Fantasyland. There is none after the last. */
+export const inFantasy = (run: Run): boolean => !isLast(run) && planOf(run)?.length === 1;
+
+export interface OpenTurn {
+  /** From 0. */
+  turn: number;
+  turns: number;
+  /** The cards that came this turn, and how many of them are to be placed. */
+  now: Card[];
+  place: number;
+  /** The board as it was when the turn began. */
+  before: Spots;
+}
+/** Where the hand on the table is. null in the closed games. */
+export function openTurn(run: Run): OpenTurn | null {
+  const plan = planOf(run), at = run.deal;
+  if (!plan || !at) return null;
+  const turn = at.turn ?? 0, now = at.dealt.slice(dealtIn(plan, 0, turn), dealtIn(plan, 0, turn + 1));
+  return { turn, turns: plan.length, now, place: plan[turn]!.place, before: at.boards[0]!.map((c) => (c && now.includes(c) ? null : c)) };
+}
+/** The end of a turn that is not the last: the placed cards stay for good and the next ones come. */
+export function endTurn(run: Run, dealId: string, spots: Spots): Run {
+  const at = run.deal, open = openTurn(run);
+  if (!at || at.id !== dealId || !open || open.turn + 1 >= open.turns || !isLegalTurn(spots, open.before, open.now, open.place)) return run;
+  const { hand: _, ...deal } = at;
+  return { ...run, deal: { ...deal, boards: [spots], turn: open.turn + 1 } };
+}
+
 /** Remembers where the cards are. Ignores anything that is not these cards. */
 export function arrange(run: Run, dealId: string, boards: Spots[]): Run {
-  if (!run.deal || run.deal.id !== dealId || !areLegal(boards, run.deal)) return run;
+  if (!run.deal || run.deal.id !== dealId || !areLegal(boards, run)) return run;
   return { ...run, deal: { ...run.deal, boards } };
 }
 
@@ -54,20 +95,20 @@ export const keepHand = (run: Run, dealId: string, hand: HandOrder): Run => (run
 /** The player set the hand, which ends it. Needs every spot filled. */
 export function finish(run: Run, records: Records, boards: Spots[]): { run: Run; records: Records } {
   const at = run.deal;
-  if (!at || !areLegal(boards, at) || boards.some((b) => placedCount(b) < SPOT_COUNT)) return { run, records };
+  if (!at || !areLegal(boards, run) || boards.some((b) => placedCount(b) < SPOT_COUNT)) return { run, records };
 
   const results = boards.map(scoreBoard);
   const points = results.reduce((sum, b) => sum + b.points, 0);
-  const before = run.mode === 'one' ? records.one.bestHand : records.two.bestRound;
+  const { hand: before, run: bestRun } = bestOf(run.mode, records);
   const next: Run = { ...run, deal: null, done: [...run.done, { id: at.id, dealt: at.dealt, boards: results, points, bestBefore: before }] };
   const ended = isLast(next), total = totalOf(next);
-  if (ended) next.bestRunBefore = run.mode === 'one' ? records.one.bestRun : null;
+  if (ended) next.bestRunBefore = bestRun;
   return {
     run: next,
     records:
-      run.mode === 'one'
-        ? { ...records, one: { bestHand: more(before, points), bestRun: ended ? more(records.one.bestRun, total) : records.one.bestRun } }
-        : { ...records, two: { bestRound: more(before, points), lastRun: ended ? total : records.two.lastRun } },
+      run.mode === 'two'
+        ? { ...records, two: { bestRound: more(before, points), lastRun: ended ? total : records.two.lastRun } }
+        : { ...records, [run.mode]: { bestHand: more(before, points), bestRun: ended ? more(bestRun, total) : bestRun } },
   };
 }
 
@@ -81,7 +122,10 @@ function scoreBoard(spots: Spots): BoardResult {
   return { spots, status, bonuses, points: bonuses[0] + bonuses[1] + bonuses[2] };
 }
 
-function areLegal(boards: Spots[], { dealt, boards: now }: Deal): boolean {
+function areLegal(boards: Spots[], run: Run): boolean {
+  const { dealt, boards: now } = run.deal!, open = openTurn(run);
+  // A full board can only be the end of the last turn. While arranging one card too many may be down.
+  if (open) return boards.length === 1 && isLegalTurn(boards[0], open.before, open.now, boards[0]!.includes(null) || open.turn + 1 < open.turns ? undefined : open.place);
   const placed = boards.flat().filter(Boolean);
   return boards.length === now.length && boards.every((b) => isLegalPlacement(b, dealt)) && new Set(placed).size === placed.length;
 }

@@ -16,6 +16,8 @@ const oldRun = (more: Partial<Run> = {}) => ({
   deal: { id: 'old-1', dealt: GOOD, boards: [emptySpots().with(8, 'Ks')], deadline: Date.now() + 60_000 } as Run['deal'], ...more,
 });
 const oldRecords = { one: { bestHand: 40, bestRun: 160 }, two: { bestRound: 77, lastRun: 210 } };
+/** As read now, with open face, which nobody had played. */
+const oldRead = { ...oldRecords, open: { bestHand: null, bestRun: null } };
 
 /** Hears what the browser says when another tab saves. */
 let storage: (e: { key: string | null }) => void;
@@ -30,7 +32,7 @@ describe('records from before the choice of cards', () => {
     save('scoop.solo.records', oldRecords);
     const solo = await open();
     expect(solo.readCards()).toBe(15);
-    expect(solo.readRecords(13)).toEqual(oldRecords);
+    expect(solo.readRecords(13)).toEqual(oldRead);
     expect(solo.readRecords(15).one.bestHand).toBeNull();
 
     solo.openRun(one(15));
@@ -38,7 +40,7 @@ describe('records from before the choice of cards', () => {
     expect(dealt).toHaveLength(15);
     solo.setHand(one(15), id, [dealt.slice(2)]);
     expect(solo.readRecords(15).one.bestHand).not.toBeNull();
-    expect(solo.readRecords(13)).toEqual(oldRecords);
+    expect(solo.readRecords(13)).toEqual(oldRead);
     expect(read('scoop.solo.records')).toEqual(oldRecords);
     expect((await open()).readRecords(15)).toEqual(solo.readRecords(15));
   });
@@ -48,7 +50,7 @@ describe('records from before the choice of cards', () => {
     save('scoop.solo.run.one', oldRun());
     const solo = await open();
     solo.setHand(one(13), 'old-1', [GOOD]);
-    expect(read('scoop.solo.records')).toEqual({ ...oldRecords, one: { bestHand: 18, bestRun: 160 } });
+    expect(read('scoop.solo.records')).toEqual({ ...oldRead, one: { bestHand: 18, bestRun: 160 } });
   });
 });
 
@@ -166,7 +168,7 @@ describe('no clock', () => {
     const solo = await open();
     solo.openRun(one(13));
     expect(solo.readRun(one(13))!.done).toEqual([late]);
-    expect(solo.readRecords(13)).toEqual(oldRecords);
+    expect(solo.readRecords(13)).toEqual(oldRead);
     solo.nextHand(one(13));
     expect(solo.readRun(one(13))).toMatchObject({ done: [late], deal: { id: expect.stringMatching(/^old-2-/) } });
   });
@@ -174,7 +176,7 @@ describe('no clock', () => {
 
 describe('reset', () => {
   const KEYS = [13, 15, 17].map((n) => (n === 13 ? 'scoop.solo.records' : `scoop.solo.records.${n}`));
-  const NONE = { one: { bestHand: null, bestRun: null }, two: { bestRound: null, lastRun: null } };
+  const NONE = { one: { bestHand: null, bestRun: null }, two: { bestRound: null, lastRun: null }, open: { bestHand: null, bestRun: null } };
   const done = (points: number, bestBefore: number | null) => ({ id: 'x', dealt: GOOD, boards: [{ spots: GOOD, status: 'played', bonuses: [0, 12, 6], points }], points, bestBefore });
 
   it('is offered for any one record, and for nothing else', async () => {

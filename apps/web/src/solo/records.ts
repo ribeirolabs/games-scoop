@@ -5,7 +5,7 @@ import { DECK, shuffle } from 'poker-hands';
 import { readJson, writeJson } from '../settings.ts';
 import { countRun } from '../xp/store.ts';
 import type { HandOrder } from '../contracts.ts';
-import { arrange, deal, finish, forgetBests, isLast, keepHand, lengthOf, newRun, NO_RECORDS, type Game, type Mode, type Records, type Run } from './run.ts';
+import { arrange, deal, endTurn, finish, forgetBests, GAMES, OPEN_CARDS, isLast, keepHand, lengthOf, newRun, NO_RECORDS, type Game, type Mode, type Records, type Run } from './run.ts';
 
 /**
  * Runs and records as kept on the device. Every change is saved before anything is drawn.
@@ -31,7 +31,7 @@ export const readRecords = (cards: Cards): Records => records[cards];
 export const useRecords = (cards: Cards): Records => useSyncExternalStore(onSolo, () => readRecords(cards));
 /** Whether there is any record to reset, with any number of cards. */
 export const useAnyRecords = (): boolean => useSyncExternalStore(onSolo, hasRecords);
-export const hasRecords = (): boolean => Object.values(records).some(({ one, two }) => [...Object.values(one), ...Object.values(two)].some((n) => n !== null));
+export const hasRecords = (): boolean => Object.values(records).some(({ one, two, open }) => [...Object.values(one), ...Object.values(two), ...Object.values(open)].some((n) => n !== null));
 /** Every solo record goes, for good. Open runs keep their cards and points, and start new records from here. */
 export function resetRecords(): void {
   writeJson(RESETS, ++resets);
@@ -39,8 +39,8 @@ export function resetRecords(): void {
   for (const cards of CARDS_OPTIONS) {
     records[cards] = NO_RECORDS;
     remove(recordsKey(cards));
-    for (const mode of ['one', 'two'] as const) change({ mode, cards }, forgetBests);
   }
+  for (const game of GAMES) change(game, forgetBests);
   tell();
 }
 /** How many cards the next run is dealt. Asked for on the "Play alone" page. */
@@ -56,7 +56,7 @@ export function runInProgress(game: Game): { hand: number; of: number } | null {
   return run && !run.over ? { hand: run.done.length + (run.deal ? 1 : 0), of: lengthOf(game.mode) } : null;
 }
 /** Which run an address without a number of cards is about: the open one, and otherwise the player's choice. Those addresses are older than the choice. */
-export const cardsFor = (mode: Mode): Cards => [choice, ...CARDS_OPTIONS].find((cards) => runInProgress({ mode, cards })) ?? choice;
+export const cardsFor = (mode: Mode): Cards => mode === 'open' ? OPEN_CARDS : [choice, ...CARDS_OPTIONS].find((cards) => runInProgress({ mode, cards })) ?? choice;
 
 export const readRun = (game: Game): Run | null => runs.get(runKey(game)) ?? null;
 export function onSolo(listener: () => void): () => void {
@@ -70,6 +70,8 @@ export function openRun(game: Game): void {
 }
 export const nextHand = (game: Game): void => change(game, (run) => deal(run, shuffle(DECK)));
 export const moveCards = (game: Game, dealId: string, boards: Spots[]): void => change(game, (run) => arrange(run, dealId, boards));
+/** Open face: the turn is over and the next cards come. */
+export const setTurn = (game: Game, dealId: string, spots: Spots): void => change(game, (run) => endTurn(run, dealId, spots));
 export const moveHand = (game: Game, dealId: string, hand: HandOrder): void => change(game, (run) => keepHand(run, dealId, hand));
 export const endRun = (game: Game): void => change(game, (run) => ({ ...run, over: true }));
 /** Only for a run that is over. An open one cannot be thrown away. */
@@ -100,14 +102,14 @@ export function putSolo(next: Solo): void {
     if (!same(next.records[cards], records[cards])) writeJson(recordsKey(cards), next.records[cards]);
     // Always a new one, so that every screen looks again.
     records[cards] = { ...next.records[cards] };
-    for (const mode of ['one', 'two'] as const) {
-      const game = { mode, cards }, was = readRun(game);
-      // The end of a run stays until you have seen it.
-      if (was && isLast(was)) continue;
-      const run = all.find((r) => runKey(r) === runKey(game)) ?? null;
-      if (run) left.delete(run);
-      if (!same(run, was)) keepRun(game, run);
-    }
+  }
+  for (const game of GAMES) {
+    const was = readRun(game);
+    // The end of a run stays until you have seen it.
+    if (was && isLast(was)) continue;
+    const run = all.find((r) => runKey(r) === runKey(game)) ?? null;
+    if (run) left.delete(run);
+    if (!same(run, was)) keepRun(game, run);
   }
   if (!same([...left], waiting)) keepWaiting([...left]);
   tell();
@@ -149,8 +151,8 @@ function load(): void {
   const count = readJson<number>(RESETS), others = readJson<unknown[]>(WAITING);
   resets = Number.isSafeInteger(count) && count! > 0 ? count! : 0;
   waiting = Array.isArray(others) ? others.map(readOpenRun).filter((run) => run !== null) : [];
-  for (const mode of ['one', 'two'] as const) for (const cards of CARDS_OPTIONS) {
-    const game = { mode, cards }, run = loadRun(game);
+  for (const game of GAMES) {
+    const run = loadRun(game);
     if (!run) continue;
     runs.set(runKey(game), run);
     // Hands from before there was experience count too, as far as they are still here. The others were already counted.
@@ -168,7 +170,7 @@ function loadRun(game: Game): Run | null {
 }
 function loadRecords(cards: Cards): Records {
   const kept = readJson<Partial<Records>>(recordsKey(cards));
-  return { one: { ...NO_RECORDS.one, ...kept?.one }, two: { ...NO_RECORDS.two, ...kept?.two } };
+  return { one: { ...NO_RECORDS.one, ...kept?.one }, two: { ...NO_RECORDS.two, ...kept?.two }, open: { ...NO_RECORDS.open, ...kept?.open } };
 }
 const newId = (): string => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('');
 

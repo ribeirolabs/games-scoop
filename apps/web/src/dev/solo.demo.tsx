@@ -5,7 +5,7 @@ import { changeSettings, useSettings } from '../settings.ts';
 import { ResultScreen } from '../solo/ResultScreen.tsx';
 import { RunEndScreen } from '../solo/RunEndScreen.tsx';
 import { readCards } from '../solo/records.ts';
-import { deal, finish, lengthOf, newRun, NO_RECORDS, type Mode, type Records, type Run } from '../solo/run.ts';
+import { deal, endTurn, finish, lengthOf, newRun, NO_RECORDS, OPEN_CARDS, openTurn, planOf, type Mode, type Records, type Run } from '../solo/run.ts';
 import { SoloGame } from '../solo/SoloGame.tsx';
 
 /**
@@ -35,6 +35,20 @@ function made(mode: Mode, rounds: Spots[][], start: Records): { run: Run; record
   }
   return { run, records };
 }
+/** Open face, played through its turns. The board is filled from the bottom, and what is left over goes to the end of its turn. */
+function opened(hands: string[], start: Records): { run: Run; records: Records } {
+  let run = newRun({ mode: 'open', cards: OPEN_CARDS }, `demo-${Math.random()}`), records = start;
+  for (const hand of hands) {
+    const board = cards(hand), to = [...board.keys()], out = DECK.filter((c) => !board.includes(c));
+    const dealt = planOf(run)!.flatMap(({ deal, place }) => [...to.splice(-place).map((i) => board[i]!), ...out.splice(0, deal - place)]);
+    run = deal(run, dealt);
+    const full = (): Spots => board.map((c) => (dealt.indexOf(c) < dealt.indexOf(openTurn(run)!.now[0]!) + openTurn(run)!.now.length ? c : null));
+    while (openTurn(run)!.turn + 1 < openTurn(run)!.turns) run = endTurn(run, run.deal!.id, full());
+    ({ run, records } = finish(run, records, [board]));
+  }
+  return { run, records };
+}
+const bestOpen = (hand: number, run: number): Records => ({ ...NO_RECORDS, open: { bestHand: hand, bestRun: run } });
 const best = (hand: number, run: number): Records => ({ ...NO_RECORDS, one: { bestHand: hand, bestRun: run } });
 const two = (round: number | null): Records => ({ ...NO_RECORDS, two: { bestRound: round, lastRun: 19 } });
 const before = [H.six, H.fourteen, H.foul].map((h) => [cards(h)]);
@@ -49,6 +63,9 @@ const RESULTS: Record<string, () => { run: Run; records: Records }> = {
   time: () => made('one', [...before, [short(H.record)]], best(30, 84)),
   'nothing-placed': () => made('one', [...before, [emptySpots()]], best(30, 84)),
   last: () => made('one', full([H.six, H.record, H.fourteen]), best(30, 84)),
+  open: () => opened([H.six, H.foul, H.nothing], bestOpen(30, 84)),
+  'open-fantasy': () => opened([H.six, H.fourteen], bestOpen(16, 84)),
+  'open-stays': () => opened([H.six, H.fourteen, H.royal], bestOpen(90, 84)),
   two: () => made('two', [[cards(H.record), cards(H.other)], [cards(H.record), cards(H.other)]], two(60)),
   'two-record': () => made('two', [[cards(H.record), cards(H.other)]], two(27)),
   'two-foul': () => made('two', [[cards(H.foul), cards(H.other)]], two(27)),
@@ -58,6 +75,7 @@ const ENDS: Record<string, () => { run: Run; records: Records }> = {
   end: () => made('one', full([H.six, H.record, H.fourteen, H.foul]), best(30, 184)),
   'end-record': () => made('one', full([H.six, H.record, H.royal]), best(100, 84)),
   'end-first': () => made('one', full([H.six, H.record]), NO_RECORDS),
+  'end-open': () => opened(Array.from({ length: 10 }, (_, i) => [H.six, H.record, H.fourteen, H.foul][i % 4]!), bestOpen(30, 184)),
   'end-two': () => made('two', Array.from({ length: 5 }, () => [cards(H.record), cards(H.other)]), two(27)),
 };
 
@@ -67,7 +85,7 @@ export default function SoloDemo() {
   const go = (name: string) => { location.hash = `#/dev/solo/${name}`; setTurn(turn + 1); };
   const { lessMotion } = useSettings();
   const home = () => go('');
-  if (at === 'play-one' || at === 'play-two') return <SoloGame key={turn} mode={at === 'play-one' ? 'one' : 'two'} cards={readCards()} onHome={home} onMenu={() => alert('Menu')} />;
+  if (at === 'play-one' || at === 'play-two' || at === 'play-open') return <SoloGame key={turn} mode={at.slice(5) as Mode} cards={at === 'play-open' ? OPEN_CARDS : readCards()} onHome={home} onMenu={() => alert('Menu')} />;
   if (RESULTS[at]) return <Fixed key={turn} make={RESULTS[at]}>{(s) => <ResultScreen {...s} onNext={home} onHome={home} />}</Fixed>;
   if (at === 'unsure' || at === 'two-unsure') {
     const make = RESULTS[at === 'unsure' ? 'plain' : 'two']!;
@@ -76,7 +94,7 @@ export default function SoloDemo() {
   if (ENDS[at]) return <Fixed key={turn} make={ENDS[at]}>{(s) => <RunEndScreen {...s} onAgain={home} onHome={home} />}</Fixed>;
   return (
     <main style={{ padding: 24, display: 'flex', flexWrap: 'wrap', gap: 16 }}>
-      {['play-one', 'play-two', ...Object.keys(RESULTS), 'unsure', 'two-unsure', ...Object.keys(ENDS)].map((n) => <button key={n} style={{ padding: 12, background: 'var(--panel)' }} onClick={() => go(n)}>{n}</button>)}
+      {['play-one', 'play-two', 'play-open', ...Object.keys(RESULTS), 'unsure', 'two-unsure', ...Object.keys(ENDS)].map((n) => <button key={n} style={{ padding: 12, background: 'var(--panel)' }} onClick={() => go(n)}>{n}</button>)}
       <label style={{ padding: 12 }}><input type="checkbox" checked={lessMotion} onChange={(e) => changeSettings({ lessMotion: e.target.checked })} /> Less motion</label>
     </main>
   );

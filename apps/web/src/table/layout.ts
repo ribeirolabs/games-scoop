@@ -7,7 +7,7 @@ import { PETS_H } from './corner.ts';
  * `scale` is how many screen pixels one unit is. Buttons need it to stay big enough to touch.
  */
 export interface Rect { x: number; y: number; w: number; h: number }
-export interface LayoutInput { W: number; H: number; scale: number; boards: 1 | 2; /** Dealt, for all boards together. */ cards: number; others: number; waiting: boolean; clock: boolean }
+export interface LayoutInput { W: number; H: number; scale: number; boards: 1 | 2; /** Dealt, for all boards together. */ cards: number; others: number; waiting: boolean; clock: boolean; /** Open face, a few cards at a time: no "Fill the rest", and "Take back" for Reset. */ turns?: boolean }
 export interface Layout {
   /** `wide` is the computer layout. `tall` is phones and tablets held upright. */
   kind: 'tall' | 'wide';
@@ -84,10 +84,11 @@ function tall({ W, H, scale, boards, cards, others, waiting, clock }: LayoutInpu
   // The board and the hand share what is left. First the hand's rows move closer, then all cards shrink.
   // Never so close that a card hides the suit of the one behind it. More cards overlap more in the same two rows. With 34 a fourth row is easier to touch than twelve in one.
   const start = top + RIM + 4, room = bottom - start - 6, widest = Math.min(1.25, (W - 24) / FIVE);
-  const rows = !two ? 2 : cards > 30 ? 4 : 3, perRow = Math.ceil(cards / rows), hs = two ? 0.7 : 1, least = two ? 58 : 54, most = two ? 84 : 72, ends = (perRow - 1) / 2, arc = two ? 0 : 14.4 / ends ** 2, sag = two ? 0 : 15, air = 12;
+  // Open face has five at most, which lie side by side.
+  const rows = !two ? (cards > 5 ? 2 : 1) : cards > 30 ? 4 : 3, perRow = Math.ceil(cards / rows), hs = two ? 0.7 : 1, least = two ? 58 : 54, most = two ? 84 : 72, ends = (perRow - 1) / 2, flat = two || rows === 1, arc = flat ? 0 : 14.4 / ends ** 2, sag = flat ? 0 : 15, air = 12;
   const handSize = (pitch: number) => (CH + pitch * (rows - 1) + sag) * hs;
   const s = away ? Math.min(1, room / ROWS) : Math.min(widest, (room - air) / (ROWS + handSize(least)));
-  const rowPitch = away ? least : clamp(((room - air) / s - ROWS - (CH + sag) * hs) / hs / (rows - 1), least, most);
+  const rowPitch = away ? least : clamp(((room - air) / s - ROWS - (CH + sag) * hs) / hs / Math.max(1, rows - 1), least, most);
   const spare = Math.max(0, room - (ROWS + handSize(rowPitch)) * s - air);
   const gap = away ? 0 : Math.min(18, spare * 0.15), boardY = start + gap + (away ? Math.max(0, room - ROWS * s) / 2 : 0) + (CH / 2) * s;
   const under = boardY + (ROWS - CH / 2) * s, handY = under + air + (bottom - under - air - 4 - handSize(rowPitch) * s) * 0.5 + (CH / 2) * hs * s;
@@ -98,7 +99,7 @@ function tall({ W, H, scale, boards, cards, others, waiting, clock }: LayoutInpu
     boardScale: s, handScale: hs * s,
     boardX: two ? [W / 2, W / 2] : [W / 2], boardY,
     // The feel test's hand: 53 apart, never wider than 320 plus a card.
-    hand: { x: W / 2, y: handY, w: Math.min(W - 16, 340 * widest + cardW), pitch: 53 * (two ? 0.8 : 1) * s, rowPitch: rowPitch * hs * s, arc: arc * s, turn: two ? 0 : 0.066 / ends, perRow, middle: 0,
+    hand: { x: W / 2, y: handY, w: Math.min(W - 16, 340 * widest + cardW), pitch: (rows === 1 ? PITCH_X : 53) * (two ? 0.8 : 1) * s, rowPitch: rowPitch * hs * s, arc: arc * s, turn: flat ? 0 : 0.066 / ends, perRow, middle: 0,
       // Where the two lines are close, less: a lifted card must leave the rank behind it in sight.
       lift: clamp(rowPitch - 46, 9, 14) },
     clock: clock ? { x: others ? W / 2 + 8 : W - 12 - guideW - 48, y: head / 2 + 2, box: null } : null,
@@ -109,7 +110,7 @@ function tall({ W, H, scale, boards, cards, others, waiting, clock }: LayoutInpu
   };
 }
 
-function wide({ W, H, scale, boards, cards, others, clock }: LayoutInput): Layout {
+function wide({ W, H, scale, boards, cards, others, clock, turns = false }: LayoutInput): Layout {
   const desk = H * scale >= DESK_FROM; // there the rows have no names
   const touch = 44 / scale, guideW = Math.max(96, 100 / scale), two = boards === 2, barH = Math.max(34, touch), grow = clamp(H / 560, 1, 1.25);
   const handScale = two ? 0.76 * grow : grow, trayH = (two ? CH + 72 : CH + 12) * handScale;
@@ -129,7 +130,7 @@ function wide({ W, H, scale, boards, cards, others, clock }: LayoutInput): Layou
   const chalk = { x: 20, y: 20, w: 184, h: 258 }, feet = Math.min(bar.y - 9, chalk.y + chalk.h + 150), alone = !two && !others;
   const shelf = alone && feet - PETS_H >= chalk.y + chalk.h + 12 ? { x: 17, y: feet - PETS_H, w: 190, h: PETS_H } : null;
   const setWidth = two ? Math.max(140, 112 / scale) : 124, clockW = 104;
-  const keys = desk ? deskKeys(bar, W, scale, two, setWidth) : null;
+  const keys = desk ? deskKeys(bar, W, scale, two || turns, setWidth, !turns) : null;
   const box = { x: keys ? keys.set.x + setWidth + 14 : bar.x + bar.w - setWidth - 14 - clockW, y: bar.y + 1, w: clockW, h: barH - 2 };
   return {
     kind: 'wide', tabs: null, oval: !two, tables, tray, bar, setWidth, keys, status: null,
@@ -145,10 +146,10 @@ function wide({ W, H, scale, boards, cards, others, clock }: LayoutInput): Layou
 }
 
 /** Reset stands apart, at the far end from Set hand. Widths are for the longer words, so nothing moves when they change. */
-function deskKeys(bar: Rect, W: number, scale: number, two: boolean, set: number): NonNullable<Layout['keys']> {
+function deskKeys(bar: Rect, W: number, scale: number, long: boolean, set: number, filled: boolean): NonNullable<Layout['keys']> {
   const pad = clamp((W - 747) / 10 + 16, 16, 26), wide = (word: number) => word * Math.max(1, 1 / scale) + pad, near = 9, apart = 22, beside = 14;
-  const widths = [wide(two ? 69 : 37), wide(80), wide(72), set], gaps = [apart, near, near, 0];
-  let x = (W - widths.reduce((a, b) => a + b) - apart - near * 2) / 2;
+  const widths = [wide(long ? 69 : 37), wide(80), filled ? wide(72) : 0, set], gaps = [apart, near, filled ? near : 0, 0];
+  let x = (W - widths.reduce((a, b) => a + b) - gaps.reduce((a, b) => a + b)) / 2;
   const [reset, sort, fill, main] = widths.map((w, i) => { const r = { ...bar, x, w }; x += w + gaps[i]!; return r; }) as [Rect, Rect, Rect, Rect];
   return { reset, sort, fill, set: main, status: { ...bar, w: reset.x - beside - bar.x }, waiting: { ...bar, w: main.x - beside - bar.x } };
 }

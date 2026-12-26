@@ -2,7 +2,7 @@ import { parseCards } from 'poker-hands';
 import { CARDS_OPTIONS, SOLO_RUN } from '@scoop/rules';
 import { useState, type ReactNode } from 'react';
 import { chooseCards, resetRecords, runInProgress, useAnyRecords, useCards, useRecords } from '../solo/records.ts';
-import { cardsIn } from '../solo/run.ts';
+import { cardsIn, GAMES, OPEN_CARDS, type Mode as Kind } from '../solo/run.ts';
 import { text } from '../text/index.ts';
 import { BackLink, Button, ButtonLink, CardRow, Choice, Dialog, Page, useWide } from '../ui/index.ts';
 
@@ -11,9 +11,9 @@ const board = [top, straight, flush];
 const second = [parseCards('As 9c 4s'), parseCards('Js Jd 5s 5d Tc'), parseCards('Kc Ks Kd 2s 2d')];
 
 export function Alone() {
-  const t = text.menus.alone, wide = useWide(), cards = useCards(), { one, two } = useRecords(cards);
+  const t = text.menus.alone, wide = useWide(), cards = useCards(), { one, two } = useRecords(cards), { open: face } = useRecords(OPEN_CARDS);
   const open = CARDS_OPTIONS.filter((n) => n !== cards && (runInProgress({ mode: 'one', cards: n }) || runInProgress({ mode: 'two', cards: n })));
-  const start = (mode: 'one' | 'two') => <ButtonLink to={`#/alone/${mode}/${cards}`} look="gold" height={wide ? 56 : 48}>{runInProgress({ mode, cards }) ? t.carryOn : wide ? t.start : t.startShort}</ButtonLink>;
+  const start = (mode: Kind) => <ButtonLink to={mode === 'open' ? '#/alone/open' : `#/alone/${mode}/${cards}`} look="gold" height={wide ? 56 : 48}>{runInProgress({ mode, cards: mode === 'open' ? OPEN_CARDS : cards }) ? t.carryOn : wide ? t.start : t.startShort}</ButtonLink>;
   return (
     <Page back={<BackLink />} title={t.title} className="alone">
       <div className="alone-cards">
@@ -34,6 +34,12 @@ export function Alone() {
           </div>
           <Mode name={t.two} say={(wide ? t.twoSay : t.twoShort)(cardsIn({ mode: 'two', cards }), SOLO_RUN.two)} records={wide ? [[t.bestRound, two.bestRound], [t.lastRun, two.lastRun, true]] : [[t.bestRound, two.bestRound]]}>{start('two')}</Mode>
         </section>
+        <section className="mode">
+          <div className="mode-cards">
+            {wide ? <><CardRow cards={parseCards('Ks Qh')} size={1.5} gap={5} /><CardRow cards={parseCards('9d 8c 7s')} size={1.5} gap={5} /></> : <CardRow cards={parseCards('Qs Qh 5d')} size={1.5} gap={6} />}
+          </div>
+          <Mode name={t.openFace} say={<>{(wide ? t.openSay : t.openShort)(SOLO_RUN.open)} <a href="#/how/open">{t.openHow}</a></>} records={wide ? [[t.bestHand, face.bestHand], [t.bestRun, face.bestRun]] : [[t.bestRun, face.bestRun]]}>{start('open')}</Mode>
+        </section>
       </div>
       <ResetRecords />
     </Page>
@@ -44,7 +50,7 @@ export function Alone() {
 function ResetRecords() {
   const t = text.menus.alone, any = useAnyRecords(), [asking, setAsking] = useState(false);
   if (!any) return null;
-  const open = CARDS_OPTIONS.some((cards) => runInProgress({ mode: 'one', cards }) || runInProgress({ mode: 'two', cards }));
+  const open = GAMES.some((game) => runInProgress(game));
   const reset = () => {
     setAsking(false);
     resetRecords();
@@ -65,7 +71,7 @@ function ResetRecords() {
   );
 }
 
-function Mode({ name, say, records, children }: { name: string; say: string; records: [string, number | null, boolean?][]; children: ReactNode }) {
+function Mode({ name, say, records, children }: { name: string; say: ReactNode; records: [string, number | null, boolean?][]; children: ReactNode }) {
   return (
     <>
       <div className="mode-text"><h2>{name}</h2><p className="pink">{say}</p></div>

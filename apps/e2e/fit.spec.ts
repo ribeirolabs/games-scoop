@@ -33,6 +33,9 @@ const live = { ready: '.st-button:not(.st-share)', buttons: '.st-button, .menu-k
 const SCREENS: Record<string, Screen> = {
   'one hand': { at: 'solo/record', ...result },
   'two hands': { at: 'solo/two-record', ...result },
+  'open face, Fantasyland next': { at: 'solo/open-fantasy', ...result },
+  'open face, Fantasyland next, a new back': { at: 'solo/open-stays', ...result, unlock: 'one' },
+  'end of a run of open face': { at: 'solo/end-open', ...end },
   'two hands, a foul': { at: 'solo/two-foul', ...result },
   'one hand, not sure of the most': { at: 'solo/unsure', ...result },
   'two hands, not sure of the most': { at: 'solo/two-unsure', ...result },
@@ -56,6 +59,8 @@ const SCREENS: Record<string, Screen> = {
   'showdown while away': { at: 'menus/away-showdown', ready: '.away-bar', buttons: '.menu-key, .away-bar .key' },
   arranging: { at: 'menus/arranging', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide' },
   'arranging alone': { at: 'table?others=0&state=play&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide' },
+  'open face, a turn': { at: 'table?others=0&open=3&state=full&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide' },
+  'open face, Fantasyland': { at: 'table?others=0&open=14&state=play&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide' },
   'arranging two hands': { at: 'table?two=1&cards=17&state=full&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide' },
   'hand set, waiting': { at: 'table?others=3&state=wait&bare=1', ready: '.tb-edit', buttons: '.tb-bar button, .tb-guide' },
   'a run that went further elsewhere': { at: 'sync/further', ready: '.overtaken', buttons: '.overtaken button, .tb-bar button, .tb-guide' },
@@ -69,6 +74,7 @@ const SCREENS: Record<string, Screen> = {
   'waiting room': { at: 'menus/lobby-host-ready', ready: '.lobby', buttons: '.lobby-foot .key', upright: true },
   home: { at: 'menus/home-no-server', ready: '.front nav', buttons: '.front nav a, .home-me' },
   'how to play': { at: 'menus', then: '#/how', ready: '.how', buttons: '.how .foot button, .how-foot .key', upright: true },
+  'how to play, open face': { at: 'menus', then: '#/how/open', ready: '.how', buttons: '.how .foot button, .how-foot .key', upright: true },
   invite: { at: 'menus', then: '#/t/K7Q2', ready: '.invite', buttons: '.invite .foot .key', upright: true },
 };
 
