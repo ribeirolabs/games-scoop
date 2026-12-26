@@ -1,6 +1,7 @@
 import { RARITY, SLEEVE, type Special } from '@scoop/rules';
 import { buzz, COL, feel, newCard, S, stepCard, type CardBody, type Scene, type Stage } from '../kit/index.ts';
 import { text } from '../text/index.ts';
+import { isNew, meet } from './met.ts';
 import { calm, drawRays, drawSpecial, SH, SPARKS, SW } from './draw.ts';
 
 /** `meter`: the points still run along the table's edge. `pick`: face down. `open`: turned over, and a tap goes on. `third`: one has to go. */
@@ -14,8 +15,9 @@ export interface WinView {
 }
 export interface Win { mark: number; offered: readonly (Special | null)[]; picked: number | null; held: readonly Special[] }
 
-/** How long an opened card stands before the game goes on by itself, ms. Longer words take longer to read. */
-const READ = 1100, LETTER = 14, BLANK = 900;
+/** How long an opened card stands before the game goes on by itself, ms. Longer words take longer to read, and so does a card never met before. */
+const READ = 1100, LETTER = 14, BLANK = 900, NEW = 2600, NEW_BLANK = 1200;
+const readFor = (card: Special | null): number => (card ? (isNew(card) ? NEW : READ + text.sleeve.cards[card].does.length * LETTER) : isNew(card) ? NEW_BLANK : BLANK);
 const big = 180 / SW, beside = 92 / SW, three = 115 / SW;
 /** What the card you picked is worth in sparks and sound. */
 const GRAND = { common: 4, medium: 8, rare: 14 };
@@ -51,7 +53,9 @@ export class WinScene implements Scene {
     this.cards = this.win.offered.map((_, i) => Object.assign(newCard(null, cx + (i - 1) * 128, -SH), { s: 1, z: i }));
     if (this.picked !== null) { this.comeBack(); return; }
     if (this.begun) void this.start();
-    else if (Array.isArray(this.passed)) { const [x, y] = this.passed; this.passed = null; this.burst(x, y); }
+    // The points may stand past the mark already, as after a look at the home page. Then nothing will pass it.
+    else void stage.wait(1000).then(() => this.start());
+    if (Array.isArray(this.passed)) { const [x, y] = this.passed; this.passed = null; this.burst(x, y); }
     this.tell();
   }
   /** The points passed the mark, there on the screen. In CSS pixels. */
@@ -134,7 +138,7 @@ export class WinScene implements Scene {
     await s.wait(calm() ? 60 : 200);
     // What you missed.
     this.cards.forEach((c, i) => { if (i !== this.picked) { c.tf = 1; if (calm()) c.f = 1; } });
-    await s.wait(card ? READ + text.sleeve.cards[card].does.length * LETTER : BLANK);
+    await s.wait(readFor(card));
     if (this.round === round) this.goOn();
   }
   /** The app was closed on an opened card. */
@@ -148,7 +152,7 @@ export class WinScene implements Scene {
     this.spread();
     for (const c of this.cards) Object.assign(c, { x: c.tx, y: c.ty, r: c.tr, s: c.ts, f: 1, tf: 1 });
     const round = ++this.round;
-    void s.wait(READ).then(() => { if (this.round === round) this.goOn(); });
+    void s.wait(readFor(this.card)).then(() => { if (this.round === round) this.goOn(); });
   }
   /** Any tap while it lies open. Not the second half of a double tap, or nobody would see what it was. */
   skip(): void {
@@ -158,6 +162,7 @@ export class WinScene implements Scene {
   private goOn(): void {
     if (this.phase !== 'open') return;
     this.round++;
+    meet(this.card);
     if (this.card && this.win.held.length >= SLEEVE.held) return this.askWhich();
     this.end(null);
   }

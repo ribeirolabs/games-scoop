@@ -12,6 +12,7 @@ import { clockText } from './panel.ts';
 import { Spoken } from './Spoken.tsx';
 import { placeOf, TableScene, type TableView } from './TableScene.ts';
 import { fitLine, Held, sideways, upright, useHeldSize } from '../sleeve/Held.tsx';
+import { SLEEVE } from '@scoop/rules';
 import { isOpenSpecial, swapsOf } from '../solo/sleeve.ts';
 
 const t = text.arrange;
@@ -126,7 +127,7 @@ export function ArrangeScreen(props: ArrangeProps) {
 }
 
 /** What a lifted special card needs, or when it works. As large as it fits. */
-const lineOf = ({ card, use }: TableSleeve['held'][number], came: number): string => { const { name } = text.sleeve.cards[card]; return card === 'more' && use === 'play' ? text.sleeve.moreLine(name) : text.sleeve.line[use](name, use === 'fresh' ? came : swapsOf(card)); };
+const lineOf = ({ card, use }: TableSleeve['held'][number], came: number): string => { const { name } = text.sleeve.cards[card]; if (use === 'play' && (card === 'more' || card === 'double')) return text.sleeve.playLine[card](name, SLEEVE.foul); return text.sleeve.line[use](name, use === 'fresh' ? came : swapsOf(card)); };
 function Line({ words, width, style }: { words: string; width: number; style: CSSProperties }) {
   return <div className="tb-status" style={style}><span style={{ fontSize: fitLine(words, width, 20) }}>{words}</span></div>;
 }

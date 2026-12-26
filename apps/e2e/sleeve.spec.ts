@@ -58,6 +58,11 @@ test.describe('on a phone', () => {
     // What the three cards are is kept before one can be picked.
     await expect(faceDown(page, 3)).toBeVisible();
     const first = (await kept(page)).sleeve.win!;
+    // Home and back, without closing the app: the points already stand past the mark.
+    await page.evaluate(() => { location.hash = '#/'; });
+    await expect(page.locator('.sleeve-win')).toHaveCount(0);
+    await page.evaluate(() => { location.hash = '#/alone/sleeve/15'; });
+    await expect(faceDown(page, 3)).toBeVisible();
     expect([first.offered.length, first.offered.filter((c) => c === null).length, new Set(first.offered).size, first.picked]).toEqual([3, 1, 3, null]);
     await page.reload();
     await expect(faceDown(page, 3)).toBeVisible();
@@ -166,6 +171,7 @@ test('with the keyboard and less motion: Double or nothing before the first card
   const problems = await open(page, { held: ['double'] });
   await special(page, 'double').focus();
   await page.keyboard.press('Enter');
+  await expect(page.locator('.tb-status')).toHaveText(t.playLine.double(t.cards.double.name, 10));
   await button(page, t.play).press('Enter');
   await expect(page.locator('.tb-status')).toContainText(t.counts);
   await button(page, en.arrange.fill).press('Enter');
@@ -181,6 +187,23 @@ test('with the keyboard and less motion: Double or nothing before the first card
   await expect(page.locator('.tb-key[data-id="h14"][aria-disabled="false"]')).toBeAttached();
   expect((await kept(page)).sleeve).toMatchObject({ held: [], win: null });
   expect(problems).toEqual([]);
+});
+
+test('a card met for the first time stays long enough to read, and after that goes on sooner', async ({ page }) => {
+  await open(page);
+  /** From the tap until the hand is dealt, ms. */
+  const read = async (offered: (string | null)[]) => {
+    await page.evaluate(([key, offered]) => { const run = JSON.parse(localStorage.getItem(key)!); run.deal = null; run.sleeve = { ...run.sleeve, held: [], passed: 1, win: { offered, picked: null } }; localStorage.setItem(key, JSON.stringify(run)); }, [KEY, offered] as const);
+    await page.reload();
+    await faceDown(page, 1).click();
+    const from = Date.now();
+    await page.waitForFunction((key) => JSON.parse(localStorage.getItem(key)!).deal, KEY);
+    return Date.now() - from;
+  };
+  expect(await read(['loose', 'double', null])).toBeGreaterThan(2600);
+  expect(await read(['loose', 'double', null])).toBeLessThan(2600);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('scoop.solo.met')!))).toEqual(['loose']); // not the ones beside it
+  expect(await read(['double', 'loose', null])).toBeGreaterThan(2600);
 });
 
 test('Play alone: with or without them, remembered, each with its own run', async ({ page }) => {

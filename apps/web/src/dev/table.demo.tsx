@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { DECK, shuffle, type Card } from 'poker-hands';
 import type { SeatView } from '@scoop/protocol';
 import { emptySpots, marksFor, OPEN_TURNS, turnNow, type Special, type Spots } from '@scoop/rules';
-import { sideOf } from '../sleeve/Held.tsx';
+import { sideOf, useHeldSize } from '../sleeve/Held.tsx';
 import type { Use } from '../solo/sleeve.ts';
 import { changeSettings, useSettings } from '../settings.ts';
 import { ArrangeScreen } from '../table/ArrangeScreen.tsx';
@@ -86,8 +86,8 @@ export default function TableDemo() {
     const { others, round } = openWith(people(n, state), turn, at.dealt);
     return { ...at, others, isSet: waits, ...(waits && { dealt: at.open.fixed, boards: [at.boards[0].map((c) => (c && (at.open.fixed as Card[]).includes(c) ? c : null))] as [Spots] }), open: { ...at.open, round }, clock: 30, deadline: Date.now() + 22_000 };
   }, [n, state]);
-  const held = query.get('sleeve')?.split(',').filter(Boolean) as Special[] | undefined;
-  const sleeve = held && { barFrom: sideOf(held.length, 1), sleeve: { runId: 'demo', marks: marksFor('sleeve', Number(query.get('cards') ?? 15) as 15), before: 20, held: held.map((card) => ({ card, use: USE[card] })), fresh: false, dusk: false, double: query.has('double'), onSwap: () => {}, onPlay: () => {}, open: { leftOut: (['Kc', '2s', 'Th', '9h'] as Card[]).slice(0, Number(query.get('lost') ?? 2)), lastTurn: query.has('open') ? openAt(Number(query.get('open')), false).open.fixed.slice(-2) : [], onPlay: () => {} } } };
+  const size = useHeldSize(), held = query.get('sleeve')?.split(',').filter(Boolean) as Special[] | undefined;
+  const sleeve = held && { barFrom: sideOf(held.length, size), sleeve: { runId: 'demo', marks: marksFor('sleeve', Number(query.get('cards') ?? 15) as 15), before: 20, held: held.map((card) => ({ card, use: USE[card] })), fresh: false, dusk: false, double: query.has('double'), onSwap: () => {}, onPlay: () => {}, open: { leftOut: (['Kc', '2s', 'Th', '9h'] as Card[]).slice(0, Number(query.get('lost') ?? 2)), lastTurn: query.has('open') ? openAt(Number(query.get('open')), false).open.fixed.slice(-2) : [], onPlay: () => {} } } };
   Object.assign(window, { table: { next, everyone, now, change } });
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>

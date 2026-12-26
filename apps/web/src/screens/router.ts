@@ -7,11 +7,15 @@ import { CODE_ALPHABET, CODE_LENGTH } from '@scoop/protocol';
 export const SETTINGS_PAGES = ['you', 'cards', 'place', 'sound'] as const;
 export type SettingsPageName = (typeof SETTINGS_PAGES)[number];
 
+/** The parts of How to play. The first has no name in the address. */
+export const HOW_PARTS = ['closed', 'open', 'special'] as const;
+export type HowPart = (typeof HOW_PARTS)[number];
+
 const MODES: readonly Mode[] = ['one', 'two', 'open', 'sleeve', 'opensleeve'];
 /** Routes live in the hash, because the site may run from a subfolder. */
 export type Route =
   | { name: 'home' | 'new' | 'join' | 'points' }
-  | { name: 'how'; /** Open face, and not the closed game. */ open: boolean }
+  | { name: 'how'; part: HowPart }
   | { name: 'settings'; /** null is the list. */ page: SettingsPageName | null }
   | { name: 'table'; code: string }
   | { name: 'alone'; mode: Mode | null; /** null when the address does not say. */ cards: Cards | null };
@@ -20,7 +24,7 @@ export function parseRoute(hash: string): Route {
   const [name = '', part = '', more] = hash.replace(/^#?\/?/, '').split(/[?&]/)[0]!.split('/');
   switch (name) {
     case 'new': case 'join': case 'points': return { name };
-    case 'how': return { name, open: part === 'open' };
+    case 'how': return { name, part: HOW_PARTS.find((p) => p === part) ?? 'closed' };
     case 'settings': return { name, page: SETTINGS_PAGES.find((p) => p === part) ?? null };
     case 't': return { name: 'table', code: part.toUpperCase() };
     case 'alone': return { name, mode: MODES.find((m) => m === part) ?? null, cards: CARDS_OPTIONS.find((n) => String(n) === more) ?? null };
