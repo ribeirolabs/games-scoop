@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { parseCards } from 'poker-hands';
-import { POINTS } from '@scoop/rules';
+import { CARDS_OF, POINTS, SLEEVE, SPECIAL_MODES } from '@scoop/rules';
+import { spriteUrl } from '../kit/sprites.ts';
 import { signed, text } from '../text/index.ts';
-import { replace } from './router.ts';
+import { HOW_PARTS, replace, type HowPart } from './router.ts';
 import { BackLink, Button, ButtonLink, CardRow, Choice, Page, usePhone } from '../ui/index.ts';
 
 const dealt = [parseCards('Qd 8h 3h 7s Ah'), parseCards('4c 9d Jh 5c Qs'), parseCards('6d 2s 8c Kc 6h')];
@@ -10,8 +11,8 @@ const top = parseCards('Qs Qd 4c'), straight = parseCards('9d 8c 7s 6d 5c'), flu
 
 const five = [parseCards('Qs'), parseCards('9d 9c'), parseCards('Kh Jh')], more = parseCards('Qd 5h 3c');
 
-export function HowTo({ open }: { open: boolean }) {
-  const t = text.menus.how, phone = usePhone();
+export function HowTo({ part }: { part: HowPart }) {
+  const t = text.menus.how, phone = usePhone(), open = part === 'open';
   const [step, setStep] = useState(0);
   const steps = open ? t.openSteps : t.steps, alone = open ? '#/alone/open' : '#/alone/one';
   const pictures: ReactNode[] = open ? [
@@ -30,7 +31,8 @@ export function HowTo({ open }: { open: boolean }) {
   useEffect(() => { if (last && document.activeElement === document.body) foot.current?.querySelector<HTMLElement>('.gold')?.focus(); }, [last]);
   return (
     <Page back={<BackLink />} title={t.title} className="how">
-      <Choice label={t.which} value={open} options={[{ value: false, label: t.closed }, { value: true, label: t.open }]} onPick={(next) => { setStep(0); replace(next ? '#/how/open' : '#/how'); }} />
+      <Choice label={t.which} value={part} options={HOW_PARTS.map((p) => ({ value: p, label: t[p] }))} onPick={(next) => { setStep(0); replace(next === 'closed' ? '#/how' : `#/how/${next}`); }} />
+      {part === 'special' ? <SpecialCards phone={phone} /> : <>
       <div className="how-steps">
         {steps.map(({ title, say }, i) => (!phone || i === step) && (
           <section key={title} className="how-step" aria-live={phone ? 'polite' : undefined}>
@@ -51,6 +53,28 @@ export function HowTo({ open }: { open: boolean }) {
           <ButtonLink to={alone} look="gold">{t.tryIt}</ButtonLink>
         </footer>
       )}
+      </>}
     </Page>
+  );
+}
+
+/** Every special card there is, game by game: this is where to look one up. */
+function SpecialCards({ phone }: { phone: boolean }) {
+  const t = text.menus.how;
+  return (
+    <>
+      <p className="how-special">{t.specialSay(SLEEVE.held)}</p>
+      {SPECIAL_MODES.map((mode) => (
+        <section key={mode} className="how-cards" aria-label={text.sleeve.games[mode]}>
+          <h2>{text.sleeve.games[mode]}</h2>
+          <ul>
+            {CARDS_OF[mode].map((card) => (
+              <li key={card}><img src={spriteUrl(`special-${card}`)} alt="" draggable={false} /><div><h3>{text.sleeve.cards[card].name}</h3><p>{text.sleeve.cards[card].does}</p></div></li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      <footer className={phone ? 'foot' : 'how-foot buttons'}><ButtonLink to="#/alone" look="gold">{t.tryIt}</ButtonLink></footer>
+    </>
   );
 }

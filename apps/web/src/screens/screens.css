@@ -282,6 +282,18 @@
   .how-foot .key { flex: 0 0 260px; font-size: 26px; }
 }
 
+/* The special cards, to look up. */
+.how-special { max-width: 1160px; margin: 0 auto 24px; width: 100%; padding: 0 4px; line-height: 26px; color: #e3d6ea; }
+.how-cards { width: 100%; max-width: 1168px; margin: 0 auto 24px; padding: 0 4px; }
+.how-cards h2 { font-size: 32px; line-height: 32px; margin-bottom: 14px; }
+.how-cards ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 16px 32px; }
+.how-cards li { display: flex; align-items: center; gap: 16px; }
+.how-cards img { flex: none; width: 63px; height: 93px; image-rendering: pixelated; }
+.how-cards h3 { font-size: 24px; line-height: 28px; }
+.how-cards p { line-height: 24px; color: #e3d6ea; }
+@media (max-width: 599px) { .how .choice span { font-size: 19px; } .how .foot > .key { width: calc(100% - 8px); margin: 0 4px; } }
+@media (max-width: 374px) { .how .choice span { font-size: 18px; } }
+
 /* ---- Points guide */
 .points-page { user-select: text; }
 .points { width: 100%; max-width: 816px; margin: 0 auto; }

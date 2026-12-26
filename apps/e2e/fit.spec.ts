@@ -94,6 +94,7 @@ const SCREENS: Record<string, Screen> = {
   home: { at: 'menus/home-no-server', ready: '.front nav', buttons: '.front nav a, .home-me' },
   'how to play': { at: 'menus', then: '#/how', ready: '.how', buttons: '.how .foot button, .how-foot .key', upright: true },
   'how to play, open face': { at: 'menus', then: '#/how/open', ready: '.how', buttons: '.how .foot button, .how-foot .key', upright: true },
+  'how to play, special cards': { at: 'menus', then: '#/how/special', ready: '.how-cards', buttons: '.how .foot .key, .how-foot .key', upright: true },
   invite: { at: 'menus', then: '#/t/K7Q2', ready: '.invite', buttons: '.invite .foot .key', upright: true },
 };
 
@@ -210,6 +211,8 @@ for (const [name, screen] of Object.entries(SCREENS)) {
         if (!!size.icon !== icon || (screen.upright && width > height && height < 500)) continue;
         await page.setViewportSize({ width, height });
         await devtools.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, topMax: top, bottom, bottomMax: bottom, left: side, leftMax: side, right: side, rightMax: side } });
+        // Drawn once at this size, or the first look could be at the last one.
+        await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
         await expect.poll(() => faults(page, screen, size), { message: `${name} on ${device}`, timeout: 5_000 }).toEqual([]);
       }
       await page.context().close();

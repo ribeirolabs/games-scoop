@@ -332,7 +332,8 @@ export const en = {
         { title: 'Make three hands', say: '3 cards on top, 5 in the middle, 5 at the bottom. Each row has to beat the one above, or you foul.' },
         { title: 'Compare row by row', say: 'Win a row, win a point from that player. Win all three and that is a scoop: 3 more points. Strong hands pay a bonus.' },
       ],
-      which: 'The game', closed: 'All at once', open: 'Open face',
+      which: 'The game', closed: 'All at once', open: 'Open face', special: 'Special cards',
+      specialSay: (held: number) => `In a run alone, each mark you pass on the edge of the table lets you pick one of three, and one of those is blank. You can hold ${held === 2 ? 'two' : held}, and each works once.`,
       openSteps: [
         { title: 'Five cards first', say: 'Place at least three, in any row: 3 on top, 5 in the middle, 5 at the bottom. The rest is thrown away. A card you have set stays where it is.' },
         { title: 'Then three at a time', say: 'Place two and leave one out, four times. For each card you threw away at the start, one turn takes all three.' },
@@ -456,6 +457,8 @@ export const en = {
       sweep: { name: 'Clean sweep', does: 'Swap up to 5 cards' },
       double: { name: 'Double or nothing', does: 'Play it first. The hand counts double, a foul costs 10' },
     },
+    /** The games that have them. */
+    games: { sleeve: 'One hand' },
     blank: { name: 'Blank', does: 'Nothing this time' },
 
     // Winning one
@@ -479,7 +482,8 @@ export const en = {
       'next-hand': (name: string) => `${name}: next hand`,
       'too-late': (name: string) => `${name}: no more hands`,
     },
-    moreLine: (name: string) => `${name}: in the next hand`,
+    /** These two are simply played. What they are about, not whether to. */
+    playLine: { more: (name: string) => `${name}: in the next hand`, double: (name: string, foul: number) => `${name}: a foul costs ${foul}` },
     swap: (n: number) => (n ? `Swap ${n}` : 'Swap'),
     play: 'Play it',
     again: 'Try again',
