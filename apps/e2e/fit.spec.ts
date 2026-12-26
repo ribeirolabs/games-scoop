@@ -35,6 +35,8 @@ const SCREENS: Record<string, Screen> = {
   'two hands': { at: 'solo/two-record', ...result },
   'open face, Fantasyland next': { at: 'solo/open-fantasy', ...result },
   'open face, Fantasyland next, a new back': { at: 'solo/open-stays', ...result, unlock: 'one' },
+  'open face, a streak': { at: 'solo/open-streak', ...result },
+  'open face, a streak over': { at: 'solo/open-streak-over', ...result },
   'end of a run of open face': { at: 'solo/end-open', ...end },
   'two hands, a foul': { at: 'solo/two-foul', ...result },
   'one hand, not sure of the most': { at: 'solo/unsure', ...result },
@@ -63,6 +65,7 @@ const SCREENS: Record<string, Screen> = {
     .map(([name, at]) => [`arranging, ${name}`, { at: `table?${at}&bare=1`, ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide, .tb-tab' }])),
   'arranging alone': { at: 'table?others=0&state=play&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide, .tb-tab' },
   'open face, a turn': { at: 'table?others=0&open=3&state=full&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide, .tb-tab' },
+  'open face, a turn on a streak': { at: 'table?others=0&open=2&state=play&bare=1&streak=9', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide' },
   'open face, Fantasyland': { at: 'table?others=0&open=14&state=play&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide, .tb-tab' },
   'open face, the first cards': { at: 'table?others=0&open=1&state=deal&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide' },
   ...Object.fromEntries([['two friends', 'others=2&open=4&state=full'], ['two thrown away', 'others=2&open=3&state=play&out=2'], ['three friends', 'others=3&open=5&state=play'], ['their turn', 'others=3&open=3&state=play&wait=1'], ['Fantasyland with friends', 'others=3&open=14&state=play'], ['someone in Fantasyland', 'others=2&open=3&state=full&fantasy=1']]

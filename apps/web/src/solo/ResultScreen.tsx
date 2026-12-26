@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { rankOf, suitOf, valueOf, type Card } from 'poker-hands';
-import { ROW_INDEXES, rowsFromSpots } from '@scoop/rules';
+import { ROW_INDEXES, rowsFromSpots, streakPays } from '@scoop/rules';
 import { StageView } from '../kit/index.ts';
 import { handName, signed, text } from '../text/index.ts';
 import { BoardScene, type Progress } from './BoardScene.ts';
-import { averageOf, beats, bestOf, cleanHands, gaveUp, inFantasy, isLast, lengthOf, totalOf, unitOf, type BoardResult, type Done, type Records, type Run } from './run.ts';
+import { averageOf, beats, bestOf, cleanHands, gaveUp, inFantasy, isLast, lengthOf, paidOf, streakOf, totalOf, unitOf, type BoardResult, type Done, type Records, type Run } from './run.ts';
 import { soloEarned } from '../xp/xp.ts';
 import { XpLine } from '../xp/XpLine.tsx';
 import { ShareButton } from '../share/ShareButton.tsx';
@@ -37,14 +37,14 @@ export function ResultScreen({ run, records, onNext, onHome, best: given }: Resu
 
   useEffect(() => title.current?.focus({ preventScroll: true }), []);
 
-  const { heading, line } = words(run, hand, record), best = bestOf(mode, records);
+  const { heading, line, pays } = words(run, hand, record), best = bestOf(mode, records);
   return (
     <main className={`solo result ${unit}${mode === 'open' ? ' open' : ''} ${progress.stage}`}>
       <StageView scene={scene} label={t.boardAfter} />
       <div className="page" ref={page}>
         <header>
           <h1 ref={title} tabIndex={-1}>{done ? heading : t.heading[unit](run.done.length, lengthOf(mode))}</h1>
-          <p>{done ? line : '\u00a0'}</p>
+          <p className={done && pays ? 'pays' : ''}>{done ? line : '\u00a0'}</p>
           <button className="btn quiet home" onClick={onHome}>{t.home}</button>
         </header>
         <p className="sr" role="status">{done ? `${heading}. ${line}` : ''}</p>
@@ -54,7 +54,7 @@ export function ResultScreen({ run, records, onNext, onHome, best: given }: Resu
         </div>
 
         {unit === 'one' && <Numbers run={run} records={records} fresh={record && done} />}
-        <RunBars mode={mode} points={run.done.map((d) => d.points)} counted={done || progress.rows >= hand.boards.length * 3 ? run.done.length : run.done.length - 1} latest={run.done.length - 1}>
+        <RunBars mode={mode} points={paidOf(run)} counted={done || progress.rows >= hand.boards.length * 3 ? run.done.length : run.done.length - 1} latest={run.done.length - 1}>
           <span className="quiet-text">{t.runAfter[unit](run.done.length)}</span>
           <b>{totalOf(run)}</b>
           <span className="quiet-text">{unit === 'one' ? best.run !== null && t.bestRunIs(best.run) : records.two.bestRound !== null && t.bestRoundIs(records.two.bestRound)}</span>
@@ -134,10 +134,14 @@ function Numbers({ run, records, fresh }: { run: Run; records: Records; fresh: b
 
 export const oneDecimal = (n: number): string => String(Math.round(n * 10) / 10);
 
-function words(run: Run, hand: Done, record: boolean): { heading: string; line: string } {
+function words(run: Run, hand: Done, record: boolean): { heading: string; line: string; pays?: boolean } {
   const unit = unitOf(run.mode), clean = hand.boards.filter((b) => b.status === 'played').length;
+  // What the streak pays is in the run and not in the hand, so it is said whatever else there is to say.
+  const streak = streakOf(run), more = streakPays(streak);
+  if (more) return { heading: record ? t.newBest[unit] : t.points(hand.points), line: text.open.streakPays(streak, more), pays: true };
   if (record) return { heading: t.newBest[unit], line: t.beatBy(hand.points, hand.points - hand.bestBefore!) };
   if (!clean) {
+    if (streakOf({ ...run, done: run.done.slice(0, -1) }) > 1) return { heading: t.foul, line: gaveUp(hand.boards[0]!) ? text.open.gaveUpStreak : text.open.foulStreak };
     const late = hand.boards.some((b) => b.status === 'out-of-time');
     return { heading: late ? t.timeUp : t.foul, line: late ? t.timeWhy : gaveUp(hand.boards[0]!) ? text.open.gaveUpWhy : t.foulWhy };
   }

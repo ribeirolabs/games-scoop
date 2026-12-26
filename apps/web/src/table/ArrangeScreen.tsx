@@ -7,7 +7,7 @@ import { AceToTwo, Menu, Reset, Suits, SuitsTwo } from '../art/icons.tsx';
 import './arrange.css';
 import { loose, placed } from './arrangement.ts';
 import { cornerSize, pointsSize, type Layout, type Rect } from './layout.ts';
-import { RunBoard } from './RunBoard.tsx';
+import { onStreak, RunBoard } from './RunBoard.tsx';
 import { clockText } from './panel.ts';
 import { Spoken } from './Spoken.tsx';
 import { placeOf, TableScene, type TableView } from './TableScene.ts';
@@ -125,7 +125,7 @@ function Corner({ of: { at, scale, me, others, run, heading, short } }: { of: Pi
     <div className="tb-corner" style={{ ...place, fontSize: size * scale }} aria-hidden="true">
       <b data-low={(!run && me.total < 0) || undefined} style={{ fontSize: pointsSize(at, size, points.length) * scale, lineHeight: `${(size * scale * 40) / 18}px` }}>{points}</b>
       <p>{short.heading}</p>
-      {run ? best !== null && <p>{t.run.best(best)}</p> : new Set(totals).size > 1 && <p>{placeOf(me.total, totals)}</p>}
+      {run && onStreak(run) ? <p className="tb-gold">{text.open.streak(run.streak!)}</p> : run ? best !== null && <p>{t.run.best(best)}</p> : new Set(totals).size > 1 && <p>{placeOf(me.total, totals)}</p>}
     </div>
   );
 }
@@ -158,7 +158,7 @@ function Asking({ ask, yes, at, answer }: { ask: string; yes: string; at: CSSPro
 /** Those everyone is waiting for. Nobody waits for someone who is away. */
 const arranging = (others: ArrangeProps['others']) => others.filter((o) => !o.away && !o.set);
 
-const soFar = (run: SoloRun) => t.run.short(run.total, run.bestRun ?? run.bestOne);
+const soFar = (run: SoloRun) => (onStreak(run) ? `${t.run.shortStreak(run.total)} ${text.open.streak(run.streak!)}` : t.run.short(run.total, run.bestRun ?? run.bestOne));
 
 /** What a turn asks, before the first card is down: how many go down, and how many out. After that, what is still missing. */
 function toDo({ cards }: TableView, { least, place, fixed, fantasy }: NonNullable<ArrangeProps['open']>, missing: number): string {

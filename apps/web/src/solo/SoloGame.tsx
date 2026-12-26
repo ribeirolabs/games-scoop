@@ -5,7 +5,7 @@ import { text } from '../text/index.ts';
 import { ArrangeScreen } from '../table/ArrangeScreen.tsx';
 import { clearRun, endRun, moveCards, moveHand, nextHand, onSolo, openRun, readRun, setHand, setTurn, useRecords } from './records.ts';
 import { ResultScreen } from './ResultScreen.tsx';
-import { bestOf, inFantasy, lengthOf, openTurn, totalOf, unitOf } from './run.ts';
+import { bestOf, inFantasy, lengthOf, openTurn, paidOf, streakOf, totalOf, unitOf } from './run.ts';
 import { RunEndScreen } from './RunEndScreen.tsx';
 
 /** A solo run from its first deal to its last. Coming back finds it where it was, however long that took. */
@@ -33,11 +33,12 @@ export function SoloGame({ mode, cards, onHome, onMenu }: SoloProps) {
         heading={text.solo.heading[unitOf(mode)](run.done.length + 1, lengthOf(mode))}
         short={{ heading: text.solo.headingShort[unitOf(mode)](run.done.length + 1, lengthOf(mode)), longest: text.solo.headingShort[unitOf(mode)](lengthOf(mode), lengthOf(mode)).length }}
         run={{
-          done: run.done.map((d) => d.points),
+          done: paidOf(run),
           of: lengthOf(mode),
           total: totalOf(run),
           bestOne: best.hand,
           bestRun: best.run,
+          streak: streakOf(run),
         }}
         onArrange={(boards) => moveCards(game, deal.id, boards)}
         onHand={(hand) => moveHand(game, deal.id, hand)}
