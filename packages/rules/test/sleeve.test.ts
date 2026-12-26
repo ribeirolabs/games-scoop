@@ -30,5 +30,5 @@ describe('what lies face down', () => {
 it('new cards come from the rest of the deck', () => {
   const seen = DECK.slice(0, 20) as Card[];
   for (let i = 0; i < 200; i++) { const fresh = drawNew(5, seen); expect(new Set([...seen, ...fresh]).size).toBe(25); }
-  expect([...SLEEVE.marks]).toEqual([...SLEEVE.marks].sort((a, b) => a - b));
+  for (const marks of Object.values(SLEEVE.marks)) expect(marks).toEqual([...marks].sort((a, b) => a - b));
 });

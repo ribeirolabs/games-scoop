@@ -1,7 +1,7 @@
 import { DECK, parseCards, shuffle, type Card } from 'poker-hands';
 import { describe, expect, it } from 'vitest';
 import {
-  dealtIn, earnsFantasy, earnsFantasyFrom, emptySpots, FANTASYLAND, finishTurn, isLegalTurn, OPEN_TURNS, openForm, placedCount, SPOT_COUNT, turnsOf, type Rows, type Spots,
+  dealtIn, earnsFantasy, earnsFantasyFrom, emptySpots, FANTASYLAND, finishTurn, isLegalTurn, OPEN_TURNS, openForm, placedCount, SPOT_COUNT, toPlace, turnNow, turnsOf, type Rows, type Spots, type TurnNow,
 } from '../src/index.ts';
 
 const rows = (...text: string[]) => text.map(parseCards) as Rows;
@@ -21,24 +21,33 @@ describe('open face, the turns', () => {
 });
 
 describe('open face, a turn', () => {
-  const before = emptySpots().with(8, 'As').with(3, 'Kd').with(0, '2c') as Spots, dealt = cards('Ah Kh 3c');
+  const before = emptySpots().with(8, 'As').with(3, 'Kd').with(0, '2c') as Spots, now = cards('Ah Kh 3c'), plan = OPEN_TURNS.pineapple;
+  const turn = (more: Partial<TurnNow> = {}): TurnNow => ({ now, place: 2, least: 2, ...more });
+  const down = (...at: [number, Card][]) => at.reduce((b, [i, c]) => b.with(i, c), before) as Spots;
   it('takes new cards in free places, any number until the end of the turn', () => {
-    expect(isLegalTurn(before, before, dealt)).toBe(true);
-    expect(isLegalTurn(before.with(9, 'Ah'), before, dealt)).toBe(true);
-    expect(isLegalTurn(before.with(9, 'Ah').with(4, 'Kh').with(1, '3c'), before, dealt)).toBe(true);
-    expect([1, 2, 3].map((n) => isLegalTurn(before.with(9, 'Ah').with(4, 'Kh'), before, dealt, n))).toEqual([false, true, false]);
+    for (const b of [before, down([9, 'Ah']), down([9, 'Ah'], [4, 'Kh'], [1, '3c'])]) expect([isLegalTurn(b, before, turn()), isLegalTurn(b, before, turn(), true)]).toEqual([true, false]);
+    expect(isLegalTurn(down([9, 'Ah'], [4, 'Kh']), before, turn(), true)).toBe(true);
+    expect([before, down([9, 'Ah']), down([9, 'Ah'], [4, 'Kh']), down([9, 'Ah'], [4, 'Kh'], [1, '3c'])].map((b) => toPlace(b, turn()))).toEqual([2, 1, 0, -1]);
+  });
+  it('lets up to two of the first five go, and has later turns make up for them', () => {
+    const asks = (n: number, placed: number) => { const { place, least } = turnNow(plan, n, placed, []); return [least, place]; };
+    expect(asks(0, 0)).toEqual([3, 5]);
+    expect([1, 2, 3, 4].map((n) => asks(n, 5 + (n - 1) * 2))).toEqual([[2, 2], [2, 2], [2, 2], [2, 2]]); // all five down: two of three, as ever
+    // Two thrown away: twice all three. When is up to the player, until just enough turns are left.
+    expect([asks(1, 3), asks(2, 5), asks(3, 7), asks(4, 10)]).toEqual([[2, 3], [2, 3], [3, 3], [3, 3]]);
+    expect([asks(2, 6), asks(3, 9), asks(4, 11)]).toEqual([[2, 3], [2, 2], [2, 2]]); // made up early
+    expect([asks(1, 4), asks(4, 10)]).toEqual([[2, 3], [3, 3]]); // one thrown away
+  });
+  it('needs all five where the deck has nothing to spare, and all but one in Fantasyland', () => {
+    expect(turnNow(OPEN_TURNS.standard, 0, 0, [])).toMatchObject({ least: 5, place: 5 });
+    expect(turnNow(FANTASYLAND.pineapple, 0, 0, [])).toMatchObject({ least: 13, place: 13 });
+    expect(turnNow(OPEN_TURNS.standard, 3, 7, [])).toMatchObject({ least: 1, place: 1 });
   });
   it('never lets a placed card move, go away or make way', () => {
-    expect(isLegalTurn(before.with(8, null).with(9, 'As'), before, dealt)).toBe(false);
-    expect(isLegalTurn(before.with(8, null), before, dealt)).toBe(false);
-    expect(isLegalTurn(before.with(8, 'Ah'), before, dealt)).toBe(false);
-    expect(isLegalTurn(before.with(8, 'Kd').with(3, 'As'), before, dealt)).toBe(false);
+    for (const b of [before.with(8, null).with(9, 'As'), before.with(8, null), before.with(8, 'Ah'), before.with(8, 'Kd').with(3, 'As')]) expect(isLegalTurn(b, before, turn())).toBe(false);
   });
   it('refuses cards from anywhere else, copies and nonsense', () => {
-    expect(isLegalTurn(before.with(9, 'Qh'), before, dealt)).toBe(false);
-    expect(isLegalTurn(before.with(9, 'Ah').with(10, 'Ah'), before, dealt)).toBe(false);
-    expect(isLegalTurn(before.with(9, 'As'), before, dealt)).toBe(false);
-    for (const bad of [null, {}, [], before.slice(1)]) expect(isLegalTurn(bad, before, dealt)).toBe(false);
+    for (const b of [down([9, 'Qh']), down([9, 'Ah'], [10, 'Ah']), down([9, 'As']), null, {}, [], before.slice(1)]) expect(isLegalTurn(b, before, turn())).toBe(false);
   });
 
   it('finishes a turn whose clock ran out, from any state, always legally', () => {
@@ -47,26 +56,25 @@ describe('open face, a turn', () => {
     for (let game = 0; game < 300; game++) for (const turns of [...Object.values(OPEN_TURNS), ...Object.values(FANTASYLAND)]) {
       const deck = shuffle(DECK, dice);
       let board = emptySpots();
-      for (const { deal, place } of turns) {
-        const dealt = deck.splice(0, deal), touched = [...board];
-        for (const card of dealt) if (dice(2)) {
-          const free = touched.flatMap((c, i) => (c ? [] : [i]));
+      turns.forEach(({ deal }, i) => {
+        const t = turnNow(turns, i, placedCount(board), deck.splice(0, deal)), touched = [...board];
+        for (const card of t.now) if (dice(2)) {
+          const free = touched.flatMap((c, k) => (c ? [] : [k]));
           if (free.length) touched[free[dice(free.length)]!] = card;
         }
-        const next = finishTurn(touched, board, dealt, place);
-        if (!isLegalTurn(next, board, dealt, place)) throw new Error(JSON.stringify({ touched, board, dealt, place, next }));
-        // Whatever was down stays down, unless there were too many.
-        if (placedCount(touched) - placedCount(board) <= place) touched.forEach((c, i) => { if (c) expect(next[i]).toBe(c); });
+        // Now and then they end it themselves, with fewer than they may.
+        const missing = toPlace(touched, t), next = missing === 0 && dice(2) ? touched : finishTurn(touched, t);
+        if (!isLegalTurn(next, board, t, true)) throw new Error(JSON.stringify({ touched, board, t, next }));
         board = next;
-      }
-      expect(placedCount(board)).toBe(SPOT_COUNT);
+      });
+      expect(placedCount(board)).toBe(SPOT_COUNT); // always, whatever was thrown away
     }
   });
   it('puts them bottom first, in the order they were dealt', () => {
-    expect(finishTurn(emptySpots(), emptySpots(), cards('2c 3c 4c 5c 6c'), 5).slice(8)).toEqual(cards('2c 3c 4c 5c 6c'));
-    expect(finishTurn(before, before, dealt, 2)).toEqual(before.with(9, 'Ah').with(10, 'Kh'));
-    expect(finishTurn(before.with(1, 'Kh'), before, dealt, 2)).toEqual(before.with(1, 'Kh').with(9, 'Ah'));
-    expect(finishTurn(before.with(1, 'Kh').with(2, '3c').with(4, 'Ah'), before, dealt, 2)).toEqual(before.with(1, 'Kh').with(4, 'Ah'));
+    expect(finishTurn(emptySpots(), turnNow(plan, 0, 0, cards('2c 3c 4c 5c 6c'))).slice(8)).toEqual(cards('2c 3c 4c 5c 6c'));
+    expect(finishTurn(before, turn())).toEqual(down([9, 'Ah'], [10, 'Kh']));
+    expect(finishTurn(down([1, 'Kh']), turn())).toEqual(down([1, 'Kh'], [9, 'Ah']));
+    expect(finishTurn(down([1, 'Kh'], [2, '3c'], [4, 'Ah']), turn())).toEqual(down([1, 'Kh'], [4, 'Ah']));
   });
 });
 

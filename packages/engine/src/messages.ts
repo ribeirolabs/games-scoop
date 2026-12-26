@@ -1,12 +1,12 @@
 import { FACES, NAME_MAX, type ClientMessage, type Face } from '@scoop/protocol';
-import { CARDS_BEFORE, CARDS_OPTIONS, isClock, isTurnClock, DEFAULT_SETTINGS, ROUNDS_OPTIONS, SEATS_OPTIONS, SPOT_COUNT, type Spots, type TableSettings } from '@scoop/rules';
+import { CARDS_BEFORE, CARDS_OPTIONS, isClock, isTurnClock, DEFAULT_SETTINGS, OPEN_WITH_FRIENDS, ROUNDS_OPTIONS, SEATS_OPTIONS, SPOT_COUNT, type Spots, type TableSettings } from '@scoop/rules';
 import { isCard } from 'poker-hands';
 
 /** Far more than any real message needs. */
 export const MESSAGE_MAX = 2000;
 
 /** Text off the wire to a message with the right shape, or null. Copies only the fields it knows. */
-export function readMessage(text: unknown): ClientMessage | null {
+export function readMessage(text: unknown, openWithFriends = OPEN_WITH_FRIENDS): ClientMessage | null {
   if (typeof text !== 'string' || text.length > MESSAGE_MAX) return null;
   let m: unknown;
   try {
@@ -24,14 +24,15 @@ export function readMessage(text: unknown): ClientMessage | null {
     case 'ready':
       return typeof m.ready === 'boolean' ? { type: 'ready', ready: m.ready } : null;
     case 'settings': {
-      const settings = readSettings(m.settings);
+      const settings = readSettings(m.settings, openWithFriends);
       return settings && { type: 'settings', settings };
     }
     case 'arrange':
     case 'set':
       return isRound(m.round) && isSpots(m.spots) && (m.turn === undefined || isRound(m.turn)) ? { type: m.type, round: m.round, spots: m.spots, ...(m.turn !== undefined && { turn: m.turn }) } : null;
     case 'edit':
-      return isRound(m.round) ? { type: 'edit', round: m.round } : null;
+    case 'give-up':
+      return isRound(m.round) ? { type: m.type, round: m.round } : null;
     case 'next':
       if (!isRound(m.round)) return null;
       if (m.phase === undefined) return { type: 'next', round: m.round };
@@ -49,10 +50,10 @@ export function readMessage(text: unknown): ClientMessage | null {
 }
 
 /** A client from before the choice of cards does not mention them, and means 13. One from before open face means the closed game. */
-export function readSettings(value: unknown): TableSettings | null {
+export function readSettings(value: unknown, openWithFriends = OPEN_WITH_FRIENDS): TableSettings | null {
   if (!isRecord(value)) return null;
   const { rounds, clock, seats, bonuses, cards = CARDS_BEFORE, open = false, turn = DEFAULT_SETTINGS.turn } = value as unknown as TableSettings;
-  const ok = ROUNDS_OPTIONS.includes(rounds) && isClock(clock) && SEATS_OPTIONS.includes(seats) && typeof bonuses === 'boolean' && CARDS_OPTIONS.includes(cards) && typeof open === 'boolean' && isTurnClock(turn);
+  const ok = ROUNDS_OPTIONS.includes(rounds) && isClock(clock) && SEATS_OPTIONS.includes(seats) && typeof bonuses === 'boolean' && CARDS_OPTIONS.includes(cards) && typeof open === 'boolean' && (!open || openWithFriends) && isTurnClock(turn);
   return ok ? { rounds, clock, seats, bonuses, cards, open, turn } : null;
 }
 

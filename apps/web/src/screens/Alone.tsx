@@ -27,7 +27,7 @@ export function Alone() {
             {special ? <SpecialRow of={['doubt', 'change', 'look', 'double']} /> : wide ? <CardRow cards={flush} size={1.5} gap={5} /> : <CardRow cards={parseCards('Ks Qh Jd Ac')} size={1.5} gap={6} />}
           </div>
           <Mode name={t.one} say={(wide ? t.oneSay : t.oneShort)(cardsIn({ mode: 'one', cards }), SOLO_RUN.one)} records={wide ? [[t.bestHand, one.bestHand], [t.bestRun, one.bestRun]] : [[t.bestRun, one.bestRun]]}>
-            <Switch label={t.special} say={t.specialAt(SLEEVE.marks)} on={special} onFlip={chooseSpecial} />
+            <Switch label={t.special} say={t.specialAt(SLEEVE.marks[cards])} on={special} onFlip={chooseSpecial} />
             {start(kind)}
           </Mode>
         </section>

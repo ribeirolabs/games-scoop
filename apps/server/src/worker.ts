@@ -14,6 +14,8 @@ export interface Env {
   LOOKUPS: RateLimit;
   CREATES: RateLimit;
   ALLOWED_ORIGINS: string;
+  /** 'test' lets the browser tests open a table that nobody else can yet: see the constant of that name in packages/rules. Never set where people play. */
+  OPEN_WITH_FRIENDS?: string;
 }
 
 /** Finds the right table or player and checks who may ask. Players are in players.ts. The table itself lives in table-object.ts, the game in packages/engine. */
@@ -60,7 +62,7 @@ async function route(request: Request, env: Env): Promise<Response> {
 async function create(request: Request, env: Env): Promise<Response> {
   if (!(await env.CREATES.limit({ key: addressOf(request) })).success) return Response.json({ error: 'too-many-tries' }, { status: 429 });
   const body = (await request.json().catch(() => null)) as { settings?: unknown } | null;
-  const settings = readSettings(body?.settings);
+  const settings = readSettings(body?.settings, env.OPEN_WITH_FRIENDS === 'test' || undefined);
   if (!settings) return Response.json({ error: 'bad-message' }, { status: 400 });
   for (let i = 0; i < 20; i++) {
     const code = Array.from({ length: CODE_LENGTH }, () => CODE_ALPHABET[secureRandomInt(CODE_ALPHABET.length)]).join('');

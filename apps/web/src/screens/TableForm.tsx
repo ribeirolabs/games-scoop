@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { CARDS_OPTIONS, cardsEach, CLOCK, OPEN_TURNS, openForm, ROUNDS_OPTIONS, SEATS_OPTIONS, TURN_CLOCK, type TableSettings } from '@scoop/rules';
+import { CARDS_OPTIONS, cardsEach, CLOCK, OPEN_TURNS, OPEN_WITH_FRIENDS, openForm, ROUNDS_OPTIONS, SEATS_OPTIONS, TURN_CLOCK, type TableSettings } from '@scoop/rules';
 import { text } from '../text/index.ts';
 import { Button, Choice, clockText, Dialog, Stepper } from '../ui/index.ts';
 
@@ -8,13 +8,12 @@ const plain = <T extends number>(values: readonly T[]) => values.map((value) => 
 /** What the host may choose. The options come from the rules, not from here. */
 export function TableForm({ value, onChange, taken = 0 }: { value: TableSettings; onChange(next: TableSettings): void; taken?: number }) {
   const t = text.menus.table, clock = { show: clockText, aloud: (s: number) => t.clockAloud(Math.floor(s / 60), s % 60), less: t.less, more: t.more };
+  const rounds = <Choice label={t.rounds} value={value.rounds} options={plain(ROUNDS_OPTIONS)} onPick={(rounds) => onChange({ ...value, rounds })} />;
+  const bonuses = <Choice label={t.bonuses} value={value.bonuses} options={[{ value: true, label: t.on }, { value: false, label: t.off }]} onPick={(bonuses) => onChange({ ...value, bonuses })} />;
   return (
     <>
-      <Choice label={t.game} value={value.open} options={[{ value: false, label: t.atOnce }, { value: true, label: t.openFace }]} onPick={(open) => onChange({ ...value, open })} />
-      <div className="choice-pair">
-        <Choice label={t.rounds} value={value.rounds} options={plain(ROUNDS_OPTIONS)} onPick={(rounds) => onChange({ ...value, rounds })} />
-        <Choice label={t.bonuses} value={value.bonuses} options={[{ value: true, label: t.on }, { value: false, label: t.off }]} onPick={(bonuses) => onChange({ ...value, bonuses })} />
-      </div>
+      {OPEN_WITH_FRIENDS && <Choice label={t.game} value={value.open} options={[{ value: false, label: t.atOnce }, { value: true, label: t.openFace }]} onPick={(open) => onChange({ ...value, open })} />}
+      {OPEN_WITH_FRIENDS ? <div className="choice-pair">{rounds}{bonuses}</div> : rounds}
       {value.open ? <Stepper key="turn" label={t.turn} value={value.turn} {...TURN_CLOCK} {...clock} onPick={(turn) => onChange({ ...value, turn })} />
         : <Stepper key="clock" label={t.clock} value={value.clock} {...CLOCK} {...clock} onPick={(clock) => onChange({ ...value, clock })} />}
       <div className="choice-pair">
@@ -22,6 +21,7 @@ export function TableForm({ value, onChange, taken = 0 }: { value: TableSettings
         {!value.open && <Choice label={t.cards} value={value.cards} options={plain(CARDS_OPTIONS)} onPick={(cards) => onChange({ ...value, cards })} />}
         <p className="quiet" role="status">{value.open ? text.open.formSay(value.seats) : t.cardsSay(value.cards, value.seats, cardsEach(value, value.seats))}</p>
       </div>
+      {!OPEN_WITH_FRIENDS && bonuses}
     </>
   );
 }

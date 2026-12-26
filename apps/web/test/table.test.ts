@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DECK, shuffle, valueOf, type Card } from 'poker-hands';
 import type { SeatView } from '@scoop/protocol';
-import { dealtIn, emptySpots, isLegalTurn, OPEN_TURNS, SPOT_COUNT, type Spots } from '@scoop/rules';
+import { dealtIn, emptySpots, isLegalTurn, OPEN_TURNS, placedCount, SPOT_COUNT, toPlace, turnNow, type Spots, type TurnNow } from '@scoop/rules';
 import type { Stage } from '../src/kit/index.ts';
 import { arrange, cardAt, clearBoards, emptyCount, fillRest, inOrder, isComplete, landing, moveTo, nextFree, place, sortHand, spotOf, strongestFirst, tap, together, toHand, whereIs, type Arrangement, type Place } from '../src/table/arrangement.ts';
 import { handXY, layoutTable, nameBox, spotXY, type Rect } from '../src/table/layout.ts';
@@ -307,7 +307,7 @@ describe('layout', () => {
     expect(!!at.keys).toBe(at.kind === 'wide' && h >= 500);
     if (at.keys) {
       expect(at.labels).toBeNull();
-      const { reset, sort, fill, set, status, waiting: line } = at.keys, row = [status, reset, sort, fill, set, ...(at.clock ? [at.clock.box!] : [])];
+      const { reset, sort, set, status, waiting: line } = at.keys, row = [status, reset, sort, set, ...(at.clock ? [at.clock.box!] : [])];
       row.forEach((r, i) => i && expect(r.x).toBeGreaterThanOrEqual(row[i - 1]!.x + row[i - 1]!.w + 8));
       expect(row.at(-1)!.x + row.at(-1)!.w).toBeLessThanOrEqual(at.bar.x + at.bar.w);
       expect((reset.x + set.x + set.w) / 2).toBeCloseTo(u.W / 2);
@@ -422,17 +422,13 @@ describe('the table', () => {
       return { scene, props, look, wait, card, spot, gap, down, up, move };
     }
 
-    it('on the hand fills the rest, touches nothing before that, and letting go is not a tap', () => {
+    it('on the hand does nothing: the button fills', () => {
       const { look, wait, card, down, up } = table(4), before = look(), at = card(2);
       down(at);
-      wait(HOLD.full - 20);
+      wait(HOLD.full + 200);
       expect(look()).toBe(before); // not even a card lifted
-      wait(40);
-      const { cards } = look();
-      expect(isComplete(cards)).toBe(true);
-      expect(cards).toEqual(fillRest(before.cards, 0));
       up(at);
-      expect(look()).toMatchObject({ cards, selected: [], dragging: false });
+      expect(look()).toMatchObject({ cards: before.cards, selected: [], dragging: false });
     });
 
     it.each(['a card', 'the felt'])('on the table asks, starting on %s, and the answer decides', (where) => {
@@ -461,18 +457,17 @@ describe('the table', () => {
     });
 
     it('survives a small slip', () => {
-      const { look, wait, card, down, move } = table(), at = card(3);
+      const { look, wait, spot, down, move } = table(13), at = spot(4);
       down(at); wait(300); move(at, 5); wait(HOLD.full - 280);
-      expect(look().complete).toBe(true);
+      expect(look().asking).toBe(true);
     });
 
     it('let go early is a tap, and let go later is nothing', () => {
-      const { look, wait, card, down, up } = table(), at = card(3);
+      const { look, wait, spot, down, up } = table(13), at = spot(4), { cards } = look();
       down(at); wait(HOLD.tap + 20); up(at); wait(1000);
-      expect(look().selected).toEqual([]);
+      expect(look()).toMatchObject({ selected: [], asking: false });
       down(at); wait(HOLD.tap - 20); up(at);
-      expect(look().selected).toEqual([look().cards.hand[3]]);
-      expect(look().cards.hand).toHaveLength(15); // a tap never sends a card away
+      expect(look()).toMatchObject({ selected: [cards.boards[0]![4]], cards }); // a tap never sends a card away
     });
 
     it('two quick taps are two taps', () => {
@@ -487,7 +482,7 @@ describe('the table', () => {
     });
 
     it.each(['second finger on the table', 'second finger elsewhere', 'pointercancel', 'something over the table', 'another card moved by keyboard'])('is cancelled by: %s', (what) => {
-      const { scene, look, wait, card, gap, down, up } = table(1), at = card(3);
+      const { scene, look, wait, spot, gap, down, up } = table(1), at = spot(8);
       down(at); wait(300);
       if (what === 'second finger on the table') down(gap(), 2);
       else if (what === 'second finger elsewhere') scene.otherFinger(2);
@@ -821,13 +816,15 @@ describe('the table', () => {
 // Last: `setUp` counts its deals, and the tests above know theirs.
 describe('open face', () => {
   it('placed cards never move, through random fingers and all five turns', () => {
+    let fewer = 0;
     for (let game = 0; game < 12; game++) {
       const roll = dice(game + 90), dealt = shuffle(DECK, roll).slice(0, 17), plan = OPEN_TURNS.pineapple;
-      const propsAt = (turn: number, board: Spots) => {
-        const fixed = board.filter((c) => c !== null), now = dealt.slice(dealtIn(plan, 0, turn), dealtIn(plan, 0, turn + 1));
-        return { dealt: [...fixed, ...now], boards: [board] as [Spots], open: { turn, turns: 5, place: plan[turn]!.place, fixed, fantasy: false } };
-      };
       let set: Spots | null = null, before = emptySpots();
+      const turnAt = (turn: number): TurnNow => turnNow(plan, turn, placedCount(before), dealt.slice(dealtIn(plan, 0, turn), dealtIn(plan, 0, turn + 1)));
+      const propsAt = (turn: number, board: Spots) => {
+        const fixed = board.filter((c) => c !== null), { now, place, least } = turnAt(turn);
+        return { dealt: [...fixed, ...now], boards: [board] as [Spots], open: { turn, turns: 5, place, least, fixed, fantasy: false } };
+      };
       const { scene, props, u } = setUp(1, 0, { deadline: null, ...propsAt(0, before), hand: { cards: dealt.slice(0, 5), sort: null }, onSet: ([b]) => { set = b!; } }, game % 2 ? [390, 664] : [1280, 800]);
       for (let turn = 0; turn < 5; turn++) {
         const now = propsAt(turn, before);
@@ -837,10 +834,10 @@ describe('open face', () => {
         scene.layout();
         set = null;
         for (let i = 0; i < 700 || (!set && i < 20_000); i++) {
-          const { cards, layout: at, complete, phase } = scene.snapshot(), n = cards.hand.length;
+          const { cards, layout: at, complete, toPlace: missing, phase } = scene.snapshot(), n = cards.hand.length;
           expectAllThere(cards, now.dealt);
           before.forEach((c, spot) => { if (c && cards.boards[0]![spot] !== c) throw new Error('a placed card moved'); });
-          if (phase === 'play') expect(complete).toBe(now.dealt.length - n - now.open.fixed.length === now.open.place);
+          if (phase === 'play') expect([missing, complete]).toEqual([toPlace(cards.boards[0]!, turnAt(turn)), isLegalTurn(cards.boards[0]!, before, turnAt(turn), true)]);
           const [x, y] = roll(6) === 0 ? [roll(u.W), roll(u.H)] : roll(2) && n ? handXY(at!, roll(n), n) : spotXY(at!, 0, roll(13)), kind = roll(100);
           if (kind < 30) scene.down(x, y, finger('pointerdown'));
           else if (kind < 55) scene.move(x, y, finger('pointermove'));
@@ -848,23 +845,44 @@ describe('open face', () => {
           else if (kind < 94) scene.press(roll(2) ? { hand: roll(5) } : { board: 0, spot: roll(13) });
           else if (kind < 95) scene.sortBy('rank');
           else if (kind < 96) scene.clear();
-          else if (kind < 97) { scene.fill(); expect(scene.canFill()).toBe(false); }
+          else if (kind < 97 && roll(5) === 0) { const was = missing; scene.fill(); if (was > 0 && phase === 'play' && scene.fills) expect(scene.snapshot().toPlace <= 0 || scene.snapshot().dragging).toBe(true); }
           else if (i > 690) scene.setHand();
           scene.step(1 / 60);
           if (set) break;
         }
-        expect(isLegalTurn(set, before, now.dealt.slice(now.open.fixed.length), now.open.place)).toBe(true);
+        expect(isLegalTurn(set, before, turnAt(turn), true)).toBe(true);
+        if (!turn && placedCount(set!) < 5) fewer++;
         before = set!;
       }
       expect(before.every(Boolean)).toBe(true);
     }
+    expect(fewer).toBeGreaterThan(3); // some of the first five were thrown away
+  });
+
+  it('the button fills where nothing is chosen for you, and not where it would pick the discard', () => {
+    const dealt = shuffle(DECK, dice(3)), at = (turn: number, n: number) => {
+      const board = emptySpots().map((_, i) => (i < n ? dealt[i]! : null)), now = dealt.slice(20, turn ? 23 : 25), { place, least } = turnNow(OPEN_TURNS.pineapple, turn, n, now);
+      return setUp(1, 0, { dealt: [...dealt.slice(0, n), ...now], boards: [board], deadline: null, hand: { cards: now, sort: null }, open: { turn, turns: 5, place, least, fixed: dealt.slice(0, n), fantasy: false } }).scene;
+    };
+    const first = at(0, 0);
+    first.fill();
+    expect(first.snapshot()).toMatchObject({ toPlace: 0, complete: true, filling: true, cards: { hand: [] } });
+    first.setHand(); // a second quick tap, while the cards fly
+    expect(first.snapshot().phase).toBe('play');
+    const two = at(1, 5), was = two.snapshot().cards;
+    expect([two.fills, two.canFill()]).toEqual([false, false]);
+    two.fill();
+    expect(two.snapshot().cards).toBe(was);
+    const all = at(4, 10); // all three have to go down
+    all.fill();
+    expect(all.snapshot()).toMatchObject({ complete: true, cards: { hand: [] } });
   });
 
   it('with friends: waits, takes its turn, and never lets another’s clock end it', () => {
-    const plan = OPEN_TURNS.pineapple, dealt = shuffle(DECK, dice(7)), me = dealt.slice(0, 17), board: Spots = emptySpots().map((_, i) => (i < 5 ? me[i]! : null)), theirs = emptySpots().with(0, dealt[20]!);
+    const dealt = shuffle(DECK, dice(7)), me = dealt.slice(0, 17), board: Spots = emptySpots().map((_, i) => (i < 5 ? me[i]! : null)), theirs = emptySpots().with(0, dealt[20]!);
     const at = (turn: number, now: Card[], isSet: boolean, whose: number) => ({
       dealt: [...me.slice(0, 5), ...now], boards: [board] as [Spots], isSet, deadline: Date.now() + 20, clock: 30,
-      open: { turn, turns: 5, place: plan[turn]!.place, fixed: me.slice(0, 5), fantasy: false, round: { deal: 1, dealer: 0, turn: whose, you: 0 } },
+      open: { turn, turns: 5, place: 2, least: 2, fixed: me.slice(0, 5), fantasy: false, round: { deal: 1, dealer: 0, turn: whose, you: 0 } },
     });
     const { scene, props } = setUp(1, 1, at(1, [], true, 1));
     expect(scene.snapshot()).toMatchObject({ phase: 'wait', cards: { hand: [] } });

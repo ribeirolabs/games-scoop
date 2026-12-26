@@ -8,8 +8,8 @@ export type Rarity = 'common' | 'medium' | 'rare';
 
 /** Every number to tune, in one place. */
 export const SLEEVE = {
-  /** Points of the run at which you pick a card. */
-  marks: [20, 45, 75],
+  /** Points of the run at which you pick a card, for each number of cards: more cards make more points. */
+  marks: { 13: [20, 45, 75], 15: [20, 45, 75], 17: [20, 45, 75] } satisfies Record<Cards, readonly number[]> as Record<Cards, readonly number[]>,
   /** The most you can hold. */
   held: 2,
   /** Face down to pick from, and how many of those are blank. */

@@ -130,7 +130,7 @@ describe('winning one', () => {
     const run = end(holding(held));
     return { ...run, sleeve: { ...run.sleeve!, passed }, done: [{ ...run.done[0]!, points }] };
   };
-  const [first, second, third] = SLEEVE.marks;
+  const [first, second, third] = SLEEVE.marks[15] as [number, number, number];
   it('at a mark and not before, and never twice', () => {
     expect(goOn(at(first - 1), NONE).sleeve!.win).toBeNull();
     const won = goOn(at(first), chance(['loose', null, 'look']));

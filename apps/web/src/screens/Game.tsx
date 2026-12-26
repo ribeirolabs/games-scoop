@@ -5,9 +5,9 @@ import { playMusic } from '../kit/music.ts';
 import { MatchEndScreen } from '../show/MatchEndScreen.tsx';
 import { ShowdownScreen } from '../show/ShowdownScreen.tsx';
 import { StandingsScreen } from '../show/StandingsScreen.tsx';
-import { cardsFor, onSolo, readRun } from '../solo/records.ts';
+import { cardsFor, giveUpHand, onSolo, readRun } from '../solo/records.ts';
 import { SoloGame } from '../solo/SoloGame.tsx';
-import { lengthOf, unitOf, type Mode } from '../solo/run.ts';
+import { inFantasy, lengthOf, unitOf, type Mode } from '../solo/run.ts';
 import { ArrangeScreen } from '../table/ArrangeScreen.tsx';
 import { text } from '../text/index.ts';
 import { Button, Dialog, useLanding } from '../ui/index.ts';
@@ -40,8 +40,9 @@ export function Solo({ mode, cards: asked }: { mode: Mode; cards: Cards | null }
       <Overtaken game={game} onCatchUp={() => setCaught(caught + 1)} />
       {menu && run && (
         <GameMenu
-          heading={`${text.menus.alone[mode]}. ${text.solo.heading[unitOf(mode)](Math.max(1, run.done.length + (run.deal ? 1 : 0)), lengthOf(mode))}`} deadline={null}
-          leave={text.menus.game.home} leaveSay={text.menus.game.soloKept} onLeave={home} onClose={() => setMenu(false)}
+          heading={`${text.menus.alone[mode === 'open' ? 'openFace' : mode]}. ${text.solo.heading[unitOf(mode)](Math.max(1, run.done.length + (run.deal ? 1 : 0)), lengthOf(mode))}`} deadline={null}
+          leave={text.menus.game.home} leaveSay={text.menus.game.soloKept} onLeave={home}
+          onGiveUp={mode === 'open' && run.deal && !inFantasy(run) ? () => { giveUpHand(game, run.deal!.id); setMenu(false); } : undefined} onClose={() => setMenu(false)}
         />
       )}
     </>
@@ -157,7 +158,7 @@ export function LiveTable({ view, clockOffset, send, onLeave, onAskLeave = onLea
           <ArrangeScreen
             // The cards tell one match's round 3 from the next one's.
             dealId={view.open ? `${view.code}-open-${view.open.deal}` : `${view.code}-${round}-${hand!.dealt.join('')}`} dealt={hand!.dealt} boards={[hand!.spots]}
-            open={hand!.open && view.open && { ...hand!.open, fantasy: !!me.fantasy, round: { ...view.open, you } }}
+            open={hand!.open && view.open && { ...hand!.open, fantasy: !!me.fantasy, gaveUp: me.gaveUp, round: { ...view.open, you } }}
             // Fantasyland has no clock of its own while the others take their turns.
             deadline={view.open && me.fantasy && view.open.turn !== null ? null : local(view.deadline) ?? Date.now() + settings.clock * 1000}
             clock={!view.open ? settings.clock : settings.turn * (view.open.turn === null ? FANTASY_TURNS : 1)} isSet={me.set || (!!view.open && !me.fantasy && view.open.turn !== you)}
@@ -183,7 +184,7 @@ export function LiveTable({ view, clockOffset, send, onLeave, onAskLeave = onLea
       <SignalNews view={view} clockOffset={clockOffset} silent={shown === 'arrange' || shown === 'stopped'} />
       <NewDeal view={view} />
       {shown === 'standings' && !!showdown?.fantasy?.length && <Fantasyland key={round} names={showdown.fantasy.map((n) => (n === you ? text.common.you : seats.find((s) => s.seat === n)?.name ?? ''))} />}
-      {menu && <GameMenu heading={text.menus.game.round(round, settings.rounds)} deadline={phase === 'arranging' && (!hand || !mine) ? null : local(view.deadline)} leave={text.menus.game.leave} onLeave={leaveFromMenu} onClose={() => setMenu(false)} />}
+      {menu && <GameMenu heading={text.menus.game.round(round, settings.rounds)} deadline={phase === 'arranging' && (!hand || !mine) ? null : local(view.deadline)} leave={text.menus.game.leave} onLeave={leaveFromMenu} onGiveUp={hand?.open && !me.away && !me.set && !me.fantasy ? () => { send({ type: 'give-up', round }); setMenu(false); } : undefined} onClose={() => setMenu(false)} />}
     </div>
   );
 }

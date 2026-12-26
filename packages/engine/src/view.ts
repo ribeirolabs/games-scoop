@@ -40,7 +40,7 @@ function seatView(t: Table, s: Seat): SeatView {
     // In open face only what is set for good counts. What they are thinking of is theirs.
     placed: s.hand ? placedCount(s.hand.open && !s.hand.open.fantasy ? s.hand.open.before : s.hand.spots) : 0,
     total: s.total,
-    ...(s.hand?.open && { board: openBoard(s.hand.open), fantasy: s.hand.open.fantasy }),
+    ...(s.hand?.open && { board: openBoard(s.hand.open), fantasy: s.hand.open.fantasy, ...(s.hand.open.gaveUp && { gaveUp: true }) }),
   };
 }
 

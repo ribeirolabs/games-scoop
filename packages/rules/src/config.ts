@@ -27,6 +27,12 @@ export const DEFAULT_SETTINGS: TableSettings = { rounds: 10, clock: 90, seats: 4
 export const isClock = (value: unknown): value is number =>
   Number.isInteger(value) && (value as number) >= CLOCK.min && (value as number) <= CLOCK.max && (value as number) % CLOCK.step === 0;
 
+/**
+ * Open face with friends is built and tested, and waits for Igor's yes: they play it alone first. While this is false no
+ * table can be set to it, neither in the menus nor by asking the server. true turns it on everywhere.
+ */
+export const OPEN_WITH_FRIENDS: boolean = false;
+
 /** Seconds for one turn of open face: a few cards, so much less than a whole hand. */
 export const TURN_CLOCK = { min: 15, max: 90, step: 5 } as const;
 export const isTurnClock = (value: unknown): value is number =>

@@ -11,8 +11,9 @@
 .tb-button:active:enabled:not(:where([aria-disabled=true])) { transform: translateY(4px); box-shadow: 0 -4px 0 var(--panel-shade); }
 .tb-button:disabled, .tb-button[aria-disabled=true] { color: #a798b4; cursor: default; }
 .tb-set, .tb-edit { flex: 1.9; font-size: 1.2em; }
-.tb-set:enabled { background: var(--gold); color: var(--ink); box-shadow: 0 -4px 0 var(--gold), 0 4px 0 var(--gold-shade); }
-.tb-set:active:enabled { box-shadow: 0 -4px 0 var(--gold); }
+.tb-set[data-fill]:enabled { background: #4c3b5e; box-shadow: 0 -4px 0 #4c3b5e, 0 4px 0 var(--panel-low); }
+.tb-set:enabled:not([data-fill]) { background: var(--gold); color: var(--ink); box-shadow: 0 -4px 0 var(--gold), 0 4px 0 var(--gold-shade); }
+.tb-set:active:enabled:not([data-fill]) { box-shadow: 0 -4px 0 var(--gold); }
 .tb-edit { background: #4c3b5e; box-shadow: 0 -4px 0 #4c3b5e, 0 4px 0 var(--panel-low); }
 .tb-ask { display: grid; place-items: center; z-index: 2; }
 .tb-ask > div { pointer-events: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; padding: 18px 18px 22px; background: var(--night); box-shadow: 0 0 0 4px var(--panel-edge), 0 8px 0 4px #0a060f; }

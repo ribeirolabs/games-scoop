@@ -43,6 +43,8 @@ export interface SeatView {
   board?: Spots;
   /** Plays this hand of open face in Fantasyland. */
   fantasy?: boolean;
+  /** Gave up this hand of open face, which is a foul. */
+  gaveUp?: boolean;
 }
 
 /** Your hand of open face. `dealt` in `MyHand` is then what is on your board for good and, in your turn, the cards that came with it. */
@@ -50,8 +52,9 @@ export interface OpenHand {
   /** From 0. While you wait for your next one it is already that one. */
   turn: number;
   turns: number;
-  /** How many cards of this turn are to be placed, exactly. */
+  /** How many of the cards that came this turn are to be placed: `least` at least, `place` at most. */
   place: number;
+  least: number;
   /** On the board for good. */
   fixed: Card[];
 }
@@ -133,6 +136,8 @@ export type ClientMessage =
   | { type: 'arrange'; round: number; spots: Spots; /** Open face: which of your turns, so that a late one is not taken for the next. */ turn?: number }
   /** In open face, the end of your turn. It cannot be taken back, except in Fantasyland. */
   | { type: 'set'; round: number; spots: Spots; turn?: number }
+  /** Open face: ends your hand as a foul, in your turn or not. It cannot be taken back. */
+  | { type: 'give-up'; round: number }
   /** Take a set hand back, while someone is still arranging. */
   | { type: 'edit'; round: number }
   /**

@@ -36,7 +36,6 @@ export const en = {
     askReset: 'Reset the table?',
     askResetBoth: 'Reset both hands?',
     keep: 'Keep',
-    hintFill: 'Hold your hand to fill the rest',
     /** Cards from the hand are selected, with every spot filled. */
     hintSwap: { tap: 'Tap a card or a row to swap', click: 'Click a card or a row to swap' },
     /** Cards on the table are selected. This is where the hand is. */
@@ -120,7 +119,16 @@ export const en = {
     turn: (n: number, of: number) => `Turn ${n} of ${of}.`,
     fantasyland: 'Fantasyland',
     tooMany: (n: number) => (n === 1 ? 'One too many' : `${n} too many`),
-    ready: (leftOut: number) => (leftOut === 0 ? 'Ready' : `Ready, ${leftOut} goes out`),
+    /** Place this many of the cards that came: "Place 2, 1 goes out", "Place 2 or all 3", "Place 3, 4 or all 5", "Place all 3". */
+    asks: (least: number, most: number, came: number) => {
+      if (came === 1) return 'Place it';
+      if (least === most) return most === came ? `Place all ${came}` : `Place ${most}, ${came - most} ${came - most === 1 ? 'goes' : 'go'} out`;
+      const some = Array.from({ length: most - least }, (_, i) => least + i).join(', ');
+      return `Place ${some} or ${most === came ? 'all ' : ''}${most}`;
+    },
+    atLeast: (n: number) => (n === 1 ? 'At least 1 more' : `Place at least ${n}`),
+    ready: (leftOut: number) => (leftOut === 0 ? 'Ready' : `Ready, ${leftOut} ${leftOut === 1 ? 'goes' : 'go'} out`),
+    giveUp: 'Give up this hand', giveUpSay: 'It counts as a foul.', theyGaveUp: 'gave up', gaveUp: 'You gave up', gaveUpWhy: 'You gave up. No points.',
     takeBack: 'Take back', askReset: 'Take them back?',
     hintReset: 'Hold the table to take them back',
     /** Under a hand that opens it. */
@@ -320,9 +328,9 @@ export const en = {
       ],
       which: 'The game', closed: 'All at once', open: 'Open face',
       openSteps: [
-        { title: 'Five cards first', say: 'Place all five, in any row: 3 on top, 5 in the middle, 5 at the bottom. A card you have set stays where it is.' },
-        { title: 'Then three at a time', say: 'Place two and leave one out, four times. With four players it is one at a time, and all are placed. Rows, fouls, points and bonuses are the same as ever.' },
-        { title: 'Fantasyland', say: 'Queens or better on top, and no foul: your next hand comes all at once, 14 cards for 13 spots. Three of a kind on top or four at the bottom, and you stay.' },
+        { title: 'Five cards first', say: 'Place at least three, in any row: 3 on top, 5 in the middle, 5 at the bottom. The rest is thrown away. A card you have set stays where it is.' },
+        { title: 'Then three at a time', say: 'Place two and leave one out, four times. For each card you threw away at the start, one turn takes all three.' },
+        { title: 'Fantasyland', say: 'Queens or better on top, and no foul: your next hand comes all at once, 14 cards for 13 spots. Three of a kind on top or four at the bottom, and you stay. The points are the same as ever.' },
       ],
       comes: 'Three come', placed: 'two go down', out: 'one goes out',
       pair: 'Pair', straight: 'beaten by a straight', flush: 'beaten by a flush',

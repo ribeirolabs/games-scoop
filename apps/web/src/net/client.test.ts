@@ -283,7 +283,7 @@ test('a card placed just before the page closes or reloads is still sent', () =>
 });
 
 test('open face: a turn is sent with its number, may leave spots empty, and is forgotten with the next one', () => {
-  const open = (turn: number, fixed = 0): Partial<TableView> => ({ open: { deal: 1, dealer: 1, turn: 0 }, hand: { dealt, spots: spots(fixed), open: { turn, turns: 5, place: turn ? 2 : 5, fixed: dealt.slice(0, fixed) } } });
+  const open = (turn: number, fixed = 0): Partial<TableView> => ({ open: { deal: 1, dealer: 1, turn: 0 }, hand: { dealt, spots: spots(fixed), open: { turn, turns: 5, place: turn ? 2 : 5, least: turn ? 2 : 3, fixed: dealt.slice(0, fixed) } } });
   comeIn(view(open(0)));
   expect(last().said('hello')).toMatchObject([{ open: true }]);
   client.send({ type: 'arrange', round: 1, spots: spots(3), turn: 0 });
