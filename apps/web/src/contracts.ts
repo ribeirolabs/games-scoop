@@ -3,8 +3,10 @@
  * Each part exports a React component that fills its parent and takes exactly these props.
  */
 import type { ClientMessage, ErrorCode, Face, MatchFacts, SeatIndex, SeatView, Showdown, TableView } from '@scoop/protocol';
-import type { Cards, Spots, TableSettings } from '@scoop/rules';
+import type { Mode } from '@scoop/player';
+import type { Cards, Special, Spots, TableSettings } from '@scoop/rules';
 import type { Card } from 'poker-hands';
+import type { Use } from './solo/sleeve.ts';
 import type { Earned } from './xp/xp.ts';
 
 /** A solo run so far. Finished hands only. A round of two hands counts as one. */
@@ -23,6 +25,31 @@ export interface SoloRun {
 
 /** The cards still in the hand, left to right, and what they were last sorted by. */
 export interface HandOrder { cards: Card[]; sort: 'rank' | 'suit' | null }
+
+/** The special cards at the table. */
+export interface TableSleeve {
+  /** Whose points these are: the edge goes on from where it was. */
+  runId: string;
+  /** Points of the run at which one is won. */
+  marks: readonly number[];
+  /** What the run had before its last hand. */
+  before: number;
+  held: readonly { card: Special; use: Use }[];
+  /** The last one was just won, and falls into the corner. */
+  fresh: boolean;
+  /** The lights were down until now. */
+  dusk: boolean;
+  /** Double or nothing lies on this hand. */
+  double: boolean;
+  /**
+   * A mark was passed, and no hand is dealt yet: only the table, laid out for this many cards. `onMark` hears where the points
+   * go past it, in pixels of the page.
+   */
+  between?: number | undefined;
+  onMark?(x: number, y: number): void;
+  onSwap(at: number, cards: readonly Card[]): void;
+  onPlay(at: number): void;
+}
 
 /** One turn of open face. */
 export interface OpenTable {
@@ -76,6 +103,8 @@ export interface ArrangeProps {
   barFrom?: number | undefined;
   /** Alone: how the run is going. */
   run?: SoloRun;
+  /** Alone, with special cards. Goes with `barFrom`. */
+  sleeve?: TableSleeve | undefined;
   /** Every change, unthrottled. */
   onArrange(boards: Spots[]): void;
   /** The deal has begun, or the cards in the hand changed. */
@@ -126,7 +155,7 @@ export interface MatchEndProps {
 
 /** src/solo/SoloGame.tsx: every solo mode, start to finish. */
 export interface SoloProps {
-  mode: 'one' | 'two' | 'open';
+  mode: Mode;
   /** For each hand on the table. */
   cards: Cards;
   onHome(): void;

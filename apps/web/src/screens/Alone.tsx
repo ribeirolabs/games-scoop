@@ -1,7 +1,8 @@
 import { parseCards } from 'poker-hands';
-import { CARDS_OPTIONS, SOLO_RUN } from '@scoop/rules';
+import { CARDS_OPTIONS, SOLO_RUN, type Special } from '@scoop/rules';
 import { useState, type ReactNode } from 'react';
-import { chooseCards, resetRecords, runInProgress, useAnyRecords, useCards, useRecords } from '../solo/records.ts';
+import { spriteUrl } from '../kit/sprites.ts';
+import { chooseCards, chooseSpecial, resetRecords, runInProgress, useAnyRecords, useCards, useRecords, useSpecial } from '../solo/records.ts';
 import { cardsIn, GAMES, OPEN_CARDS, type Mode as Kind } from '../solo/run.ts';
 import { text } from '../text/index.ts';
 import { BackLink, Button, ButtonLink, CardRow, Choice, Dialog, Page, useWide } from '../ui/index.ts';
@@ -11,8 +12,8 @@ const board = [top, straight, flush];
 const second = [parseCards('As 9c 4s'), parseCards('Js Jd 5s 5d Tc'), parseCards('Kc Ks Kd 2s 2d')];
 
 export function Alone() {
-  const t = text.menus.alone, wide = useWide(), cards = useCards(), { one, two } = useRecords(cards), { open: face } = useRecords(OPEN_CARDS);
-  const open = CARDS_OPTIONS.filter((n) => n !== cards && (runInProgress({ mode: 'one', cards: n }) || runInProgress({ mode: 'two', cards: n })));
+  const t = text.menus.alone, wide = useWide(), cards = useCards(), special = useSpecial('one'), { two, ...all } = useRecords(cards), kind = special ? 'sleeve' : 'one', one = all[kind], { open: face } = useRecords(OPEN_CARDS);
+  const open = CARDS_OPTIONS.filter((n) => n !== cards && (['one', 'sleeve', 'two'] as const).some((mode) => runInProgress({ mode, cards: n })));
   const start = (mode: Kind) => <ButtonLink to={mode === 'open' ? '#/alone/open' : `#/alone/${mode}/${cards}`} look="gold" height={wide ? 56 : 48}>{runInProgress({ mode, cards: mode === 'open' ? OPEN_CARDS : cards }) ? t.carryOn : wide ? t.start : t.startShort}</ButtonLink>;
   return (
     <Page back={<BackLink />} title={t.title} className="alone">
@@ -21,11 +22,15 @@ export function Alone() {
         <p className="quiet" role="status">{t.cardsSay(cards)}{open.map((n) => ` ${t.open(n)}`)}</p>
       </div>
       <div className="modes">
-        <section className="mode">
+        <section className="mode mode-kinds">
           <div className="mode-cards">
-            {wide ? <><CardRow cards={top} size={1.5} gap={5} /><CardRow cards={flush} size={1.5} gap={5} /></> : <CardRow cards={parseCards('Ks Qh Jd Ac')} size={1.5} gap={6} />}
+            {(wide ? flush : parseCards('Ks Qh Jd Ac')).slice(0, special ? 3 : 5).map((card) => <CardRow key={card} cards={[card]} size={1.5} />)}
+            {special && <SpecialPair of={['look', 'change']} />}
           </div>
-          <Mode name={t.one} say={(wide ? t.oneSay : t.oneShort)(cardsIn({ mode: 'one', cards }), SOLO_RUN.one)} records={wide ? [[t.bestHand, one.bestHand], [t.bestRun, one.bestRun]] : [[t.bestRun, one.bestRun]]}>{start('one')}</Mode>
+          <Mode name={t.one} say={(wide ? t.oneSay : t.oneShort)(cardsIn({ mode: 'one', cards }), SOLO_RUN.one)} records={wide ? [[t.bestHand, one.bestHand], [t.bestRun, one.bestRun]] : [[t.bestRun, one.bestRun]]}>
+            <Kind special={special} onPick={(on) => chooseSpecial('one', on)} />
+            {start(kind)}
+          </Mode>
         </section>
         <section className="mode">
           <div className="mode-cards two">
@@ -45,6 +50,13 @@ export function Alone() {
     </Page>
   );
 }
+
+const SpecialPair = ({ of }: { of: [Special, Special] }) => <div className="special-pair" aria-hidden="true">{of.map((card) => <img key={card} src={spriteUrl(`special-${card}`)} alt="" draggable={false} />)}</div>;
+/** With or without special cards, for a game that can have them. */
+const Kind = ({ special, onPick }: { special: boolean; onPick(special: boolean): void }) => {
+  const t = text.menus.alone;
+  return <Choice label={t.kind} value={special} options={[{ value: false, label: t.plain }, { value: true, label: t.special }]} onPick={onPick} />;
+};
 
 /** Only there when there is something to reset. */
 function ResetRecords() {

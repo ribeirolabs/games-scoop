@@ -17,7 +17,7 @@ const oldRun = (more: Partial<Run> = {}) => ({
 });
 const oldRecords = { one: { bestHand: 40, bestRun: 160 }, two: { bestRound: 77, lastRun: 210 } };
 /** As read now, with open face, which nobody had played. */
-const oldRead = { ...oldRecords, open: { bestHand: null, bestRun: null } };
+const oldRead = { ...oldRecords, open: { bestHand: null, bestRun: null }, sleeve: { bestHand: null, bestRun: null } };
 
 /** Hears what the browser says when another tab saves. */
 let storage: (e: { key: string | null }) => void;
@@ -50,7 +50,8 @@ describe('records from before the choice of cards', () => {
     save('scoop.solo.run.one', oldRun());
     const solo = await open();
     solo.setHand(one(13), 'old-1', [GOOD]);
-    expect(read('scoop.solo.records')).toEqual({ ...oldRead, one: { bestHand: 18, bestRun: 160 } });
+    const { sleeve: _, ...written } = oldRead; // those have a name of their own
+    expect(read('scoop.solo.records')).toEqual({ ...written, one: { bestHand: 18, bestRun: 160 } });
   });
 });
 
@@ -176,7 +177,7 @@ describe('no clock', () => {
 
 describe('reset', () => {
   const KEYS = [13, 15, 17].map((n) => (n === 13 ? 'scoop.solo.records' : `scoop.solo.records.${n}`));
-  const NONE = { one: { bestHand: null, bestRun: null }, two: { bestRound: null, lastRun: null }, open: { bestHand: null, bestRun: null } };
+  const NONE = { one: { bestHand: null, bestRun: null }, two: { bestRound: null, lastRun: null }, open: { bestHand: null, bestRun: null }, sleeve: { bestHand: null, bestRun: null } };
   const done = (points: number, bestBefore: number | null) => ({ id: 'x', dealt: GOOD, boards: [{ spots: GOOD, status: 'played', bonuses: [0, 12, 6], points }], points, bestBefore });
 
   it('is offered for any one record, and for nothing else', async () => {

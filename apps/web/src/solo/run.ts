@@ -1,14 +1,14 @@
 import type { Card } from 'poker-hands';
 import { OPEN_CARDS, openPlans, type BoardResult, type Done, type HandStatus, type Mode, type Run } from '@scoop/player';
 import type { HandOrder } from '../contracts.ts';
-import { CARDS_OPTIONS, dealtIn, emptySpots, isFoul, isLegalTurn, isLegalPlacement, placedCount, rowBonuses, rowsFromSpots, SOLO_RUN, SPOT_COUNT, streakPays, turnNow, type Cards, type Spots, type Turn, type TurnNow } from '@scoop/rules';
+import { CARDS_OPTIONS, dealtIn, emptySpots, hasSpecials, isFoul, isLegalTurn, isLegalPlacement, placedCount, rowBonuses, rowsFromSpots, SLEEVE, SOLO_RUN, SPOT_COUNT, streakPays, turnNow, type Cards, type Spots, type Turn, type TurnNow, withMore } from '@scoop/rules';
 
 /**
  * A solo run, with no screen or storage of its own. Everything returns a new run.
  * There is no clock: a hand waits until it is set. The deal is part of the run, so closing the app does not change the cards.
  */
 export { OPEN_CARDS } from '@scoop/player';
-export type { BoardResult, Deal, Done, HandStatus, Mode, Run } from '@scoop/player';
+export type { BoardResult, Deal, Done, HandStatus, Mode, Run, Sleeve } from '@scoop/player';
 /** What a run is played with, start to end. `cards` is for each board, and 13 of them are placed. */
 export interface Game { mode: Mode; cards: Cards }
 export interface Records {
@@ -16,15 +16,17 @@ export interface Records {
   two: { bestRound: number | null; lastRun: number | null };
   /** Open face. Only kept with `OPEN_CARDS`. */
   open: { bestHand: number | null; bestRun: number | null };
+  /** One hand with special cards. */
+  sleeve: { bestHand: number | null; bestRun: number | null };
 }
 /** Everything there is to play alone. */
-export const GAMES: readonly Game[] = [...CARDS_OPTIONS.flatMap((cards): Game[] => [{ mode: 'one', cards }, { mode: 'two', cards }]), { mode: 'open', cards: OPEN_CARDS }];
+export const GAMES: readonly Game[] = [...CARDS_OPTIONS.flatMap((cards): Game[] => [{ mode: 'one', cards }, { mode: 'two', cards }, { mode: 'sleeve', cards }]), { mode: 'open', cards: OPEN_CARDS }];
 
-export const NO_RECORDS: Records = { one: { bestHand: null, bestRun: null }, two: { bestRound: null, lastRun: null }, open: { bestHand: null, bestRun: null } };
+export const NO_RECORDS: Records = { one: { bestHand: null, bestRun: null }, two: { bestRound: null, lastRun: null }, open: { bestHand: null, bestRun: null }, sleeve: { bestHand: null, bestRun: null } };
 /** The best hand, or round of two, and the best run. No best run is kept for rounds. */
 export const bestOf = (mode: Mode, records: Records): { hand: number | null; run: number | null } =>
   mode === 'two' ? { hand: records.two.bestRound, run: null } : { hand: records[mode].bestHand, run: records[mode].bestRun };
-/** Open face counts in hands, like one hand. */
+/** Open face counts in hands, like one hand, and so does one hand with special cards. */
 export const unitOf = (mode: Mode): 'one' | 'two' => (mode === 'two' ? 'two' : 'one');
 export const cardsIn = ({ mode, cards }: Game): number => (mode === 'two' ? 2 : 1) * cards;
 export const lengthOf = (mode: Mode): number => SOLO_RUN[mode];
@@ -46,12 +48,13 @@ export const isLast = (run: Run): boolean => run.done.length >= lengthOf(run.mod
 /** A first score is not a broken record, and neither is nothing. */
 export const beats = (points: number, before: number | null): boolean => before !== null && points > before;
 
-export const newRun = ({ mode, cards }: Game, id: string): Run => ({ version: 1, id, mode, cards, done: [], deal: null, bestRunBefore: null, over: false });
+export const newRun = ({ mode, cards }: Game, id: string): Run => ({ version: 1, id, mode, cards, done: [], deal: null, bestRunBefore: null, over: false, ...(hasSpecials(mode) && { sleeve: { step: 0, held: [], passed: 0, more: false, win: null } }) });
 
 /** Puts new cards on the table. Does nothing while a hand is out or once the run is full, so nobody gets a second deal. */
 export function deal(run: Run, shuffled: readonly Card[]): Run {
-  if (run.deal || isLast(run)) return run;
-  const plan = planOf(run), dealt = shuffled.slice(0, plan ? dealtIn(plan) : cardsIn(run));
+  const { sleeve } = run;
+  if (run.deal || sleeve?.win || isLast(run)) return run;
+  const plan = planOf(run), dealt = shuffled.slice(0, plan ? dealtIn(plan) : sleeve?.more ? withMore(run.cards) : cardsIn(run));
   return {
     ...run,
     deal: {
@@ -61,6 +64,7 @@ export function deal(run: Run, shuffled: readonly Card[]): Run {
       boards: run.mode === 'two' ? [emptySpots(), emptySpots()] : [emptySpots()],
       ...(plan && { turn: 0 }),
     },
+    ...(sleeve && { sleeve: { ...sleeve, step: sleeve.step + 1, more: false } }),
   };
 }
 
@@ -116,19 +120,27 @@ export function finish(run: Run, records: Records, boards: Spots[]): { run: Run;
 }
 function score(run: Run, records: Records, results: BoardResult[]): { run: Run; records: Records } {
   const at = run.deal!;
-  const points = results.reduce((sum, b) => sum + b.points, 0);
-  const { hand: before, run: bestRun } = bestOf(run.mode, records);
-  const next: Run = { ...run, deal: null, done: [...run.done, { id: at.id, dealt: at.dealt, boards: results, points, bestBefore: before }] };
-  const ended = isLast(next), total = totalOf(next);
-  if (ended) next.bestRunBefore = bestRun;
-  return {
-    run: next,
-    records:
-      run.mode === 'two'
-        ? { ...records, two: { bestRound: more(before, points), lastRun: ended ? total : records.two.lastRun } }
-        : { ...records, [run.mode]: { bestHand: more(before, points), bestRun: ended ? more(bestRun, total) : bestRun } },
-  };
+  const paid = results.reduce((sum, b) => sum + b.points, 0), points = !at.double ? paid : results[0]!.status === 'foul' ? -SLEEVE.foul : paid * SLEEVE.times;
+  const { hand: before, run: bestRun } = bestOf(run.mode, records), extra = { ...(at.out && { out: at.out }), ...(at.double && { double: at.double }), ...(at.again && { again: at.again }) };
+  const next: Run = { ...run, deal: null, done: [...run.done, { id: at.id, dealt: at.dealt, boards: results, points, bestBefore: before, ...extra }], ...(run.sleeve && { sleeve: { ...run.sleeve, step: run.sleeve.step + 1 } }) };
+  if (isLast(next)) next.bestRunBefore = bestRun;
+  return { run: next, records: isPending(next) ? records : count(next, records) };
 }
+/** The records with the last hand of this run in them. Doing it twice changes nothing. */
+export function count(run: Run, records: Records): Records {
+  const points = run.done.at(-1)?.points;
+  if (points === undefined || run.deal) return records;
+  const { hand, run: bestRun } = bestOf(run.mode, records), ended = isLast(run), total = totalOf(run);
+  return run.mode === 'two'
+    ? { ...records, two: { bestRound: more(hand, points), lastRun: ended ? total : records.two.lastRun } }
+    : { ...records, [run.mode]: { bestHand: more(hand, points), bestRun: ended ? more(bestRun, total) : bestRun } };
+}
+/** The last hand can still be tried again with a card you hold. What it gave only counts once you go on, so that nothing has to be taken back. */
+export const isPending = ({ done, deal, over, sleeve }: Run): boolean =>
+  !!sleeve && !deal && !over && !sleeve.win && done.length > 0 && sleeve.held.some((card) => card === 'look' || (card === 'doubt' && isFouled(done.at(-1)!)));
+export const isFouled = (hand: Done): boolean => hand.boards.every((b) => b.status === 'foul');
+/** The hands whose result stands. */
+export const settled = (run: Run): Done[] => (isPending(run) ? run.done.slice(0, -1) : run.done);
 
 /** A run that no longer knows of any record from before it. Its cards and points stay. */
 export const forgetBests = (run: Run): Run => ({ ...run, bestRunBefore: null, done: run.done.map((d) => ({ ...d, bestBefore: null })) });

@@ -1,4 +1,5 @@
-import { EMPTY_DAYS, KEPT_DAYS, LIMITS, NOTHING, type Save, type SyncAnswer } from '@scoop/player';
+import { EMPTY_DAYS, endKey, KEPT_DAYS, LIMITS, NOTHING, type Run, type Save, type SyncAnswer } from '@scoop/player';
+import type { Card } from 'poker-hands';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { shelf } from './shelf.ts';
 
@@ -93,4 +94,20 @@ test('deleting leaves nothing', () => {
   sync(0, some({ hands: hands(40) }));
   expect(box.object.erase()).toBe(true);
   expect([box.kept.size, box.alarm, sync(0)]).toEqual([0, null, 'no-player']);
+});
+
+test('runs with special cards are kept apart, told like the rest, and an app from before them takes none away', () => {
+  const deck = 'As Ks Qs Js Ts 9s 8s 7s 6s 5s 4s 3s 2s Ah Kh'.split(' ') as Card[];
+  const run = { version: 1, id: 'r', mode: 'sleeve', cards: 15, done: [], deal: { id: 'r-1', dealt: deck, boards: [Array(13).fill(null)] }, bestRunBefore: null, over: false, sleeve: { step: 1, held: ['look'], passed: 1, more: false, win: null } } as Run;
+  box.object.create();
+  const { rev } = sync(0, some({ hands: hands(2), sleeves: { r: { at: 5, run } } })) as SyncAnswer;
+  box.sleep();
+  expect((sync(0) as SyncAnswer).save.sleeves).toEqual({ r: { at: 5, run } });
+  const { sleeves: _, ...old } = some({ hands: { zzzzzzzz: 20 }, set: { back: { at: 5, value: 'koi' } } });
+  expect(sync(rev, old)).toMatchObject({ rev: rev + 1 });
+  box.sleep();
+  expect((sync(0) as SyncAnswer).save).toMatchObject({ sleeves: { r: { run: { sleeve: { held: ['look'] } } } }, set: { back: { value: 'koi' } }, hands: { zzzzzzzz: 20 } });
+  // The end of it is among the hands, and takes it away.
+  sync(0, some({ hands: { [endKey('r')]: 0 } }));
+  expect((sync(0) as SyncAnswer).save.sleeves).toEqual({});
 });

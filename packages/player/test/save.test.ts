@@ -1,7 +1,7 @@
 import { DECK, shuffle } from 'poker-hands';
 import { emptySpots } from '@scoop/rules';
 import { describe, expect, it } from 'vitest';
-import { cleanPlayerCode, codeFromPath, endKey, further, isPlayerCode, LIMITS, merge, newPlayerCode, news, NOTHING, playerPath, readRun, readSave, showCode, type OpenRun, type Run, type Save } from '../src/index.ts';
+import { cleanPlayerCode, codeFromPath, endKey, further, isPlayerCode, LIMITS, merge, newPlayerCode, news, NOTHING, playerPath, readRun, readSave, showCode, type OpenRun, type Run, type Save, type Sleeve } from '../src/index.ts';
 
 /** Repeatable. */
 function dice(seed: number) {
@@ -18,6 +18,8 @@ const run = (id: string, played: number, dealt = true, d = dice(1)): Run => {
     deal: dealt ? { id: `${id}-${played + 1}`, dealt: hand(), boards: [emptySpots()] } : null,
   };
 };
+/** A run with special cards. `step` alone says how far it is. */
+const special = (id: string, step: number, played = 1, more: Partial<Sleeve> = {}): Run => ({ ...run(id, played), mode: 'sleeve', sleeve: { step, held: ['look'], passed: 1, more: false, win: null, ...more } });
 const some = (more: Partial<Save>): Save => ({ ...NOTHING, ...more });
 /** Anything two devices could come up with, from few enough names and times that they clash all the time. */
 function anySave(d: ReturnType<typeof dice>): Save {
@@ -25,10 +27,11 @@ function anySave(d: ReturnType<typeof dice>): Save {
   const ids = ['a', 'b', 'c'];
   return {
     set: pick(['name', 'back', 'place'], () => ({ at: d(3), value: `v${d(3)}` })),
-    hands: { ...pick(['aaaaaaaa', 'bbbbbbbb', 'cccccccc'], () => d(3)), ...pick(ids.map(endKey), () => 0) },
+    hands: { ...pick(['aaaaaaaa', 'bbbbbbbb', 'cccccccc'], () => d(3)), ...pick([...ids, ...ids.map((id) => `s${id}`)].map(endKey), () => 0) },
     told: pick(['back', 'room'], () => 1 + d(3)),
     solo: { resets: d(2), best: pick(['13.one.hand', '15.one.run'], () => d(4)), last: pick(['13', '15'], () => ({ at: d(3), value: d(3) })) },
     runs: Object.fromEntries(ids.filter(() => d(2)).map((id) => [id, { at: d(3), run: run(id, d(3), !!d(2), dice(d(3))) }])),
+    sleeves: Object.fromEntries(ids.filter(() => d(2)).map((id) => [`s${id}`, { at: d(3), run: special(`s${id}`, d(4), d(3)) }])),
   };
 }
 
@@ -155,5 +158,36 @@ describe('the code', () => {
     expect(codeFromPath('#/player/K7Q2-M9XD-4HTP')).toBe('K7Q2M9XD4HTP');
     expect(codeFromPath('#/player/K7Q2')).toBe('');
     expect(codeFromPath('#/t/K7Q2')).toBeNull();
+  });
+});
+
+describe('runs with special cards', () => {
+  const at = (at: number, run: Run): OpenRun => ({ at, run });
+  it('the one with more steps goes on, also when a hand is tried again', () => {
+    expect(further(at(9, special('a', 7, 4)), at(1, special('a', 8, 3))).at).toBe(1);
+    expect(further(at(9, special('a', 8, 3)), at(1, special('a', 8, 3))).at).toBe(9);
+  });
+  it('are read whole: what is held, what lies to pick from, what was swapped', () => {
+    const r = special('a', 5, 2, { held: ['change', 'change'], more: true }), pool = DECK.filter((c) => !r.deal!.dealt.includes(c));
+    const full: Run = { ...r, deal: { ...r.deal!, dealt: [...r.deal!.dealt, ...pool.slice(0, 2)], out: pool.slice(2, 5), double: true, again: 2 } };
+    for (const one of [r, full, { ...r, deal: null, sleeve: { ...r.sleeve!, win: { offered: ['sweep', null, 'doubt'], picked: 1 } } } satisfies Run]) expect(readRun(JSON.parse(JSON.stringify(one)))).toEqual(one);
+    const doubled = (points: number, status: 'played' | 'foul') => readRun({ ...r, done: [{ ...r.done[0], double: true, points, boards: [{ ...r.done[0]!.boards[0], status, ...(status === 'foul' && { bonuses: [0, 0, 0], points: 0 }) }] }] });
+    expect(doubled(4, 'played')!.done[0]).toMatchObject({ points: 4, double: true });
+    expect(doubled(-10, 'foul')!.done[0]!.points).toBe(-10);
+    for (const odd of [doubled(2, 'played'), doubled(-10, 'played'), doubled(4, 'foul')]) expect(odd).toBeNull();
+  });
+  it('nothing odd gets in', () => {
+    const r = special('a', 5), s = r.sleeve!;
+    const { sleeve: _, ...none } = r;
+    for (const odd of [none, { ...r, sleeve: { ...s, held: ['joker'] } }, { ...r, sleeve: { ...s, step: -1 } }, { ...r, sleeve: { ...s, win: { offered: [null], picked: 1 } } }, { ...r, sleeve: { ...s, win: { offered: [null], picked: null } } },
+      { ...r, deal: { ...r.deal, out: [r.deal!.dealt[0]] } }, { ...r, deal: { ...r.deal, dealt: DECK.slice(0, 16) } }]) expect(readRun(odd)).toBeNull();
+    expect(readSave({ ...NOTHING, runs: { a: at(1, r) } })).toBeNull(); // never among the others
+    // One that cannot be read, from a newer game perhaps, leaves the rest of what was sent alone.
+    expect(readSave({ ...NOTHING, hands: { abcd1234: 24 }, sleeves: { a: at(1, r), b: { at: 1, run: { ...r, id: 'b', version: 2 } } } })).toEqual(some({ hands: { abcd1234: 24 }, sleeves: { a: at(1, r) } }));
+  });
+  it('a copy from before them has none, and takes none away', () => {
+    const { sleeves: _, ...old } = some({ hands: { abcd1234: 24 } }), read = readSave(old)!;
+    expect(read.sleeves).toEqual({});
+    expect(merge(some({ sleeves: { a: at(1, special('a', 5)) } }), read)).toEqual(some({ hands: { abcd1234: 24 }, sleeves: { a: at(1, special('a', 5)) } }));
   });
 });
