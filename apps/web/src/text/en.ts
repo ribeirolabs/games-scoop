@@ -40,7 +40,6 @@ export const en = {
     hintSwap: { tap: 'Tap a card or a row to swap', click: 'Click a card or a row to swap' },
     /** Cards on the table are selected. This is where the hand is. */
     hintBack: { tap: 'Tap here to take back', click: 'Click here to take back' },
-    hintReset: 'Hold the table to reset',
     fill: 'Fill the rest',
     hint: { tap: 'Drag the cards up, or tap them', click: 'Drag the cards up, or click them' },
     /** The first cards are selected. Never which row. */
@@ -135,7 +134,6 @@ export const en = {
     ready: (leftOut: number) => (leftOut === 0 ? 'Ready' : `Ready, ${leftOut} ${leftOut === 1 ? 'goes' : 'go'} out`),
     giveUp: 'Give up', askGiveUp: 'Give up this hand?', playOn: 'Play on', giveUpSay: 'It counts as a foul.', theyGaveUp: 'gave up', gaveUp: 'You gave up', gaveUpWhy: 'You gave up. No points.',
     takeBack: 'Take back', askReset: 'Take them back?',
-    hintReset: 'Hold the table to take them back',
     /** Hands without a foul, one after the other. On the table, and after the hand. */
     streak: (n: number) => `${n} in a row`, streakPays: (n: number, points: number) => `${n} in a row without a foul: +${points}`,
     foulStreak: 'A row beats the one below it. Streak over.', gaveUpStreak: 'You gave up. Streak over.',

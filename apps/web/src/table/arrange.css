@@ -21,8 +21,14 @@
 .tb-sort[aria-disabled=true] { cursor: default; }
 .tb-sort[aria-disabled=true] svg { opacity: .5; }
 .tb-sort:active:not([aria-disabled=true]) { padding: 4px 0 0; box-shadow: none; }
-.tb-guide { display: grid; place-items: center; padding: 0; background: var(--panel-shade); }
-.tb-guide:active { background: var(--panel-low); }
+/* What can be touched is larger than the key in it. */
+.tb-guide { padding: 0; background: none; }
+.tb-guide span { position: absolute; display: grid; place-items: center; background: var(--panel-shade); }
+.tb-guide:active:not([aria-disabled=true]) span { background: var(--panel-low); }
+.tb-guide:focus-visible { outline: none; }
+.tb-guide:focus-visible span { outline: 4px solid var(--cream); outline-offset: 1px; }
+.tb-back[aria-disabled=true] { cursor: default; }
+.tb-back[aria-disabled=true] svg { opacity: .5; }
 .tb-give-up { color: var(--cream); white-space: nowrap; }
 .give-up { width: min(380px, calc(100vw - 32px)); text-align: center; }
 .give-up::backdrop { background: rgba(12, 8, 18, .45); }

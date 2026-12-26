@@ -6,7 +6,7 @@ import type { Stage } from '../src/kit/index.ts';
 import { arrange, cardAt, clearBoards, emptyCount, fillRest, inOrder, isComplete, landing, moveTo, nextFree, place, sortHand, spotOf, strongestFirst, tap, together, toHand, whereIs, type Arrangement, type Place } from '../src/table/arrangement.ts';
 import { CORNER, cornerSize, handXY, layoutTable, nameBox, pointsSize, spotXY, type Rect } from '../src/table/layout.ts';
 import { cellXY, gridOf } from '../src/table/openBoards.ts';
-import { HOLD, Press } from '../src/table/hold.ts';
+import { PRESS } from '../src/table/press.ts';
 import { TableScene, type TableProps } from '../src/table/TableScene.ts';
 
 // The table is painted once on a canvas of its own. Nothing here looks at it.
@@ -254,6 +254,18 @@ function units(w: number, h: number) {
 /** What the clock covers: its frame, or its letters. */
 const clockOf = ({ clock: c }: ReturnType<typeof layoutTable>): Rect[] => (!c ? [] : c.box ? [c.box] : [{ x: c.x - c.size * 0.75, y: c.y - c.size * 0.36, w: c.size * 1.5, h: c.size * 0.72 }]);
 
+/** Menu, and Reset right under it: a small gap between what can be touched, a larger one between what is drawn, and clear of the marks on the table's edge. */
+function keysAreRight(at: ReturnType<typeof layoutTable>, scale: number) {
+  const { guide, back, menuKey, backKey } = at, inIt = (k: Rect, r: Rect) => k.x >= r.x - 0.01 && k.y >= r.y - 0.01 && k.x + k.w <= r.x + r.w + 0.01 && k.y + k.h <= r.y + r.h + 0.01;
+  expect([back!.x, back!.w, back!.h, backKey!.x, backKey!.w]).toEqual([guide.x, guide.w, guide.h, menuKey.x, menuKey.w]);
+  expect((back!.y - guide.y - guide.h) * scale).toBeCloseTo(4);
+  expect((backKey!.y - menuKey.y - menuKey.h) * scale).toBeGreaterThan(8);
+  expect([inIt(menuKey, guide), inIt(backKey!, back!)]).toEqual([true, true]);
+  if (at.kind === 'tall') expect(menuKey.y - at.tables[0]!.y).toBeGreaterThanOrEqual(22.5);
+  // On its side the table, its marks and the friends all end before them.
+  else for (const r of [...at.tables, ...at.panels]) expect((backKey!.x - r.x - r.w) * scale).toBeGreaterThan(4);
+}
+
 describe('layout, open face with friends', () => {
   const cases = SIZES.flatMap(([w, h]) => [1, 2, 3].flatMap((others) => [5, 14].map((cards) => [w, h, others, cards] as const)));
   it.each(cases)('%i by %i, %i others, %i cards: every board in sight, nothing on top of anything, and ranks big enough to read', (w, h, others, cards) => {
@@ -261,8 +273,10 @@ describe('layout, open face with friends', () => {
     const around = (x: number, y: number, k: number): Rect => ({ x: x - 29 * k, y: y - 43 * k, w: 58 * k, h: 86 * k });
     const hits = (a: Rect, b: Rect) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
     const mine = Array.from({ length: 13 }, (_, s) => around(...spotXY(at, 0, s), at.boardScale)), hand = Array.from({ length: cards }, (_, i) => { const [x, y] = handXY(at, i, cards); return around(x, y, at.handScale); });
-    const fixed = [at.guide, at.you, ...at.panels, at.status, at.main, ...Object.values(at.sorts), ...(at.reset ? [at.reset] : []), ...clockOf(at)];
+    const fixed = [at.guide, at.you, ...at.panels, at.status, at.main, ...Object.values(at.sorts), ...(at.reset ? [at.reset] : []), ...(at.back ? [at.back] : []), ...clockOf(at)];
     expect(at.panels).toHaveLength(others);
+    expect(!!at.back).toBe(!at.reset);
+    if (at.back) keysAreRight(at, u.scale);
     for (const r of [...mine, ...hand, ...fixed]) {
       expect(Math.min(r.x, r.y)).toBeGreaterThanOrEqual(-0.5);
       expect(r.x + r.w).toBeLessThanOrEqual(u.W + 0.5);
@@ -292,7 +306,7 @@ describe('layout', () => {
     const spots = Array.from({ length: at.tabs ? 1 : boards! }, (_, b) => Array.from({ length: 13 }, (_, s) => around(...spotXY(at, b, s), at.boardScale))).flat();
     const away = waiting && others! > 0 && at.kind === 'tall', count = boards! * each;
     const hand = away ? [] : Array.from({ length: count }, (_, i) => { const [x, y] = handXY(at, i, count); return around(x, y, at.handScale); });
-    const fixed = [at.guide, at.status, at.main, ...(away ? [] : Object.values(at.sorts)), ...(at.reset ? [at.reset] : []), ...clockOf(at), ...at.panels, ...(at.tabs ?? []), ...(at.shelf ? [at.shelf] : [])];
+    const fixed = [at.guide, at.status, at.main, ...(away ? [] : Object.values(at.sorts)), ...(at.reset ? [at.reset] : []), ...(at.back ? [at.back] : []), ...clockOf(at), ...at.panels, ...(at.tabs ?? []), ...(at.shelf ? [at.shelf] : [])];
     for (const r of [...spots, ...hand, ...fixed, at.you]) {
       expect(r.x).toBeGreaterThanOrEqual(-0.5);
       expect(r.y).toBeGreaterThanOrEqual(-0.5);
@@ -307,8 +321,10 @@ describe('layout', () => {
     if (at.kind === 'tall') for (const q of [...spots, ...hand, ...fixed]) expect(hits(at.you, q)).toBe(false);
     if (at.shelf) for (const r of [at.you, at.tables[0]!]) expect(hits(r, at.shelf)).toBe(false);
     if (boards === 1 && !others && at.kind === 'wide' && h >= 390) expect(at.shelf).not.toBeNull();
-    // A computer, or a tablet on its side, has a button for Reset.
+    // A computer, or a tablet on its side, has Reset in the bar. Everywhere else it is under the menu, unless you wait.
     expect(!!at.reset).toBe(at.kind === 'wide' && h >= 500);
+    expect(!!at.back).toBe(!at.reset && !away);
+    if (at.back) keysAreRight(at, u.scale);
     if (at.reset) expect(at.labels).toBeNull();
     if (at.kind === 'wide') {
       const row = [at.sorts.suit, at.sorts.rank, at.status, ...(at.clock ? [at.clock.box!] : []), ...(at.reset ? [at.reset] : []), at.main];
@@ -335,7 +351,7 @@ describe('layout', () => {
       for (const q of [...hand, ...fixed]) expect(hits(r, q)).toBe(false);
     });
     // Buttons stay big enough to touch.
-    for (const r of [at.guide, at.main, ...Object.values(at.sorts), ...(at.tabs ?? [])]) expect(Math.min(r.w, r.h) * u.scale).toBeGreaterThanOrEqual(43.9);
+    for (const r of [at.guide, ...(at.back ? [at.back] : []), at.main, ...Object.values(at.sorts), ...(at.tabs ?? [])]) expect(Math.min(r.w, r.h) * u.scale).toBeGreaterThanOrEqual(43.9);
   });
 
   it.each(SIZES)('%i by %i: Give up is easy to touch, clear of every card, and far from the main button', (w, h) => {
@@ -345,7 +361,7 @@ describe('layout', () => {
       expect(Math.min(r.w, r.h) * u.scale).toBeGreaterThanOrEqual(43.9);
       const card = (x: number, y: number, k: number): Rect => ({ x: x - 29 * k, y: y - 43 * k, w: 58 * k, h: 86 * k });
       const cards = [...Array.from({ length: 13 }, (_, spot) => card(...spotXY(at, 0, spot), at.boardScale)), ...Array.from({ length: 5 }, (_, i) => { const [x, y] = handXY(at, i, 5); return card(x, y, at.handScale); })];
-      for (const q of [...cards, ...Object.values(at.sorts), at.main, at.status, at.guide, ...at.panels, ...clockOf(at), ...(at.thing ? [{ x: at.thing.x - 43, y: at.thing.y - 43, w: 86, h: 86 }] : [])]) expect(hits(r, q)).toBe(false);
+      for (const q of [...cards, ...Object.values(at.sorts), at.main, at.status, at.guide, ...(at.back ? [at.back] : []), ...at.panels, ...clockOf(at), ...(at.thing ? [{ x: at.thing.x - 43, y: at.thing.y - 43, w: 86, h: 86 }] : [])]) expect(hits(r, q)).toBe(false);
       const across = Math.max(at.main.x - r.x - r.w, r.x - at.main.x - at.main.w), down = Math.max(at.main.y - r.y - r.h, r.y - at.main.y - at.main.h);
       expect(Math.max(across, down) * u.scale).toBeGreaterThan(40);
     }
@@ -443,10 +459,10 @@ describe('the table', () => {
     vi.useRealTimers();
   });
 
-  describe('holding', () => {
+  describe('a finger that rests', () => {
     /** One hand of 15 on a phone, cards at rest. */
-    function table(placed = 0, each = 15) {
-      const { scene, props } = setUp(1, 1, {}, [390, 844], each), look = scene.snapshot;
+    function table(placed = 0, each = 15, size: [number, number] = [390, 844]) {
+      const { scene, props } = setUp(1, 1, {}, size, each), look = scene.snapshot;
       fill(scene, placed);
       const wait = (ms: number) => { for (let t = 0; t < ms; t += 5) scene.step(0.005); };
       wait(2000);
@@ -458,30 +474,38 @@ describe('the table', () => {
       return { scene, props, look, wait, card, spot, gap, down, up, move };
     }
 
-    it('on the hand does nothing: there is a button for that', () => {
+    it('on the hand does nothing', () => {
       const { scene, look, wait, card, down, up } = table(4), before = look(), at = card(2);
       down(at);
-      wait(HOLD.full * 2);
+      wait(PRESS.slow * 2);
       up(at);
       expect(look()).toBe(before);
       scene.fill();
       expect(look().cards).toEqual(fillRest(before.cards, 0));
     });
 
-    it.each(['a card', 'the felt'])('on the table asks, starting on %s, and the answer decides', (where) => {
-      const { scene, look, wait, spot, gap, down, up } = table(13), before = look().cards, at = where === 'a card' ? spot(4) : gap();
-      down(at); wait(HOLD.full + 20);
-      expect(look()).toMatchObject({ asking: true, cards: before });
-      up(at);
-      expect(look()).toMatchObject({ asking: true, cards: before, selected: [] });
-      down(at); up(at); // beside the question: no, and nothing else
-      expect(look()).toMatchObject({ asking: false, cards: before });
-      down(at); wait(HOLD.full + 20); up(at);
-      scene.answer(true);
-      expect(look().cards.hand).toHaveLength(15);
+    it.each([['a card', [390, 844]], ['the felt', [390, 844]], ['a card', [844, 390]], ['a card', [1280, 800]], ['the felt', [1280, 800]]] as const)('on the table never asks and moves nothing, on %s, %j', (where, size) => {
+      const { look, wait, spot, gap, down, up } = table(13, 15, [...size]), before = look(), at = where === 'a card' ? spot(4) : gap();
+      for (const ms of [PRESS.tap + 20, PRESS.slow + 20, 5000]) {
+        down(at); wait(ms);
+        expect(look()).toBe(before);
+        up(at); wait(500);
+        expect(look()).toBe(before);
+      }
     });
 
-    it.each([0, 300, 500, HOLD.full - 10])('moving after %i ms is a drag', (ms) => {
+    it('with a card selected, does not put it where the finger was', () => {
+      const { look, wait, card, spot, down, up } = table(13);
+      down(card(0)); up(card(0)); wait(500);
+      const { cards, selected } = look();
+      expect(selected).toHaveLength(1);
+      down(spot(4)); wait(PRESS.tap + 20); up(spot(4)); wait(500);
+      expect(look()).toMatchObject({ cards, selected, asking: false });
+      down(spot(4)); wait(100); up(spot(4)); // a real tap does
+      expect(look().cards.boards[0]![4]).toBe(selected[0]);
+    });
+
+    it.each([0, 300, 500, PRESS.slow - 10, 2000])('moving after %i ms is a drag', (ms) => {
       const { look, wait, card, spot, down, up, move } = table(), at = card(0), first = look().cards.hand[0], [x, y] = spot(6);
       down(at); wait(ms); move(at, 5);
       expect(look().dragging).toBe(false);
@@ -493,22 +517,27 @@ describe('the table', () => {
       expect(look().cards.hand).toHaveLength(14);
     });
 
-    it('survives a small slip', () => {
-      const { look, wait, spot, down, move } = table(13), at = spot(4);
-      down(at); wait(300); move(at, 5); wait(HOLD.full - 280);
-      expect(look().asking).toBe(true);
+    it('on a placed card can still drag it, and survives a small slip before a tap', () => {
+      const { look, wait, card, spot, down, up, move } = table(13), at = spot(4), placed = look().cards.boards[0]![4], [x, y] = card(0);
+      down(at); wait(200); move(at, 5); up([at[0] + 5, at[1]]);
+      expect(look().selected).toEqual([placed]);
+      down(at); up(at); wait(500);
+      down(at); wait(1500); move(at, 8);
+      expect(look().dragging).toBe(true);
+      move(at, x - at[0], y + 14 - at[1]); up([x, y + 14]);
+      expect(look().cards.hand).toContain(placed);
     });
 
     it('let go early is a tap, and let go later is nothing', () => {
       const { look, wait, card, spot, down, up } = table(13), at = spot(4), { cards } = look();
-      down(at); wait(HOLD.tap + 20); up(at); wait(1000);
+      down(at); wait(PRESS.tap + 20); up(at); wait(1000);
       expect(look()).toMatchObject({ selected: [], asking: false });
-      down(at); wait(HOLD.tap - 20); up(at);
+      down(at); wait(PRESS.tap - 20); up(at);
       expect(look().selected).toEqual([cards.boards[0]![4]]);
       expect(look().cards).toBe(cards); // a tap never sends a card away
       up(at); down(at); up(at);
-      // In the hand there is nothing to hold for, so a slow tap is one too.
-      down(card(0)); wait(HOLD.tap + 100); up(card(0));
+      // In the hand a slow tap is one too.
+      down(card(0)); wait(PRESS.tap + 100); up(card(0));
       expect(look().selected).toEqual([cards.hand[0]]);
     });
 
@@ -523,11 +552,10 @@ describe('the table', () => {
       expect(look().selected).toEqual([hand[2], hand[5]]);
     });
 
-    it.each(['second finger on the table', 'second finger elsewhere', 'pointercancel', 'something over the table', 'another card moved by keyboard'])('is cancelled by: %s', (what) => {
+    it.each(['second finger on the table', 'pointercancel', 'something over the table', 'another card moved by keyboard'])('is cancelled by: %s', (what) => {
       const { scene, look, wait, spot, gap, down, up } = table(8), at = spot(9);
       down(at); wait(300);
       if (what === 'second finger on the table') down(gap(), 2);
-      else if (what === 'second finger elsewhere') scene.otherFinger(2);
       else if (what === 'pointercancel') up(at, 'pointercancel');
       else if (what === 'something over the table') scene.forgetPress();
       else fill(scene, 1);
@@ -546,22 +574,38 @@ describe('the table', () => {
       }
     });
 
-    it('does nothing where there is nothing to do: cards left over, and an empty table', () => {
+    it('does nothing on cards left over, nor on an empty table', () => {
       const full = table(13), left = full.card(0), { cards } = full.look();
-      full.down(left); full.wait(HOLD.full + 50); full.up(left);
+      full.down(left); full.wait(PRESS.slow + 50); full.up(left);
       expect(full.look()).toMatchObject({ cards, selected: [], asking: false });
       const empty = table(0), felt = empty.gap();
-      empty.down(felt); empty.wait(HOLD.full + 50); empty.up(felt);
+      empty.down(felt); empty.wait(PRESS.slow + 50); empty.up(felt);
       expect(empty.look()).toMatchObject({ asking: false });
       expect(empty.look().cards.hand).toHaveLength(15);
     });
+  });
+
+  describe('reset', () => {
+    it('asks, and the answer decides: a tap beside the question is a no, and nothing else', () => {
+      const { scene } = setUp(1, 1), look = scene.snapshot;
+      fill(scene);
+      const before = look().cards, at = spotXY(look().layout!, 0, 4);
+      scene.askReset();
+      expect(look()).toMatchObject({ asking: true, cards: before });
+      scene.down(...at, finger('pointerdown')); scene.up(...at, finger('pointerup'));
+      expect(look()).toMatchObject({ asking: false, cards: before, selected: [] });
+      scene.askReset(); scene.answer(true);
+      expect(look()).toMatchObject({ asking: false });
+      expect(look().cards.hand).toHaveLength(13);
+    });
 
     it('keeps what was selected, unless the answer is yes', () => {
-      const { scene, look, wait, card, spot, down, up } = table(13);
-      down(card(0)); up(card(0)); wait(500);
+      const { scene } = setUp(1, 1, {}, [390, 844], 15), look = scene.snapshot;
+      fill(scene);
+      scene.press({ hand: 0 });
       const { selected } = look();
       expect(selected).toHaveLength(1);
-      down(spot(4)); wait(HOLD.full + 20); up(spot(4));
+      scene.askReset();
       expect(look()).toMatchObject({ asking: true, selected });
       scene.answer(false);
       expect(look().selected).toEqual(selected);
@@ -569,16 +613,23 @@ describe('the table', () => {
       expect(look().selected).toEqual([]);
     });
 
-    it('shows a ring only after a moment, and only where a hold does something', () => {
-      const press = new Press(1, 0, 0, true), nothing = new Press(1, 0, 0, false);
-      press.step((HOLD.show - 10) / 1000); nothing.step((HOLD.show - 10) / 1000);
-      expect([press.progress, nothing.progress]).toEqual([null, null]);
-      press.step(0.02); nothing.step(0.02);
-      expect(press.progress).toBeCloseTo(0.02, 1);
-      expect(nothing.progress).toBeNull();
-      expect(press.step(1)).toBe(true);
-      expect(press.step(1)).toBe(false); // once
-      expect([press.progress, press.isTap]).toEqual([null, false]);
+    it('works only with something to take back, whatever the cards are, and not once the hand is set', () => {
+      const { scene, props } = setUp(1, 1), can = () => { scene.askReset(); const { asking } = scene.snapshot(); scene.answer(false); return [scene.canReset(), asking]; };
+      expect(can()).toEqual([false, false]);
+      fill(scene, 1);
+      expect(can()).toEqual([true, true]);
+      fill(scene, 12);
+      expect(can()).toEqual([true, true]);
+      scene.sync({ ...props, isSet: true });
+      expect(can()).toEqual([false, false]);
+    });
+
+    it('takes back both hands', () => {
+      const { scene } = setUp(2, 0), look = scene.snapshot;
+      fill(scene, 26);
+      expect(look().cards.hand).toHaveLength(0);
+      scene.askReset(); scene.answer(true);
+      expect(look().cards.hand).toHaveLength(26);
     });
   });
 
