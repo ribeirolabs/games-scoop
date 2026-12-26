@@ -47,6 +47,22 @@ export function addExperience(hands: Record<string, number>, told = 1, toldRooms
   if (next.told > kept.told || next.toldRooms > kept.toldRooms || Object.entries(hands).some(([key, xp]) => xp > (kept.hands[key] ?? -1))) save(next);
 }
 
+// ---- What was gained here and has not been shown yet, so that the bar fills for it once. Only on this device: what comes from
+// another one was seen there. A gain whose page never came stays in the list until newer ones push it out, and harms nobody.
+const NEW = 'scoop.xp.new', KEEP = 20;
+let fresh: string[] = [];
+/** Always read again, for another tab. Without storage it lasts as long as the page. */
+function unshown(): string[] {
+  const found = readJson<unknown>(NEW);
+  return (fresh = Array.isArray(found) ? found.filter((key) => typeof key === 'string') : fresh);
+}
+const keepNew = (keys: string[]): void => writeJson(NEW, (fresh = keys.slice(-KEEP)));
+export const unseen = (earned: Earned | null): boolean => !!earned && unshown().includes(shortKey(earned.key));
+export function saw(earned: readonly (Earned | null)[]): void {
+  const keys = earned.flatMap((e) => (e ? [shortKey(e.key)] : []));
+  if (unshown().some((key) => keys.includes(key))) keepNew(fresh.filter((key) => !keys.includes(key)));
+}
+
 /** What has opened and was not shown yet. */
 export const untold = ({ level, told, toldRooms }: Experience): Unlock[] => opened(Math.min(told, toldRooms), level).filter((u) => u.level > (u.kind === 'room' ? toldRooms : told));
 /** The unlocks up to this level have been shown. */
@@ -57,8 +73,12 @@ export function tellUpTo(level: number): void {
 export const has = <K extends Unlock['kind']>(kind: K, id: Extract<Unlock, { kind: K }>['id'], level: number): boolean => id === settings()[kind] || UNLOCKS.some((u) => u.kind === kind && u.id === id && u.level <= level);
 
 function earn(earned: (Earned | null)[], ended: Record<string, number> = {}): void {
-  const fresh = earned.flatMap((e) => (e ? [[shortKey(e.key), e.xp] as const] : [])).concat(Object.entries(ended)).filter(([key]) => !Object.hasOwn(kept.hands, key));
-  if (fresh.length) save({ ...kept, hands: { ...kept.hands, ...Object.fromEntries(fresh) } });
+  const counts = earned.flatMap((e) => (e ? [[shortKey(e.key), e.xp] as const] : [])).concat(Object.entries(ended)).filter(([key]) => !Object.hasOwn(kept.hands, key));
+  if (!counts.length) return;
+  // Another tab may have counted these, and even shown them, before this one heard of it.
+  const there = read().hands, gained = counts.flatMap(([key, xp]) => (xp && !Object.hasOwn(there, key) ? [key] : []));
+  if (gained.length) keepNew([...unshown(), ...gained]);
+  save({ ...kept, hands: { ...kept.hands, ...Object.fromEntries(counts) } });
 }
 /** Together with whatever another tab saved in the meantime. */
 function save(next: Kept): void {

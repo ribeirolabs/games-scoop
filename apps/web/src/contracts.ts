@@ -85,6 +85,8 @@ export interface MatchEndProps {
   facts: MatchFacts | null;
   /** The same for winning the match. */
   earned?: Earned | null;
+  /** What your last hand gave, in case you never got to the standings that show it. */
+  late?: Earned | null;
   /** Host only. */
   onPlayAgain?(): void;
   onHome(): void;
