@@ -3,7 +3,6 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { at, browser, button, card, menu, meter, plate, rays, shot, sheet, SORT, sorts, sparks, words } from './kit.mjs';
 const here = dirname(fileURLToPath(import.meta.url)), only = process.argv.slice(3), wants = (n) => !only.length || only.includes(n);
-/** The hand starts right of the tab. */
 /** No header: the table begins at the top. The room that gives goes to the hand first, whose back cards show their whole suit. */
 const TOP = [['head = Math.max(50, touch + 8)', 'head = 0'], ['two ? 84 : 72', 'two ? 84 : 82']];
 export const HAND = [...TOP, ['air = 12;', 'air = 62;'], ['y: handY', 'y: (window.handBox = { y: (handY - CH / 2 * hs * s) * scale, h: handSize(rowPitch) * s * scale }, handY)']];
