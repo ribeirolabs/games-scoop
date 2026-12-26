@@ -45,7 +45,7 @@ const Kind = ({ special = false, say = true }) => (
     {say && <p className="quiet">{special ? 'Win cards on the way. Each works once.' : 'Just the deck.'}</p>}
   </div>
 );
-const Best = ({ of }) => <dl className="best">{of.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
+const Best = ({ of }) => <dl className="best">{of.map(([k, v, plain]) => <div key={k}><dt>{k}</dt><dd className={plain ? 'plain' : ''}>{v}</dd></div>)}</dl>;
 const ONE = [['Best hand', 38], ['Best run', 84]], OPEN = [['Best hand', 24], ['Best run', 88]];
 const Start = ({ children = 'Start a run' }) => <Button look="gold" height={60}>{children}</Button>;
 /** The big gold button that says which game it is about. */
@@ -87,7 +87,43 @@ const CSheet = ({ game, best, children }) => (
       {children}<Best of={best} /><Start /></section></>
 );
 
+// ---- The mix: the page of A, the sheet of C. In four sizes, told by the window.
+const FIT = innerWidth >= 900 && innerHeight >= 500 ? 'desk' : innerHeight < 500 ? 'side' : innerHeight < 700 ? 'short' : 'phone';
+const RUN = { one: '17 cards: hand 3/10', open: 'Special cards: hand 6/10' };
+/** On a computer whole boards, on small screens three cards. */
+function MixPic({ game }) {
+  if (FIT === 'phone') return <Pic game={game} />;
+  const cards = (row, step = 0) => row.split(' ').map((c, i) => c === '-' ? <i key={i} className="spot" style={{ width: 42, height: 62 }} /> : <span key={i} style={{ display: 'flex', marginLeft: i ? -step : 0 }}><CardImg card={parseCards(c)[0]} /></span>);
+  if (FIT !== 'desk') return game === 'two' ? <div className="pic"><span className="lap">{cards('Kc Ks', 18)}</span><span className="lap">{cards('9d 8c', 18)}</span></div> : <Pic game={game} small />;
+  const board = (rows, step) => <div className="board">{rows.map((row, i) => <div key={i}>{cards(row, step)}</div>)}</div>;
+  const full = ['Qs Qd 4c', '9d 8c 7s 6d 5c', 'Ah Jh 8h 6h 3h'];
+  return <div className="pic boards">{game === 'two' ? <>{board(full, 18)}{board(['As 9c 4s', 'Js Jd 5s 5d Tc', 'Kc Ks Kd 2s 2d'], 18)}</> : board(game === 'one' ? full : ['Qs - -', '9d 8c - - -', 'Kh Jh - - -'], 0)}</div>;
+}
+const MixTile = ({ game, run }) => <section className="tile mix-tile"><MixPic game={game} /><div className="tile-foot"><div><h2>{NAME[game]}</h2><p className={run ? 'gold-text' : 'pink'}>{run ?? SAY[game]}</p></div><Forward /></div></section>;
+const MixPage = ({ runs = {} }) => (
+  <Sheet k={`mix ${Object.keys(runs).length ? 'has-runs' : ''}`}><Head title="Play alone" />
+    <div className="tiles">{['one', 'two', 'open'].map((g) => <MixTile key={g} game={g} run={runs[g]} />)}</div><Reset />
+    <footer className="end">{runs.open ? <Again label="Carry on" what="Open face, special cards. Hand 6/10" /> : <Again label="Same again" what="One hand, 15 cards" />}</footer></Sheet>
+);
+/** `run`: the line about an open run of this game. `marks`: the keys that lead to it, counted from 1. */
+const Rise = ({ game, best, run, start, runs, children }) => (
+  <><MixPage runs={runs} /><div className="dim" />
+    <section className="rise mix-rise"><header><h2>{NAME[game]}</h2><span className="shut-x"><Close /></span></header>
+      <div className="rise-say"><p className="pink">{SAY[game]} {game === 'open' && <br />}{LONG[game]} {game === 'open' && <How />}</p>{run && <p className="gold-text">{run}</p>}</div>
+      <div className="rise-asks">{children}</div>
+      <div className="rise-end"><Best of={best} /><Start>{start}</Start></div></section></>
+);
+const Marks = ({ at, children }) => <div className={`marks mark-${at}`}>{children}</div>;
+const TWO = [['Best round', 41], ['Last run', 112, true]], ONE17 = [['Best hand', 47], ['Best run', 129]];
+
 const SCREENS = {
+  'mix-1': () => <MixPage />,
+  'mix-2': () => <Rise game="one" best={ONE}><Cards /><Kind /></Rise>,
+  'mix-3': () => <Rise game="two" best={TWO}><Cards /></Rise>,
+  'mix-4': () => <Rise game="open" best={OPEN}><Kind special /></Rise>,
+  'mix-5': () => <MixPage runs={RUN} />,
+  'mix-6': () => <Rise runs={RUN} game="one" best={ONE17} run={RUN.one} start="Carry on, hand 3/10"><Marks at={3}><Cards value={17} /></Marks><Marks at={1}><Kind /></Marks></Rise>,
+  'mix-7': () => <Rise runs={RUN} game="one" best={ONE} run={RUN.one}><Marks at={3}><Cards /></Marks><Kind /></Rise>,
   'a-1': () => <APick><Again label="Same again" what="One hand, 15 cards" /></APick>,
   'a-2': () => <AGame game="one" best={ONE}><Cards /><Kind /></AGame>,
   'a-3': () => <AGame game="open" special best={OPEN}><Kind special /></AGame>,
@@ -104,4 +140,4 @@ const SCREENS = {
 /** An iPhone's own parts, so that it shows what they cover. */
 const Phone = () => <div className="iphone"><b>14:06</b><i /><u /></div>;
 const at = location.hash.slice(1);
-createRoot(document.getElementById('root')).render(<div className="app">{SCREENS[at]()}{innerHeight > 800 && innerWidth < 600 && <Phone />}</div>);
+createRoot(document.getElementById('root')).render(<div className={`app fit-${FIT}`}>{SCREENS[at]()}{(FIT === 'phone' || FIT === 'side') && <Phone />}</div>);

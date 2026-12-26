@@ -46,3 +46,40 @@
 .rise header { display: flex; align-items: center; justify-content: space-between; } 
 .shut-x { width: 44px; height: 44px; display: grid; place-items: center; background: #3a2c4a; }
 .choose.b .reset-records { margin-top: 6px; }
+
+/* ---- The mix */
+.mix .tiles { gap: 18px; } .mix .reset-records { margin-top: 8px; }
+.lap { display: flex; } .lap + .lap { margin-left: 8px; }
+.rise-say, .rise-asks, .rise-end { display: flex; flex-direction: column; } .rise-asks, .rise-end { gap: 18px; }
+/* A gold square on the keys that lead to an open run. On the lit key it is dark. */
+.marks label { position: relative; }
+.mark-1 label:nth-child(1)::after, .mark-3 label:nth-child(3)::after { content: ''; position: absolute; right: 8px; top: 8px; width: 10px; height: 10px; background: var(--gold); pointer-events: none; }
+.marks label:has(input:checked)::after { background: var(--ink); }
+
+/* Short phone, 375 by 553, in the browser: the cards beside the words. */
+.fit-short .choose { --top: 10px; --end: 14px; --side: 14px; } .fit-short .c-head { margin-bottom: 8px; }
+.fit-short .mix .tiles { gap: 14px; } .fit-short .mix .reset-records { margin-top: 2px; }
+.fit-short .mix-tile { flex-direction: row-reverse; align-items: center; justify-content: space-between; padding: 6px 12px; min-height: 96px; }
+.fit-short .mix-tile svg { display: none !important; } .fit-short .mix-tile p { line-height: 22px; }
+.fit-short .key.again { min-height: 60px; }
+.fit-short .rise { padding: 10px 14px 14px; gap: 10px; } .fit-short .rise-asks, .fit-short .rise-end { gap: 10px; } .fit-short .rise .ask .quiet { margin-top: 8px; }
+
+/* On its side, 874 by 402: three beside each other, and the sheet is wide. */
+.fit-side .choose { --top: 8px; --end: 26px; --side: 70px; } .fit-side .c-head { margin-bottom: 8px; }
+.fit-side .mix { display: grid; grid-template-columns: 1fr 1.6fr; grid-template-rows: auto 1fr auto; align-items: center; } .fit-side .c-head, .fit-side .tiles { grid-column: 1 / -1; }
+.fit-side .mix .tiles { flex-direction: row; } .fit-side .mix-tile { flex: 1; min-height: 176px; }
+.fit-side .mix .reset-records { margin: 0; } .fit-side .key.again { min-height: 60px; }
+.fit-side .rise { left: 90px; right: 90px; padding: 10px 22px 28px; gap: 12px; } .fit-side .rise-asks, .fit-side .rise-end { flex-direction: row; gap: 28px; align-items: center; }
+.fit-side .rise-asks > *, .fit-side .rise-end > * { flex: 1; } .fit-side .rise-asks { align-items: flex-start; }
+.fit-side .iphone b { display: none; } .fit-side .iphone i { left: 12px; top: calc(50% - 63px); width: 37px; height: 126px; }
+
+/* Computer, 1280 by 800: whole boards, and a panel in the middle. */
+.fit-desk .choose { --top: 40px; --end: 40px; --side: 40px; } .fit-desk .c-head { margin-bottom: 44px; } .fit-desk .c-head .title { font-size: 40px; }
+.fit-desk .mix .tiles { flex-direction: row; gap: 36px; width: 100%; max-width: 1192px; margin: 0 auto; }
+.fit-desk .mix-tile { flex: 1; padding: 32px 24px 24px; gap: 28px; }
+.boards { justify-content: center; gap: 20px; } .board { display: flex; flex-direction: column; align-items: center; gap: 3px; } .board > div { display: flex; gap: 0; } .board .spot { margin-left: 1px; }
+.fit-desk .choose h2 { font-size: 44px; line-height: 46px; } .fit-desk .choose p { font-size: 22px; line-height: 28px; } .fit-desk .mix-tile .tile-foot { align-items: center; }
+.fit-desk .mix .end { margin: 44px auto 0; width: 420px; order: 1; } .fit-desk .mix .reset-records { order: 2; margin-top: 24px; }
+.fit-desk .rise { left: calc(50% - 250px); right: auto; width: 500px; bottom: auto; top: 50%; translate: 0 -50%; padding: 24px 28px 28px; gap: 22px; box-shadow: 4px 0 0 var(--panel-edge), -4px 0 0 var(--panel-edge), 0 -4px 0 var(--panel-edge), 0 4px 0 var(--panel-shade); }
+.best dd.plain { color: var(--cream); }
+.fit-side .mix-tile .tile-foot { align-items: flex-start; } .fit-side .mix-tile svg { margin-top: 18px; }
