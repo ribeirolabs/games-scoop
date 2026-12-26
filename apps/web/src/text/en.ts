@@ -119,6 +119,13 @@ export const en = {
     turn: (n: number, of: number) => `Turn ${n} of ${of}.`,
     fantasyland: 'Fantasyland',
     tooMany: (n: number) => (n === 1 ? 'One too many' : `${n} too many`),
+    /** Place this many of the cards that came: "Place 2, 1 goes out", "Place 2 or all 3", "Place 3, 4 or all 5", "Place all 3". */
+    asks: (least: number, most: number, came: number) => {
+      if (came === 1) return 'Place it';
+      if (least === most) return most === came ? `Place all ${came}` : `Place ${most}, ${came - most} ${came - most === 1 ? 'goes' : 'go'} out`;
+      const some = Array.from({ length: most - least }, (_, i) => least + i).join(', ');
+      return `Place ${some} or ${most === came ? 'all ' : ''}${most}`;
+    },
     atLeast: (n: number) => (n === 1 ? 'At least 1 more' : `Place at least ${n}`),
     ready: (leftOut: number) => (leftOut === 0 ? 'Ready' : `Ready, ${leftOut} ${leftOut === 1 ? 'goes' : 'go'} out`),
     giveUp: 'Give up this hand', giveUpSay: 'It counts as a foul.', theyGaveUp: 'gave up', gaveUp: 'You gave up', gaveUpWhy: 'You gave up. No points.',

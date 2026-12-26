@@ -5,7 +5,7 @@ import { useSettings } from '../settings.ts';
 import { signed, text } from '../text/index.ts';
 import { Reset } from '../art/icons.tsx';
 import './arrange.css';
-import { placed } from './arrangement.ts';
+import { loose, placed } from './arrangement.ts';
 import type { Rect } from './layout.ts';
 import { RunBoard } from './RunBoard.tsx';
 import { clockText } from './panel.ts';
@@ -147,6 +147,13 @@ const arranging = (others: ArrangeProps['others']) => others.filter((o) => !o.aw
 
 const soFar = (run: SoloRun) => t.run.short(run.total, run.bestRun ?? run.bestOne);
 
+/** What a turn asks, before the first card is down: how many go down, and how many out. After that, what is still missing. */
+function toDo({ cards }: TableView, { least, place, fixed, fantasy }: NonNullable<ArrangeProps['open']>, missing: number): string {
+  const came = cards.hand.length + loose(cards).length;
+  if (fantasy || cards.boards[0]!.filter(Boolean).length > fixed.length) return (least < place ? text.open.atLeast : t.toPlace)(missing);
+  return text.open.asks(least, place, came);
+}
+
 /** One line about what is going on. The most pressing thing wins. */
 function Status({ view, others, open }: { view: TableView; others: ArrangeProps['others']; open: ArrangeProps['open'] }): ReactNode {
   const now = useNow(), round = open?.round, slow = arranging(others), here = others.filter((o) => !o.away), lost = here.find((o) => !o.connected);
@@ -162,7 +169,7 @@ function Status({ view, others, open }: { view: TableView; others: ArrangeProps[
   if (view.phase === 'wait') return others.length ? <span>{slow.length ? t.waitingFor(t.and(slow.map((o) => o.name))) : t.everyoneSet}</span> : null;
   if (here.length && !slow.length && (!round || open.fantasy)) return <span data-warn>{t.waitingForYou(here.length === 1 ? here[0]!.name : null)}</span>;
   const empty = view.toPlace;
-  if (open) return <><span>{open.fantasy ? text.open.fantasyland : `${round ? `${text.open.you} ` : ''}${text.open.turn(open.turn + 1, open.turns)}`}</span> <span data-warn={empty < 0 || undefined}>{empty > 0 ? (open.least < open.place ? text.open.atLeast : t.toPlace)(empty) : empty < 0 ? text.open.tooMany(-empty) : text.open.ready(view.cards.hand.length)}</span></>;
+  if (open) return <><span>{open.fantasy ? text.open.fantasyland : `${round ? `${text.open.you} ` : ''}${text.open.turn(open.turn + 1, open.turns)}`}</span> <span data-warn={empty < 0 || undefined}>{empty > 0 ? toDo(view, open, empty) : empty < 0 ? text.open.tooMany(-empty) : text.open.ready(view.cards.hand.length)}</span></>;
   return <span>{empty ? t.toPlace(empty) : t.allPlaced(view.cards.hand.length)}</span>;
 }
 

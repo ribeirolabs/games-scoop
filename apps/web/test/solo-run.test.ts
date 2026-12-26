@@ -148,6 +148,16 @@ describe('open face', () => {
     const bad = { ...run, deal: { ...run.deal!, boards: [run.deal!.boards[0]!.map((c, i) => (i > 8 ? null : c))] } };
     expect(readRun(bad)).toBeNull();
   });
+  it('goes on with a run left open by the first version, where all five always went down', () => {
+    const dealt = DECK.slice(0, 17), spots = (n: number) => [...dealt.slice(0, 5), ...dealt.slice(5, 7), ...dealt.slice(8, 10)].slice(0, n).concat(Array(13).fill(null) as never[]).slice(0, 13);
+    // Written out as that version saved it: the fourth turn, with one of its cards down.
+    const old = JSON.parse(JSON.stringify({ version: 1, id: 'old', mode: 'open', cards: 17, done: [], deal: { id: 'old-1', dealt, boards: [spots(9).with(9, dealt[11]!)], turn: 3, hand: { cards: [dealt[12], dealt[13]], sort: 'rank' } }, bestRunBefore: null, over: false })) as Run;
+    let run = readRun(old)!;
+    expect(run).toEqual(old);
+    while (!openTurn(run)!.last) { const { before, now } = openTurn(run)!, two = now.slice(0, 2), was = run; run = endTurn(run, 'old-1', before.map((c) => c ?? two.shift() ?? null)); expect(run).not.toBe(was); }
+    const { before, now } = openTurn(run)!, two = now.slice(0, 2);
+    expect(finish(run, NO_RECORDS, [before.map((c) => c ?? two.shift() ?? null)]).run.done).toHaveLength(1);
+  });
   it('can be given up, which is a foul that counts as a hand and gives no experience', () => {
     let run = deal(fresh(), orderFor(fresh(), GOOD));
     const id = run.deal!.id, first = withNow(run, GOOD);
