@@ -17,21 +17,27 @@ const pair = (a, b, x, y) => a.map((r, i) => `${r.replaceAll('#', x)}..${b[i].re
 const SUITS = [...pair(S, H, 's', 'h'), '', ...pair(D, C, 'd', 'c')];
 const A = ['.###.', '#...#', '#####', '#...#', '#...#'], DOWN = ['..#..', '..#..', '#####', '.###.', '..#..'];
 const TWO = ['####.', '...#.', '####.', '#....', '####.'];
-/** Ace down to two. */
-const RANK = [...A, '', ...DOWN, '', ...TWO];
-/** The sort tab: a switch as tall as the hand, against the left edge. `on` is null just after the deal. */
-export function tab(y, h, on, w = 40, px = 2) {
-  const half = (h - 8) / 2;
-  const cell = (what, top) => { const lit = on === what, ink = lit ? { s: '#1c1226', h: '#c42f3a', d: '#2f62c0', c: '#1f8a4c', '#': '#1c1226' } : { s: '#cdb9d8', h: '#cdb9d8', d: '#cdb9d8', c: '#cdb9d8', '#': '#cdb9d8' };
-    return at(0, top, w - 4, half, `display:grid;place-items:center;${lit ? 'background:#f6ead0;box-shadow:0 4px #c9a97c' : ''}`, bits(what === 'suit' ? SUITS : RANK, what === 'suit' ? px : px + 1, ink)); };
-  return at(0, y, w, h, 'background:#3a2c4a;box-shadow:0 5px #241a30,5px 5px rgba(18,8,20,.35)', cell('suit', 0) + cell('rank', half + 4));
+/** Ace to two. */
+const NEXT = ['..#..', '...#.', '#####', '...#.', '..#..'];
+const RANK = A.map((r, i) => `${r}.${NEXT[i]}.${TWO[i]}`);
+/** The sort keys: two of them, with the table showing between. The lit one is how the hand lies. `on` is null just after the deal. */
+export const SORT = { w: 134, h: 44 };
+export function sorts(x, y, on, h = SORT.h) {
+  const cell = (what, left, w) => { const lit = on === what, ink = lit ? { s: '#1c1226', h: '#c42f3a', d: '#2f62c0', c: '#1f8a4c', '#': '#1c1226' } : { s: '#f6ead0', h: '#f6ead0', d: '#f6ead0', c: '#f6ead0', '#': '#f6ead0' };
+    return at(left, y, w, h - 4, `display:grid;place-items:center;background:${lit ? '#f6ead0' : '#3a2c4a'};box-shadow:0 4px ${lit ? '#c9a97c' : '#241a30'}`, bits(what === 'suit' ? SUITS : RANK, what === 'suit' ? 2 : 3, ink)); };
+  return cell('suit', x, 60) + cell('rank', x + 68, 66);
 }
 /** The run's points along the table's edge. Marks at 20, 45 and 75. */
 export const MARKS = [20, 45, 75];
 export function meter(y, w, points, { left = 0 } = {}) {
   const long = w - 30, x = (p) => left + Math.round((long * Math.min(p, 75)) / 75), fill = x(points), next = MARKS.find((m) => m > points);
   return at(left, y, w, 15, 'background:#5a2c1c', at(0, 0, w, 3, 'background:#a35a2a')) + at(left, y + 4, fill - left, 8, 'background:#f2b63c;box-shadow:inset 0 3px #ffd070')
-    + MARKS.map((m) => { const won = m <= points, near = m === next; return at(x(m), y - 4, 30, 23, `box-sizing:border-box;display:grid;place-items:center;font-size:20px;line-height:1;background:${won ? '#ffd070' : '#17101f'};color:${won ? '#1c1226' : near ? '#ffd070' : '#a798b4'};border:3px solid ${won ? '#a8661f' : near ? '#f2b63c' : '#a35a2a'}`, won ? bits(['...#...', '..###..', '.##.##.', '..###..', '...#...'], 2, { '#': '#8a4f14' }) : m); }).join('');
+    + MARKS.map((m) => plate(x(m), y - 4, m, points, next)).join('');
+}
+/** One mark: its number, or the sign of the special cards once it is passed. */
+export function plate(x, y, m, points, next) {
+  const won = m <= points, near = m === next;
+  return at(x, y, 30, 23, `box-sizing:border-box;display:grid;place-items:center;font-size:20px;line-height:1;background:${won ? '#ffd070' : '#17101f'};color:${won ? '#1c1226' : near ? '#ffd070' : '#a798b4'};border:3px solid ${won ? '#a8661f' : near ? '#f2b63c' : '#a35a2a'}`, won ? bits(['...#...', '..###..', '.##.##.', '..###..', '...#...'], 2, { '#': '#8a4f14' }) : m);
 }
 export const menu = (x, y, s = 46) => at(x, y, s, s, 'background:#3a2c4a;display:grid;place-items:center', bits(['########', '........', '........', '########', '........', '........', '########'], 3, { '#': '#f6ead0' }).replace('viewBox', 'viewBox'));
 /** gold: ready. plain: can be pressed. dark: cannot. */
@@ -45,7 +51,7 @@ const phone = (w, h) => words(34, 21, 70, '14:06', 'font:600 17px -apple-system,
 export const browser = await chromium.launch({ executablePath: process.env.CHROMIUM ?? '/opt/pw-browsers/chromium' });
 const swap = async (page, file, changes) => page.route(new RegExp(`/${file.replaceAll('.', '\\.')}(\\?|$)`), async (route) => {
   const got = await route.fetch(); let body = await got.text();
-  for (const [a, b] of changes) { if (!body.includes(a)) throw new Error(`${file}: not found: ${a}`); body = body.replace(a, b); }
+  for (const [a, b] of changes) { if (a instanceof RegExp ? !a.test(body) : !body.includes(a)) throw new Error(`${file}: not found: ${a}`); body = body.replace(a, b); }
   await route.fulfill({ response: got, body });
 });
 /** A picture of a dev page. `over` gets the size and where the game put things, in pixels. */
