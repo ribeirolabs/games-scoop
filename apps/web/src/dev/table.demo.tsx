@@ -96,7 +96,7 @@ export default function TableDemo() {
           {...now} {...openProps} me={{ name: 'Igor', face: 'you', total: Number(query.get('total') ?? 14) }}
           heading={two ? 'Round 2 of 5' : n ? 'Round 4 of 10' : 'Hand 4 of 10'} short={{ heading: two ? 'Round 2/5' : n ? 'Round 4/10' : 'Hand 4/10', longest: two ? 9 : n ? 11 : 10 }}
           barFrom={query.has('from') ? Number(query.get('from')) : undefined} {...(two ? { run: { done: [19], of: 5, total: 19, bestOne: 27, bestRun: null } } : n ? {} : { run: query.has('first') ? { done: [], of: 10, total: 0, bestOne: null, bestRun: null } : { done: [6, 14, 0], of: 10, total: 20, bestOne: 16, bestRun: 84, streak: Number(query.get('streak') ?? 0) } })}
-          {...sleeve} onArrange={() => {}} onSet={() => setTimeout(() => change((q) => ({ ...q, isSet: true })), 120)} onMenu={() => {}}
+          {...sleeve} onArrange={() => {}} onSet={() => setTimeout(() => change((q) => ({ ...q, isSet: true })), 120)} onMenu={() => {}} onGiveUp={query.has('open') && Number(query.get('open')) <= 5 ? () => {} : undefined}
           {...(two || !n ? {} : { onEdit: () => setTimeout(() => change((q) => ({ ...q, isSet: false })), 120) })}
         />
       </div>

@@ -148,14 +148,24 @@ test('two of the first five thrown away, then all three in a later turn, and a h
   await expect(button(page, t.set(3))).toBeEnabled();
   await expect(page.locator('.tb-status').first()).toContainText(t.ready(0));
   await expect(inHand(page)).toHaveCount(0);
-  // In the menu, which says what it is. Going on changes nothing.
+  // The menu has its heading, and nothing about giving up: that has one place.
   await button(page, en.menus.game.menu).click();
   await expect(page.getByRole('heading', { name: `${en.menus.alone.openFace}. ${en.solo.heading.one(1, 10)}`, exact: true })).toBeVisible();
-  await expect(page.getByText(t.giveUpSay)).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('button', { name: t.giveUp })).toHaveCount(0);
   await button(page, en.menus.game.goOn).click();
+  // It asks, and says what it is. Playing on, Escape and a click beside it change nothing.
+  const asks = page.getByRole('dialog', { name: t.askGiveUp }), giveUp = page.locator('.tb-give-up');
+  for (const no of [() => button(page, t.playOn).click(), () => page.keyboard.press('Escape'), () => page.mouse.click(5, 5)]) {
+    await giveUp.click();
+    await expect(asks.getByText(t.giveUpSay)).toBeVisible();
+    await expect(button(page, t.playOn)).toBeFocused();
+    await no();
+    await expect(asks).toHaveCount(0);
+  }
+  await expect(giveUp).toBeFocused();
   expect((await kept(page)).done).toEqual([]);
-  await button(page, en.menus.game.menu).click();
-  await button(page, t.giveUp).click();
+  await giveUp.click();
+  await asks.getByRole('button', { name: t.giveUp }).click();
   await page.locator('.result.done').waitFor();
   await expect(page.getByText(t.gaveUpWhy).first()).toBeVisible();
   expect((await kept(page)).done).toMatchObject([{ points: 0 }]);

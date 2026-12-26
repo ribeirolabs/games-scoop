@@ -338,6 +338,20 @@ describe('layout', () => {
     for (const r of [at.guide, at.main, ...Object.values(at.sorts), ...(at.tabs ?? [])]) expect(Math.min(r.w, r.h) * u.scale).toBeGreaterThanOrEqual(43.9);
   });
 
+  it.each(SIZES)('%i by %i: Give up is easy to touch, clear of every card, and far from the main button', (w, h) => {
+    const u = units(w, h), hits = (a: Rect, b: Rect) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
+    for (const [others, barFrom] of [[0, undefined], [0, 12], [0, 178], [1, undefined], [2, undefined], [3, undefined]] as const) for (const waiting of others ? [false, true] : [false]) {
+      const at = layoutTable({ ...u, boards: 1, cards: 5, others, waiting, clock: others > 0, turns: true, showing: others > 0, barFrom }), r = at.giveUp!;
+      expect(Math.min(r.w, r.h) * u.scale).toBeGreaterThanOrEqual(43.9);
+      const card = (x: number, y: number, k: number): Rect => ({ x: x - 29 * k, y: y - 43 * k, w: 58 * k, h: 86 * k });
+      const cards = [...Array.from({ length: 13 }, (_, spot) => card(...spotXY(at, 0, spot), at.boardScale)), ...Array.from({ length: 5 }, (_, i) => { const [x, y] = handXY(at, i, 5); return card(x, y, at.handScale); })];
+      for (const q of [...cards, ...Object.values(at.sorts), at.main, at.status, at.guide, ...at.panels, ...clockOf(at), ...(at.thing ? [{ x: at.thing.x - 43, y: at.thing.y - 43, w: 86, h: 86 }] : [])]) expect(hits(r, q)).toBe(false);
+      const across = Math.max(at.main.x - r.x - r.w, r.x - at.main.x - at.main.w), down = Math.max(at.main.y - r.y - r.h, r.y - at.main.y - at.main.h);
+      expect(Math.max(across, down) * u.scale).toBeGreaterThan(40);
+    }
+    expect(layoutTable({ ...u, boards: 1, cards: 15, others: 0, waiting: false, clock: false }).giveUp).toBeNull();
+  });
+
   it.each(SIZES)('%i by %i: the button begins where it is told, and nothing else moves upright', (w, h) => {
     const u = units(w, h), of = (barFrom?: number) => layoutTable({ ...u, boards: 1, cards: 15, others: 0, waiting: false, clock: false, barFrom }), plain = of();
     for (const from of [12, 110, 178]) {

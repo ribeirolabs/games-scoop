@@ -109,7 +109,7 @@ const SCREENS: Record<string, Screen> = {
   'hand set, waiting': { at: 'table?others=3&state=wait&bare=1', ready: '.tb-edit', buttons: '.tb-bar button, .tb-guide, .tb-tab' },
   'a run that went further elsewhere': { at: 'sync/further', ready: '.overtaken', buttons: '.overtaken button, .tb-bar button, .tb-guide, .tb-tab' },
   menu: { at: 'menus/menu-over-game', ready: 'dialog[open]', buttons: 'dialog .key' },
-  'menu, open face': { at: 'menus/menu-open-face', ready: 'dialog[open]', buttons: 'dialog .key' },
+  'open face, giving up': { at: 'table?others=0&open=3&state=play&bare=1', ready: '.tb-give-up', press: '.tb-give-up', buttons: 'dialog .key' },
   settings: { at: 'menus', then: '#/settings', ready: '.set-list', buttons: '.back, .set-line', scrolls: '.sheet' },
   ...Object.fromEntries(['you', 'cards', 'place', 'sound'].map((page) => [`settings, ${page}`, { at: 'menus', then: `#/settings/${page}`, ready: '.set-page', buttons: '.back, .set-line, .set-page :is(button, label)', scrolls: '.sheet', unlock: 'many' as const }])),
   'settings during a game': { at: 'menus/menu-over-game', ready: 'dialog[open]', press: 'dialog .key:nth-of-type(3)', buttons: 'dialog :is(.key, .set-line)', scrolls: 'dialog', unlock: 'many' },

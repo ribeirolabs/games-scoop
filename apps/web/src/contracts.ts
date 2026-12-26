@@ -107,6 +107,8 @@ export interface ArrangeProps {
   run?: SoloRun;
   /** Alone, with special cards. Goes with `barFrom`. */
   sleeve?: TableSleeve | undefined;
+  /** Open face, while the hand can still be given up. The table asks first. */
+  onGiveUp?: (() => void) | undefined;
   /** Every change, unthrottled. */
   onArrange(boards: Spots[]): void;
   /** The deal has begun, or the cards in the hand changed. */

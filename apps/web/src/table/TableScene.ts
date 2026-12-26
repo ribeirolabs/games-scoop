@@ -1279,6 +1279,8 @@ export class TableScene implements Scene {
       if (at.reset && !picked) return;
       // Under the cards left over, or beside them in the tray.
       const say = !picked ? (this.inTurns ? text.open.hintReset : text.arrange.hintReset) : (whereIs(this.cards, picked) === 'hand' ? text.arrange.hintSwap : text.arrange.hintBack)[how], [x, y] = length ? handXY(at, 0, length) : [at.hand.x, at.tray ? at.tray.y + at.tray.h / 2 : at.hand.y];
+      // Left of the cards is where Give up is.
+      if (length && at.tray && at.giveUp) return stage.text(say, handXY(at, length - 1, length)[0] + (CW / 2) * at.handScale + 24, y, 20, COL.lilac, { align: 'left' });
       if (length && at.tray) return stage.text(say, x - (CW / 2) * at.handScale - 24, y, 20, COL.lilac, { align: 'right' });
       const under = length ? y + (CH / 2) * at.handScale + 26 : y;
       // On a short phone friends' boards leave no room for it.

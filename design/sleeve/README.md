@@ -20,7 +20,7 @@ In places other than the back room, a thing is painted at the top right of the t
 ### The other games (`mix-friends.png`, `mix-open.png`)
 - **With friends:** the friends stay in a row above the table. Top left on the table: your points with their sign, "Round 4/10", and your place. The clock is under the menu, and the edge still burns down.
 - **Two hands:** the two tabs stay above the table. Then the same: points, "Round 2/5", "Best 27".
-- **Open face:** the same table, with "Set cards". Give up is in the menu, asked for by Igor in another session, so the bottom left stays free.
+- **Open face:** the same table, with "Set cards". Give up is at the right end of the row of the sort buttons, so the bottom left stays free. The pictures are from before that.
 
 ## The meter
 - It lies on the table's top edge, 15 high, the fill 8 high in `--gold` with a lit line on top. It shows the run's points, from 0 to 75, to scale.
@@ -134,6 +134,7 @@ The same corner, meter, pick and taps. Only these four and the blank come up the
 - Whoever threw cards away early may put more down in a later turn, and that stays so after each of the four. Lost and found then gives one more card to choose from, never fewer to place.
 - A card that Lost and found took from the last turn goes back to that turn with Rewind.
 - The picked cards light up where they lie. They do not rise, so the row above stays in sight.
+- While Lost and found is lifted, Give up is away: the cards left out are in its place.
 - The cards left out take the place of the hand on a short phone, on a computer, and when there are four.
 - Beside special cards the line may say "1/5." for "Turn 1 of 5."
 

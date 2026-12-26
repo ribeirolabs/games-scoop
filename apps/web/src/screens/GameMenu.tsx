@@ -17,13 +17,11 @@ interface GameMenuProps {
   leave: string;
   leaveSay?: string;
   onLeave(): void;
-  /** Open face, while a hand can still be given up. It says here what it does, so it does not ask again. */
-  onGiveUp?: (() => void) | undefined;
   onClose(): void;
 }
 
 /** Over a game in progress. Everything in it closes straight back to the game; the pages of Settings go back to their list first. */
-export function GameMenu({ heading, deadline, leave, leaveSay, onLeave, onGiveUp, onClose }: GameMenuProps) {
+export function GameMenu({ heading, deadline, leave, leaveSay, onLeave, onClose }: GameMenuProps) {
   const [page, setPage] = useState<'menu' | 'points' | 'settings'>('menu');
   // The key that opened it can be gone by now, with the screen it was on.
   useEffect(() => () => {
@@ -32,15 +30,13 @@ export function GameMenu({ heading, deadline, leave, leaveSay, onLeave, onGiveUp
   const clock = deadline !== null && <Clock deadline={deadline} />;
   if (page === 'points') return <Dialog key={page} label={text.menus.points.title} className="wide" onClose={onClose}>{clock}<PointsGuide close={<Button height={44} data-first onClick={onClose}>{text.menus.points.close}</Button>} /></Dialog>;
   if (page === 'settings') return <SettingsInGame clock={clock} onClose={onClose} />;
-  const pages = <><Button onClick={() => setPage('points')}>{text.menus.points.title}</Button><Button onClick={() => setPage('settings')}>{text.menus.settings.title}</Button></>;
   return (
     <Dialog key={page} label={t.menu} className="menu" onClose={onClose}>
       {clock}
       <h2 className="quiet">{heading}</h2>
       <Button look="gold" data-first onClick={onClose}>{t.goOn}</Button>
-      {/* Side by side when there is one line more, for short phones. */}
-      {onGiveUp ? <div className="menu-pair">{pages}</div> : pages}
-      {onGiveUp && <Button className="menu-give-up" onClick={onGiveUp} aria-label={text.open.giveUp} aria-describedby="menu-give-up"><span>{text.open.giveUp}</span><small id="menu-give-up">{text.open.giveUpSay}</small></Button>}
+      <Button onClick={() => setPage('points')}>{text.menus.points.title}</Button>
+      <Button onClick={() => setPage('settings')}>{text.menus.settings.title}</Button>
       <Button onClick={onLeave} aria-describedby={leaveSay && 'menu-leave'}>{leave}</Button>
       {leaveSay && <p className="quiet centre" id="menu-leave">{leaveSay}</p>}
     </Dialog>

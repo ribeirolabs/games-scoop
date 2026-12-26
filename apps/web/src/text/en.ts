@@ -133,7 +133,7 @@ export const en = {
     },
     atLeast: (n: number) => (n === 1 ? 'At least 1 more' : `Place at least ${n}`),
     ready: (leftOut: number) => (leftOut === 0 ? 'Ready' : `Ready, ${leftOut} ${leftOut === 1 ? 'goes' : 'go'} out`),
-    giveUp: 'Give up this hand', giveUpSay: 'It counts as a foul.', theyGaveUp: 'gave up', gaveUp: 'You gave up', gaveUpWhy: 'You gave up. No points.',
+    giveUp: 'Give up', askGiveUp: 'Give up this hand?', playOn: 'Play on', giveUpSay: 'It counts as a foul.', theyGaveUp: 'gave up', gaveUp: 'You gave up', gaveUpWhy: 'You gave up. No points.',
     takeBack: 'Take back', askReset: 'Take them back?',
     hintReset: 'Hold the table to take them back',
     /** Hands without a foul, one after the other. On the table, and after the hand. */
