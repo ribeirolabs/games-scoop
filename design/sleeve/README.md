@@ -1,6 +1,6 @@
 # Up your sleeve
 
-Special cards for a solo run, and the table around them. **Approved by Igor on 26 December 2026** ("Loved the changes!", asked whether this is the table to build). Not in the game yet. What Igor has not decided is at the end, under "Still open".
+Special cards for a solo run, and the table around them. **Approved by Igor on 26 December 2026** ("Loved the changes!", asked whether this is the table to build). Built, for One hand: see `docs/plan.md`. What was left open is at the end, with what was decided.
 
 Lengths are CSS pixels on a phone of 393 by 852 with 59 px free at the top and 34 at the bottom, unless it says otherwise. `kit.mjs` and the top of `mix.mjs` have every number.
 
@@ -97,7 +97,9 @@ Not drawn, only described. Springs, sparks and shake as in `feel/`, sounds from 
 
 **Less motion:** no shake, freeze, rays or flying. Cards appear in place, fewer sparks, the meter shows only its end, one short sound for each step.
 
-## Still open
+## Left open, and decided
+Decided on 26 December: One hand only, started with a switch in its panel of Play alone. The best run stands where a streak would. Marks 20, 45 and 75. Two more goes up to 17 cards, so with 17 it does not come up. After Double or nothing "×2" stands beside the line.
+
 - **"Streak":** Igor asked for "points and streak" at the top left. The game has no streak, so the best run is there. A real streak, such as hands without a foul, would take that line.
 - **Second look after "Most possible":** the player knows how much was possible, not how. Drawn that way. Igor was asked whether it is too much help.
 - **The back row on the short phone** shows only the tips of the suits with a full hand, as today. Igor was asked.
