@@ -1,7 +1,7 @@
 import { COL, type Stage } from '../kit/index.ts';
 import type { Rect } from './layout.ts';
 
-const P = 5; // one pixel of the table, in stage units
+export const P = 5; // one pixel of the table, in stage units
 /** The computer's table. The still part is painted once; the rim burns, so its pixels are kept in burning order. */
 export interface Oval { picture: HTMLCanvasElement; x: number; y: number; rim: [x: number, y: number][] }
 

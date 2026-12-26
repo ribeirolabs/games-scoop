@@ -229,3 +229,46 @@
   /* `:has` because the build gives the rule above that weight. */
   .result.two .page:has(.board + .board) { --row: max(50px, (100dvh - 172px - var(--top) - var(--end)) / 3); }
 }
+
+/* ---------- with special cards: the corner and the button stand where they do at the table */
+.result.sleeve { --line: max(18px, min(100vw / 19.5, (100dvh - var(--safe-top) - var(--safe-bottom)) / 28, 34px)); --foot: calc(var(--safe-bottom) + 68px + var(--line)); --corner: calc(100% - var(--foot) - 4px); }
+.held-bar { position: absolute; z-index: 1; left: calc(var(--safe-left) + var(--from)); right: calc(var(--safe-right) + 12px); bottom: calc(var(--safe-bottom) + 12px); pointer-events: none; }
+.held-bar p { height: var(--line); margin-bottom: 4px; display: grid; place-items: center; white-space: nowrap; color: var(--quiet); }
+.solo .held-bar .btn { display: block; width: 100%; height: 48px; margin: 0; padding: 0; font-size: 25px; pointer-events: auto; box-shadow: 0 -4px 0 var(--gold), 0 4px 0 var(--gold-shade); }
+.board .tally .pays { color: var(--gold-lit); }
+.board .tally b.bad { color: var(--coral); }
+/* Upright: Share beside Home, the most possible in the line of the run. */
+@media (max-width: 899px) and (min-height: 501px), (max-width: 599px) {
+  .result.sleeve .page { height: calc(100% - var(--foot)); --end: 6px; grid-template: "title" auto "boards" minmax(calc(var(--least) * 3 + 36px), max-content) "numbers" auto "run" auto "xp" auto / 1fr; }
+  .result.sleeve h1 { padding-right: 150px; }
+  .result.sleeve .share { position: absolute; right: 68px; top: calc(var(--lift) * -1); width: 60px; min-height: 40px; padding: 0; font-size: 20px; }
+  .result.sleeve .sum .most > p:first-child { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+  .result.sleeve .sum .most b { color: var(--cream); font-size: 30px; line-height: 28px; }
+  .result.sleeve .sum .most b.pays { color: var(--gold-lit); }
+}
+@media (max-width: 599px) and (max-height: 600px) { .result.sleeve .bars { --tall: 36px; } }
+@media (max-width: 599px) { .result.sleeve .page:has(.xp-news) .bars { --tall: 30px; } }
+/* Otherwise the button stays at the top right. The cards have the corner, and what was there stands beside them. */
+@media (min-width: 900px) {
+  .held-bar { left: 14px; right: auto; width: 200px; bottom: 166px; }
+  .result.sleeve .run, .result.sleeve .page > .xp { margin-left: 216px; }
+}
+@media (min-width: 600px) and (max-height: 500px) {
+  .held-bar { left: calc(var(--safe-left) + 10px); right: auto; width: 140px; bottom: 112px; }
+  .held-bar p { margin: 0; }
+  .result.one.sleeve .page { gap: 8px 16px; grid-template: "title title title" auto "numbers boards run" auto "numbers boards xp" auto "numbers boards best" 1fr / 128px 1fr 190px; }
+  .result.one.sleeve .numbers { align-self: start; grid-template-columns: 1fr; font-size: 18px; padding: 6px 10px; gap: 2px; }
+  .result.one.sleeve .numbers > :last-child { display: none; }
+  .result.one.sleeve .numbers dt { line-height: 18px; }
+  .result.one.sleeve .numbers dd { font-size: 28px; line-height: 24px; }
+  .result.one.sleeve .run, .result.one.sleeve .page > .xp { margin: 0; align-self: start; }
+  .result.one.sleeve .most { align-self: start; margin: 0; padding: 0 8px; }
+  .result.one.sleeve .run .sum { flex-wrap: wrap; }
+  .result.one.sleeve .bars { gap: 3px; --tall: 50px; }
+  .result.one.sleeve .bars .value { font-size: 18px; }
+}
+@media (min-width: 600px) and (max-width: 760px) and (max-height: 500px) {
+  .result.one.sleeve .page { grid-template-columns: 124px 1fr 150px; gap: 8px 14px; }
+  .result.one.sleeve .bars { display: none; }
+  .result.one.sleeve .board .name { width: 104px; padding-left: 6px; font-size: 18px; }
+}

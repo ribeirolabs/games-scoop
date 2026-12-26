@@ -70,6 +70,14 @@ const SCREENS: Record<string, Screen> = {
   'open face, the first cards': { at: 'table?others=0&open=1&state=deal&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide' },
   ...Object.fromEntries([['two friends', 'others=2&open=4&state=full'], ['two thrown away', 'others=2&open=3&state=play&out=2'], ['three friends', 'others=3&open=5&state=play'], ['their turn', 'others=3&open=3&state=play&wait=1'], ['Fantasyland with friends', 'others=3&open=14&state=play'], ['someone in Fantasyland', 'others=2&open=3&state=full&fantasy=1']]
     .map(([name, at]) => [`open face, ${name}`, { at: `table?${at}&bare=1`, ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide, .tb-tab' }])),
+  // With the longest line there is, and with a button of their own.
+  ...Object.fromEntries([['two special cards held', 'cards=17&state=deal&sleeve=doubt,look', 0], ['a swap lifted', 'cards=15&state=play&sleeve=look,sweep', 1], ['Two more lifted, the hand doubled', 'cards=15&state=full&sleeve=more&double=1', 0], ['no special card yet', 'cards=17&state=play&sleeve=', null]]
+    .map(([name, at, up]): [string, Screen] => [`arranging, ${name}`, { at: `table?others=0&${at}&bare=1`, ready: '.tb-bar', ...(up !== null && { press: `[data-held="${up}"]` }), buttons: '.tb-bar button, .tb-guide' }])),
+  'winning a special card': { at: 'sleeve/win', ready: '.sleeve-win > button:nth-of-type(3)', buttons: '.sleeve-win > button' },
+  'a third special card': { at: 'sleeve/keep', ready: '.sleeve-win > button[aria-pressed]', press: '.sleeve-win > button:nth-of-type(3)', buttons: '.sleeve-win > button' },
+  ...Object.fromEntries(['sleeve', 'sleeve-look', 'sleeve-double', 'sleeve-foul', 'sleeve-none', 'sleeve-last'].map((at): [string, Screen] => [`one hand with special cards, ${at}`, { at: `solo/${at}`, ...result, buttons: '.page button, .held-bar button' }])),
+  'one hand with special cards, one lifted': { at: 'solo/sleeve', ...result, buttons: '.page button, .held-bar button', press: '[data-held="0"]' },
+  'one hand with special cards, a new back': { at: 'solo/sleeve-foul', ...result, buttons: '.page button, .held-bar button', unlock: 'one' },
   'waiting room, open face': { at: 'menus/lobby-open', ready: '.lobby', buttons: '.lobby-foot .key', upright: true },
   'arranging two hands': { at: 'table?two=1&cards=17&state=full&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide, .tb-tab' },
   'hand set, waiting': { at: 'table?others=3&state=wait&bare=1', ready: '.tb-edit', buttons: '.tb-bar button, .tb-guide, .tb-tab' },
@@ -86,6 +94,7 @@ const SCREENS: Record<string, Screen> = {
   home: { at: 'menus/home-no-server', ready: '.front nav', buttons: '.front nav a, .home-me' },
   'how to play': { at: 'menus', then: '#/how', ready: '.how', buttons: '.how .foot button, .how-foot .key', upright: true },
   'how to play, open face': { at: 'menus', then: '#/how/open', ready: '.how', buttons: '.how .foot button, .how-foot .key', upright: true },
+  'how to play, special cards': { at: 'menus', then: '#/how/special', ready: '.how-cards', buttons: '.how .foot .key, .how-foot .key', upright: true },
   invite: { at: 'menus', then: '#/t/K7Q2', ready: '.invite', buttons: '.invite .foot .key', upright: true },
 };
 
@@ -168,6 +177,15 @@ async function faults(page: Page, { buttons, still, scrolls, share = false }: Sc
     // Buttons on the table and in the bar cover no card, in the hand or on the board.
     const cards = [...document.querySelectorAll('.tb-key[data-id]')].map((e) => e.getBoundingClientRect());
     for (const e of all.filter((e) => e.closest('.tb') || (tall && e.closest('.overtaken')))) { const r = e.getBoundingClientRect(); if (cards.some((c) => c.left < r.right - 1 && r.left < c.right - 1 && c.top < r.bottom - 1 && r.top < c.bottom - 1)) wrong.push(`${e.textContent || e.getAttribute('aria-label')} covers a card`); }
+    // Special cards run off the bottom, and cover nothing that can be pressed or read. A lifted one may.
+    const lines = [...document.querySelectorAll('.held-bar p, .tb-status span')];
+    for (const e of document.querySelectorAll('.held button[aria-pressed=false]')) {
+      const r = e.getBoundingClientRect(), over = (q: DOMRect) => q.width > 0 && q.left < r.right - 4 && r.left < q.right - 4 && q.top < r.bottom - 4 && r.top < q.bottom - 4;
+      if (r.left < -1 || r.top > innerHeight - 60) wrong.push(`a special card is at ${Math.round(r.left)}, ${Math.round(r.top)}`);
+      if (cards.some(over)) wrong.push('a special card covers a card');
+      for (const q of [...all, ...lines]) if (over(q.getBoundingClientRect())) wrong.push(`a special card covers ${q.textContent}`);
+    }
+    for (const e of document.querySelectorAll<HTMLElement>('.held-bar p')) if (e.scrollWidth > e.clientWidth) wrong.push(`${e.textContent}: no room for the line`);
     const list = scrolls && document.querySelector(scrolls);
     if (scrolls && !list) wrong.push('nothing to scroll');
     if (list && roomy && list.scrollHeight > list.clientHeight) wrong.push(`scrolls, ${list.scrollHeight} in ${list.clientHeight}`);
@@ -177,6 +195,7 @@ async function faults(page: Page, { buttons, still, scrolls, share = false }: Sc
     if (page.scrollHeight > page.clientHeight) wrong.push(`scrolls, ${page.scrollHeight} in ${page.clientHeight}`);
     const boxes = (of: string) => [...page.querySelectorAll(of)].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
     const words = boxes('.bars li, .sum, .numbers, .board');
+    for (const e of document.querySelectorAll('.held button[aria-pressed=false]')) { const r = e.getBoundingClientRect(); if (words.some((w) => w.left < r.right - 4 && r.left < w.right - 4 && w.top < r.bottom - 4 && r.top < w.bottom - 4)) wrong.push('a special card covers the page'); }
     if (phone && boxes('.btn').some((b) => words.some((w) => w.left < b.right && b.left < w.right && w.top < b.bottom && b.top < w.bottom))) wrong.push('a button covers something');
     return wrong;
   }, { buttons, still, scrolls, share, roomy: width >= 393 && height >= 768, safe: { left: side, top, right: width - side, bottom: height - bottom }, phone: width < 600, tall: width < height });
@@ -192,6 +211,8 @@ for (const [name, screen] of Object.entries(SCREENS)) {
         if (!!size.icon !== icon || (screen.upright && width > height && height < 500)) continue;
         await page.setViewportSize({ width, height });
         await devtools.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, topMax: top, bottom, bottomMax: bottom, left: side, leftMax: side, right: side, rightMax: side } });
+        // Drawn once at this size, or the first look could be at the last one.
+        await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
         await expect.poll(() => faults(page, screen, size), { message: `${name} on ${device}`, timeout: 5_000 }).toEqual([]);
       }
       await page.context().close();

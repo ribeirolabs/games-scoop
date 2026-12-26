@@ -7,7 +7,7 @@ import { sharedHand, sharedRound } from './words.ts';
 const GOOD = '4c 4s 2c Ts Th Td 7c 7h Ks Kh Kd Qs Qd', JACKS = 'Jc Jd 3h 5c 6d 7s 8c 9d 2h 5h 8h 9h Jh', FOUL = 'Ks Kh Kd Ts Th Td 7c 7h 4c 4s 2c Qs Qd';
 /** Played through the real run, against an old best. */
 function played(mode: Mode, hands: string[], best: number | null): Done {
-  const boards = hands.map(parseCards), used = boards.flat(), records: Records = { one: { bestHand: best, bestRun: null }, open: { bestHand: null, bestRun: null }, two: { bestRound: best, lastRun: null } };
+  const boards = hands.map(parseCards), used = boards.flat(), records: Records = { one: { bestHand: best, bestRun: null }, sleeve: { bestHand: null, bestRun: null }, open: { bestHand: null, bestRun: null }, two: { bestRound: best, lastRun: null } };
   const { run } = finish(deal(newRun({ mode, cards: 15 }, 'test'), [...used, ...DECK.filter((c) => !used.includes(c))]), best === null ? NO_RECORDS : records, boards);
   return run.done[0]!;
 }

@@ -1,4 +1,5 @@
 import { COL, feel, S, type Scene, type Stage } from '../kit/index.ts';
+import { plain } from '../text/index.ts';
 import { drawBanner, slam, type Banner } from './banner.ts';
 
 /** The run added up, one hand at a time. The page draws the bars; this draws the big number over `data-total`. */
@@ -29,8 +30,8 @@ export class RunEndScene implements Scene {
     await s.wait(350);
     for (const [i, p] of this.points.entries()) {
       this.total += p;
-      this.hop = p ? 0.5 + Math.min(1, p / 20) : 0.15;
-      if (p) S.tick(i); else S.tie();
+      this.hop = p > 0 ? 0.5 + Math.min(1, p / 20) : 0.15;
+      if (p > 0) S.tick(i); else S.tie();
       this.tell(i + 1, 'reading');
       await s.wait(this.points.length > 5 ? 170 : 280);
     }
@@ -71,7 +72,7 @@ export class RunEndScene implements Scene {
     g.save();
     g.translate(x, y);
     g.scale(k, k);
-    s.text(String(this.total), 0, 0, h, COL.lit, { shadow: COL.dk, depth: 6 });
+    s.text(plain(this.total), 0, 0, h, COL.lit, { shadow: COL.dk, depth: 6 });
     g.restore();
     s.drawDark();
     if (this.banner) drawBanner(s, this.banner, s.H * 0.4);

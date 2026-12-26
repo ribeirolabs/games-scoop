@@ -138,6 +138,12 @@ export function drawTable(stage: Stage, r: Rect, part = 0, hot = false, on = fal
   return [x + (end[0] + 0.5) * P, y + (end[1] + 0.5) * P];
 }
 
+/** The edge of that table, clockwise from the middle of the bottom, and how wide each pixel is. The same list until something changes. */
+export function rimOf(stage: Stage, r: Rect): { rim: [x: number, y: number][]; P: number } {
+  const at = room(), P = pixelOf(stage), w = Math.round(r.w / P), h = Math.round(r.h / P), x = Math.round(r.x / P) * P, y = Math.round(r.y / P) * P;
+  return kept(`${at.id} edge ${w} ${h} ${x} ${y}`, () => ({ P, rim: kept(`${at.id} table ${w} ${h} false`, () => makeTable(at, w, h, false)).rim.map(([a, b]): [number, number] => [x + a * P, y + b * P]) }));
+}
+
 // ---------- a table that fills the screen
 /** From `y` to the bottom of the screen, rim first. The picture does not depend on `y`, so it can slide. */
 export function drawSlab(stage: Stage, y: number, rim = true): void {

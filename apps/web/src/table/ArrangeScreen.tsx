@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
-import type { ArrangeProps, SoloRun } from '../contracts.ts';
-import { StageView, wake } from '../kit/index.ts';
+import type { ArrangeProps, SoloRun, TableSleeve } from '../contracts.ts';
+import { S, StageView, wake } from '../kit/index.ts';
 import { useSettings } from '../settings.ts';
 import { signed, text } from '../text/index.ts';
 import { AceToTwo, Menu, Reset, Suits, SuitsTwo } from '../art/icons.tsx';
@@ -11,12 +11,15 @@ import { onStreak, RunBoard } from './RunBoard.tsx';
 import { clockText } from './panel.ts';
 import { Spoken } from './Spoken.tsx';
 import { placeOf, TableScene, type TableView } from './TableScene.ts';
+import { fitLine, Held, sideways, upright, useHeldSize } from '../sleeve/Held.tsx';
+import { SLEEVE } from '@scoop/rules';
+import { swapsOf } from '../solo/sleeve.ts';
 
 const t = text.arrange;
 
 /** The canvas draws the table and moves the cards. This adds the buttons, the words and the spoken layer. */
 export function ArrangeScreen(props: ArrangeProps) {
-  const { dealId, others, me, heading, short, run, open, onEdit, onMenu } = props;
+  const { dealId, others, me, heading, short, run, open, sleeve, onEdit, onMenu } = props;
   const scene = useMemo(() => new TableScene(props), [dealId]); // the scene owns the arrangement until the next deal
   useLayoutEffect(() => scene.sync(props));
   const view = useSyncExternalStore(scene.subscribe, scene.snapshot);
@@ -33,6 +36,11 @@ export function ArrangeScreen(props: ArrangeProps) {
     el.addEventListener('touchstart', (e) => { if (e.cancelable && !(e.target as Element).closest('button')) e.preventDefault(); }, { signal, passive: false });
     return () => off.abort();
   }, [scene]);
+  // Special cards: the one lifted out of the corner, by place. Another hand, or one card less, and it is down again.
+  const [up, lift] = useState<{ at: number; of: string } | null>(null), of = `${dealId} ${sleeve?.held.map((h) => h.card).join(' ')}`, size = useHeldSize();
+  const raised = up?.of === of ? up.at : null, special = raised === null ? undefined : sleeve?.held[raised];
+  useLayoutEffect(() => scene.pickFor(special?.use === 'swap' ? swapsOf(special.card) : null), [scene, special?.use, special?.card]);
+  const tapHeld = (at: number) => { wake(); const down = raised === at; (down ? S.drop : S.pick)(); lift(down ? null : { at, of }); };
   const { layout: at, scale, phase } = view, two = view.cards.boards.length === 2, wide = at?.kind === 'wide';
   const box = (r: Rect): CSSProperties => ({ left: r.x * scale, top: r.y * scale, width: r.w * scale, height: r.h * scale });
   const free = phase === 'play', slow = arranging(others), turns = !!open && !open.fantasy;
@@ -44,11 +52,15 @@ export function ArrangeScreen(props: ArrangeProps) {
 
   // Open face: between your turns the button waits, dark, where it is. A hand of Fantasyland can be taken back, like any other.
   const waiting = !(open?.round && !open.fantasy) && phase === 'wait' && others.length > 0; // alone the button stays, dark, until the result
+  const between = sleeve?.between !== undefined;
   const fills = scene.fills && view.toPlace > 0 && !view.filling && phase !== 'wait';
   // None of these is ever `disabled`: that would throw the keyboard's focus away.
   const button = (r: Rect, label: ReactNode, on: boolean, act: () => void, look = '') => <button type="button" className={`tb-button ${look}`} style={box(r)} aria-disabled={!on} onClick={() => { if (on) act(); }}>{label}</button>;
   // One button for both: it fills the spots, then it sets. While the cards land it waits, so that a second tap cannot set by accident.
-  const main = !at ? null : waiting ? onEdit && button(at.main, t.edit, slow.length > 0, scene.editHand, 'tb-edit')
+  const play = () => scene.playCard(special!.card, root.current!.querySelector(`[data-held="${raised}"]`)?.getBoundingClientRect() ?? null, () => (special!.use === 'swap' ? sleeve!.onSwap(raised!, view.selected) : sleeve!.onPlay(raised!)));
+  const main = !at ? null : special?.use === 'swap' ? button(at.main, text.sleeve.swap(view.selected.length), scene.ready && view.selected.length > 0, play, 'tb-main tb-set')
+    : special?.use === 'play' ? button(at.main, text.sleeve.play, scene.ready, play, 'tb-main tb-set')
+    : waiting ? onEdit && button(at.main, t.edit, slow.length > 0, scene.editHand, 'tb-edit')
     : fills ? button(at.main, t.fill, scene.canFill(), scene.fill, 'tb-main')
       : button(at.main, two ? t.setBoth : turns ? text.open.set(open!.place) : t.set, free && view.complete && !view.filling, scene.setHand, 'tb-main tb-set');
   const reset = turns ? text.open.takeBack : two ? t.resetBoth : t.reset;
@@ -64,7 +76,7 @@ export function ArrangeScreen(props: ArrangeProps) {
   );
 
   return (
-    <div ref={root} className={`tb${room === 'back-room' ? '' : ' tb-place'}`} style={at ? { '--front-from': `${(at.kind === 'wide' ? at.bar.y - 10 : at.hand.y) * scale}px` } as CSSProperties : undefined} onPointerDown={wake}>
+    <div ref={root} className={`tb${room === 'back-room' ? '' : ' tb-place'}`} style={at ? { '--front-from': `${(at.kind === 'wide' ? at.bar.y - 10 : at.hand.y) * scale}px` } as CSSProperties : undefined} data-sleeve={!!sleeve || undefined} onPointerDown={wake} onKeyDown={(e) => { if (e.key === 'Escape') lift(null); }}>
       <div className="tb-inner">
         <div aria-hidden="true"><StageView scene={scene} label="" /></div>
         {at && (
@@ -85,7 +97,7 @@ export function ArrangeScreen(props: ArrangeProps) {
                 <span>{t.hand(board + 1)}</span> <small>{t.placed(placed(view.cards, board))}</small>
               </button>
             ))}
-            <Spoken scene={scene} view={view} others={others} />
+            {!between && <Spoken scene={scene} view={view} others={others} />}
             {!at.reset && phase === 'play' && key(top, reset, scene.canReset(), scene.askReset)}
             {view.asking && <Asking {...(turns ? { ask: text.open.askReset, yes: text.open.takeBack } : { ask: two ? t.askResetBoth : t.askReset, yes: t.reset })} at={box(middle)} answer={scene.answer} />}
             {wide && phase === 'wait' && !open && others.length > 0 && at.tray && (
@@ -94,17 +106,27 @@ export function ArrangeScreen(props: ArrangeProps) {
                 {onEdit && slow.length > 0 && <p>{t.canChange(t.and(slow.map((o) => o.name)), slow.length > 1)}</p>}
               </div>
             )}
-            <div className="tb-bar">
+            {sleeve && <Held held={sleeve.held.map((h) => h.card)} up={raised} onTap={tapHeld} fresh={sleeve.fresh} style={wide ? sideways(at.reset ? 104 : 66, 16 * scale) : upright(size, `${(at.tables[0]!.y + at.tables[0]!.h) * scale - 4}px`)} />}
+            {!between && <div className="tb-bar">
               {!waiting && (['suit', 'rank'] as const).map(sort)}
-              <div className="tb-status" style={box(waiting ? at.waiting : at.status)}><Status view={view} others={others} open={open} /></div>
+              {special ? <Line words={lineOf(special)} width={at.status.w * scale} style={box(at.status)} />
+                : <div className="tb-status" style={box(waiting ? at.waiting : at.status)}><Status view={view} others={others} open={open} double={!!sleeve?.double} /></div>}
               {at.reset && !waiting && button(at.reset, reset, scene.canReset(), scene.askReset, 'tb-reset')}
               {main}
-            </div>
+            </div>}
+            {sleeve && <p className="tb-unseen" role="status">{special && text.sleeve.aloud.ready(lineOf(special), text.sleeve.cards[special.card].does)}</p>}
           </div>
         )}
       </div>
+      {sleeve?.dusk && <div className="sleeve-dusk" />}
     </div>
   );
+}
+
+/** What a lifted special card needs, or when it works. As large as it fits. */
+const lineOf = ({ card, use }: TableSleeve['held'][number]): string => { const { name } = text.sleeve.cards[card]; if (use === 'play' && (card === 'more' || card === 'double')) return text.sleeve.playLine[card](name, SLEEVE.foul); return text.sleeve.line[use](name, swapsOf(card)); };
+function Line({ words, width, style }: { words: string; width: number; style: CSSProperties }) {
+  return <div className="tb-status" style={style}><span style={{ fontSize: fitLine(words, width, 20) }}>{words}</span></div>;
 }
 
 /**
@@ -119,11 +141,11 @@ function Corner({ of: { at, scale, me, others, run, heading, short } }: { of: Pi
       <p className="tb-total">{text.common.you} <b data-low={me.total < 0 || undefined}>{signed(me.total)}</b></p>
     </div>
   );
-  const totals = [me.total, ...others.map((o) => o.total)], points = run ? String(run.total) : signed(me.total), best = run ? run.bestRun ?? run.bestOne : null;
+  const totals = [me.total, ...others.map((o) => o.total)], points = run && run.total >= 0 ? String(run.total) : signed(me.total), best = run ? run.bestRun ?? run.bestOne : null;
   const size = cornerSize(at, short.longest);
   return (
     <div className="tb-corner" style={{ ...place, fontSize: size * scale }} aria-hidden="true">
-      <b data-low={(!run && me.total < 0) || undefined} style={{ fontSize: pointsSize(at, size, points.length) * scale, lineHeight: `${(size * scale * 40) / 18}px` }}>{points}</b>
+      <b data-low={me.total < 0 || undefined} style={{ fontSize: pointsSize(at, size, points.length) * scale, lineHeight: `${(size * scale * 40) / 18}px` }}>{points}</b>
       <p>{short.heading}</p>
       {run && onStreak(run) ? <p className="tb-gold">{text.open.streak(run.streak!)}</p> : run ? best !== null && <p>{t.run.best(best)}</p> : new Set(totals).size > 1 && <p>{placeOf(me.total, totals)}</p>}
     </div>
@@ -168,7 +190,7 @@ function toDo({ cards }: TableView, { least, place, fixed, fantasy }: NonNullabl
 }
 
 /** One line about what is going on. The most pressing thing wins. */
-function Status({ view, others, open }: { view: TableView; others: ArrangeProps['others']; open: ArrangeProps['open'] }): ReactNode {
+function Status({ view, others, open, double }: { view: TableView; others: ArrangeProps['others']; open: ArrangeProps['open']; double: boolean }): ReactNode {
   const now = useNow(), round = open?.round, slow = arranging(others), here = others.filter((o) => !o.away), lost = here.find((o) => !o.connected);
   if (view.phase === 'over') return <span data-warn>{t.timeUp}</span>;
   if (view.phase === 'deal') return null;
@@ -183,7 +205,7 @@ function Status({ view, others, open }: { view: TableView; others: ArrangeProps[
   if (here.length && !slow.length && (!round || open.fantasy)) return <span data-warn>{t.waitingForYou(here.length === 1 ? here[0]!.name : null)}</span>;
   const empty = view.toPlace;
   if (open) return <><span>{open.fantasy ? text.open.fantasyland : `${round ? `${text.open.you} ` : ''}${text.open.turn(open.turn + 1, open.turns)}`}</span> <span data-warn={empty < 0 || undefined}>{empty > 0 ? toDo(view, open, empty) : empty < 0 ? text.open.tooMany(-empty) : text.open.ready(view.cards.hand.length)}</span></>;
-  return <span>{empty ? t.toPlace(empty) : t.allPlaced(view.cards.hand.length)}</span>;
+  return <><span>{empty ? t.toPlace(empty) : t.allPlaced(view.cards.hand.length)}</span>{double && <span className="tb-double">{text.sleeve.counts}</span>}</>;
 }
 
 export function useNow(every = 250): number {

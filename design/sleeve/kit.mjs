@@ -62,10 +62,11 @@ export async function shot(what) {
   running++;
   try { return await one(what); } finally { running--; waiting.shift()?.(); }
 }
-async function one({ w = 393, h = 852, safe = [59, 34], hash, taps = [], over, layout = [], wait = 6500, css = '', scale = 2, frame = true, act, texts = [], deal = [] }) {
+async function one({ w = 393, h = 852, safe = [59, 34], hash, taps = [], over, layout = [], wait = 6500, css = '', scale = 2, frame = true, act, texts = [], deal = [], solo = [] }) {
   const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: scale, hasTouch: true, isMobile: w < 900 });
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   if (layout.length) await swap(page, 'layout.ts', layout);
+  if (solo.length) await swap(page, 'solo.demo.tsx', solo);
   if (deal.length) await swap(page, 'table.demo.tsx', deal);
   await swap(page, 'en.ts', [['Hold your hand to fill the rest', ''], ...texts]);
   await page.goto(`${HOME}#/${hash}`);
