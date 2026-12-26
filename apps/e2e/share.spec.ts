@@ -1,14 +1,14 @@
+import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { devices, expect, test, type Page } from '@playwright/test';
 import { DECK, parseCards } from 'poker-hands';
-import type { PreviewServer } from 'vite';
+import { preview, type PreviewServer } from 'vite';
 import { en } from '../web/src/text/en.ts';
-import { previewSite } from './site.ts';
 
 /** The picture of a result, in the built game: a hand is set, told, and shared in every way a device allows. */
 let site: PreviewServer, url = '';
 test.beforeAll(async () => {
-  site = await previewSite();
+  site = await preview({ root: fileURLToPath(new URL('../web', import.meta.url)), preview: { port: 0 }, logLevel: 'error' });
   url = site.resolvedUrls!.local[0]!;
 });
 test.afterAll(() => site?.close());

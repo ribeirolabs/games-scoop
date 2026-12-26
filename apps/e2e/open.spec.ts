@@ -1,13 +1,13 @@
+import { fileURLToPath } from 'node:url';
 import { devices, expect, test, type Page } from '@playwright/test';
 import { DECK, parseCards, suitOf, valueOf, type Card } from 'poker-hands';
-import type { PreviewServer } from 'vite';
+import { preview, type PreviewServer } from 'vite';
 import { en } from '../web/src/text/en.ts';
-import { previewSite } from './site.ts';
 
 /** Open face, alone, in the built game and without a network: fingers for the first hand, the keyboard after that. */
 let site: PreviewServer, url = '';
 test.beforeAll(async () => {
-  site = await previewSite();
+  site = await preview({ root: fileURLToPath(new URL('../web', import.meta.url)), preview: { port: 0 }, logLevel: 'error' });
   url = site.resolvedUrls!.local[0]!;
 });
 test.afterAll(() => site?.close());
