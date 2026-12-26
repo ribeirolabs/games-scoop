@@ -39,8 +39,9 @@ export interface Layout {
   /** Drawn in HTML. `you`: how it goes. Upright it lies on the table, left of the top row, three lines, the small ones in letters of at most `letters`. */
   you: Rect;
   letters: number;
-  /** The menu. Upright it lies on the table too, right of the top row. */
+  /** The menu: what can be touched, and the smaller key drawn in it. Upright it lies on the table too, right of the top row. */
   guide: Rect;
+  menuKey: Rect;
   /** Between the table and the hand: how the hand is sorted. */
   sorts: Record<'suit' | 'rank', Rect>;
   /** Open face: giving up. Far from the main button, because a slip would cost the hand. */
@@ -49,8 +50,11 @@ export interface Layout {
   bar: Rect;
   /** The one button: "Fill the rest", then "Set hand". Upright it is the whole bar. */
   main: Rect;
-  /** Only on a computer, or a tablet on its side. Elsewhere holding the table does it. */
+  /** In the bar: only on a computer, or a tablet on its side. */
   reset: Rect | null;
+  /** Everywhere else: under the menu, always. What can be touched, and the key drawn in it. null while you wait. */
+  back: Rect | null;
+  backKey: Rect | null;
   /** The line of text. `waiting`: with only Edit hand left it has more room. */
   status: Rect;
   waiting: Rect;
@@ -77,6 +81,14 @@ export const pointsSize = (l: Layout, size: number, signs: number): number => Ma
 const THING = 86;
 /** How high the digits of the clock are, in letter sizes. */
 const DIGIT = 0.72;
+/** Menu and Reset under each other, in screen pixels: the key as drawn, what can be touched around it, and what lies between two of those. */
+const KEYS = { size: 34, /** In stage units, so larger on a tablet. */ least: 26, touch: 44, side: 5, below: 2, gap: 4 };
+/** Both together, from the top of the upper key to where the lower one can no longer be touched. `right` is where the keys end. */
+function keysAt(right: number, y: number, scale: number): { menuKey: Rect; guide: Rect; backKey: Rect; back: Rect } {
+  const size = Math.max(KEYS.size / scale, KEYS.least), touch = Math.max(KEYS.touch / scale, size + (KEYS.side * 2) / scale), x = right - size, under = y + size + KEYS.below / scale, next = under + KEYS.gap / scale;
+  const area = (top: number): Rect => ({ x: right - size / 2 - touch / 2, y: top, w: touch, h: touch }), key = (top: number): Rect => ({ x, y: top, w: size, h: size });
+  return { menuKey: key(y), guide: area(under - touch), back: area(next), backKey: key(next + (touch - size) / 2) };
+}
 const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v));
 
 export function layoutTable(input: LayoutInput): Layout {
@@ -117,11 +129,20 @@ function tall({ W, H, scale, boards, cards, others, waiting, clock, turns = fals
 
   // The board and the hand share what is left. First the hand's rows move closer, then all cards shrink.
   // Never so close that a card hides the suit of the one behind it. More cards overlap more in the same two rows. With 34 a fourth row is easier to touch than twelve in one.
-  const start = top + RIM + 4, room = bottom - start - 6, widest = Math.min(1.25, (W - 24) / FIVE);
+  const upper = top + RIM + 4, widest = Math.min(1.25, (W - 24) / FIVE);
   // Open face has five at most, which lie side by side.
   const rows = !two ? (cards > 5 ? 2 : 1) : cards > 30 ? 4 : 3, perRow = Math.ceil(cards / rows), hs = two ? 0.7 : 1, least = two ? 58 : 54, most = two ? 84 : 82, ends = (perRow - 1) / 2, flat = two || rows === 1, arc = flat ? 0 : 14.4 / ends ** 2, sag = flat ? 0 : 15, air = (SORT.h + 2) / scale + 18; // the sort keys
   const handSize = (pitch: number) => (CH + pitch * (rows - 1) + sag) * hs;
-  const s = away ? Math.min(1, room / ROWS) : Math.min(widest, (room - air) / (ROWS + handSize(least)));
+  // Clear of the marks on the edge. Beside the top row there is room for both keys, or all the way down where the rows of five are narrow.
+  const keyTop = top + 23, keysEnd = (y: number) => { const { back } = keysAt(W - 12, y, scale); return { x: back.x, y: back.y + back.h + 2 / scale }; };
+  // On a short phone the rows begin a little lower for them, and all cards are a touch smaller.
+  let start = upper, room = 0, s = 1;
+  for (let i = 0; i < 40; i++, start += 0.5) {
+    room = bottom - start - 6;
+    s = away ? Math.min(1, room / ROWS) : Math.min(widest, (room - air) / (ROWS + handSize(least)));
+    const end = keysEnd(keyTop);
+    if (away || W / 2 + (FIVE / 2) * s <= end.x || start + PITCH_Y * s >= end.y) break;
+  }
   const rowPitch = away ? least : clamp(((room - air) / s - ROWS - (CH + sag) * hs) / hs / Math.max(1, rows - 1), least, most);
   const spare = Math.max(0, room - (ROWS + handSize(rowPitch)) * s - air);
   const gap = away ? 0 : Math.min(18, spare * 0.15), boardY = start + gap + (away ? Math.max(0, room - ROWS * s) / 2 : 0) + (CH / 2) * s;
@@ -133,11 +154,18 @@ function tall({ W, H, scale, boards, cards, others, waiting, clock, turns = fals
   const beside = W / 2 - (PITCH_X + CW / 2) * s, five = W / 2 - (FIVE / 2) * s, second = boardY + (PITCH_Y - CH / 2) * s - 3;
   const below = (y: number, x: number) => (five < x ? second - y : Infinity);
   const usual = clamp(18 * scale, 18, 26) / scale, needs = 12 + 11 * CORNER.letter * usual + 4;
-  const cornerY = start + Math.min(8, gap), letters = Math.min(usual, below(cornerY, needs) / CORNER.high), cornerW = five < needs ? beside - 17 : Math.min(beside - 17, five - 16);
-  const menu = Math.max(46 / scale, 34), menuY = start + Math.min(12, gap), menuEnd = menuY + menu, clockRoom = Math.min(60, below(menuEnd + 5, 20 + menu)), clockSize = Math.min(38, clockRoom / DIGIT);
+  const cornerY = upper + Math.min(8, gap), letters = Math.min(usual, below(cornerY, needs) / CORNER.high), cornerW = five < needs ? beside - 17 : Math.min(beside - 17, five - 16);
+  // As far down as it looks best, as long as the lower one stays clear of the middle row.
+  const free = W / 2 + (FIVE / 2) * s <= keysEnd(0).x ? Infinity : boardY + (PITCH_Y - CH / 2) * s - keysEnd(0).y;
+  const { menuKey, guide, back, backKey } = keysAt(W - 12, Math.max(keyTop, Math.min(upper + Math.min(12, gap), free)), scale);
   const keyY = handY - (CH / 2) * hs * s - lift * hs * s - (SORT.h + 2) / scale;
   // The row of the sort keys, at its other end.
-  const giveUp = turns ? { x: W - 12 - SORT.giveUp / scale, y: keyY, w: SORT.giveUp / scale, h: SORT.h / scale } : null, thingX = giveUp ? (12 + (SORT.suit + SORT.gap + SORT.rank) / scale + giveUp.x) / 2 : W - 12 - THING / 2;
+  const giveUp = turns ? { x: W - 12 - SORT.giveUp / scale, y: keyY, w: SORT.giveUp / scale, h: SORT.h / scale } : null, sorted = 12 + (SORT.suit + SORT.gap + SORT.rank) / scale;
+  // The clock is in that row too: at its end, or before Give up. While you wait there is no such row, and it is under the menu.
+  const big = 38, clockW = big * 1.5, menuEnd = menuKey.y + menuKey.h + 5, clockRoom = Math.min(60, below(menuEnd, 12 + clockW));
+  const clockAt = !clock ? null : away ? { x: W - 12 - clockW / 2, y: menuEnd + Math.min(clockRoom, big) / 2, box: null, size: Math.min(big, clockRoom / DIGIT), hot: Math.min(54, clockRoom / DIGIT) }
+    : { x: giveUp ? (sorted + giveUp.x) / 2 : W - 12 - clockW / 2, y: keyY + SORT.h / scale / 2, box: null, size: big, hot: 54 };
+  const thingEnd = giveUp?.x ?? (clockAt ? clockAt.x - clockW / 2 : null), thingX = thingEnd === null ? W - 12 - THING / 2 : (sorted + thingEnd) / 2;
   return {
     kind: 'tall', tabs, oval: false, tray: null, panels, status, waiting: status, bar, main: bar, reset: null, letters,
     tables: [{ x: 0, y: top, w: W, h: bottom - top }],
@@ -145,44 +173,46 @@ function tall({ W, H, scale, boards, cards, others, waiting, clock, turns = fals
     boardX: two ? [W / 2, W / 2] : [W / 2], boardY,
     // The feel test's hand: 53 apart, never wider than 320 plus a card.
     hand: { x: W / 2, y: handY, w: Math.min(W - 16, 340 * widest + cardW), pitch: (rows === 1 ? PITCH_X : 53) * (two ? 0.8 : 1) * s, rowPitch: rowPitch * hs * s, arc: arc * s, turn: flat ? 0 : 0.066 / ends, perRow, middle: 0, lift },
-    clock: clock ? { x: W - 12 - menu / 2, y: menuEnd + 5 + Math.min(clockRoom, 38) / 2, box: null, size: clockSize, hot: Math.min(54, clockRoom / DIGIT) } : null,
+    clock: clockAt,
     // "Top" would be where the points are.
     labels: null,
     you: { x: 12, y: cornerY, w: cornerW, h: letters * CORNER.high },
-    guide: { x: W - 12 - menu, y: menuY, w: menu, h: menu },
+    guide, menuKey, back: away ? null : back, backKey: away ? null : backKey,
     sorts: { suit: { x: 12, y: keyY, w: SORT.suit / scale, h: SORT.h / scale }, rank: { x: 12 + (SORT.suit + SORT.gap) / scale, y: keyY, w: SORT.rank / scale, h: SORT.h / scale } },
     giveUp,
     // Between the rows and the hand, right of the sort keys. The points and the menu have the places beside the top row.
-    thing: !away && handY - (CH / 2) * hs * s - under > THING && (!giveUp || giveUp.x - thingX > THING / 2) ? { x: thingX, y: (under + handY - (CH / 2) * hs * s) / 2 } : null,
+    thing: !away && handY - (CH / 2) * hs * s - under > THING && !(giveUp && clockAt) && (thingEnd === null || thingEnd - thingX > THING / 2) ? { x: thingX, y: (under + handY - (CH / 2) * hs * s) / 2 } : null,
     lamp: null, shelf: null,
   };
 }
 
 function wide({ W, H, scale, boards, cards, others, clock, turns = false, showing = false, barFrom }: LayoutInput): Layout {
-  const menu = Math.max(46 / scale, 34), menuY = 10, guideBottom = menuY + menu + 14;
+  const menu = Math.max(46 / scale, 34), menuY = 10;
   const desk = H * scale >= DESK_FROM; // there the rows have no names
+  // Without Reset in the bar it is under the menu, and those two have the right edge to themselves: the table and the friends end before them.
+  const menuAt: Rect = { x: W - 14 - menu, y: menuY, w: menu, h: menu }, keys = desk ? null : keysAt(W - 14, 10 / scale, scale), end = keys ? keys.guide.x + 6 : W;
   const touch = 44 / scale, two = boards === 2, barH = Math.max(34, touch), grow = clamp(H / 560, 1, 1.25);
   const handScale = two ? 0.76 * grow : grow, trayH = (two ? CH + 72 : CH + 12) * handScale;
   // Special cards stand in the corner under the board with the score.
   const left = barFrom === undefined ? 20 : 214, tray = { x: left, y: H - 8 - trayH, w: W - left - 20, h: trayH }, bar = { x: left, y: tray.y - 8 - barH, w: W - left - 20, h: barH };
   const board = two || !others ? 210 : 0; // the solo chalkboard
   const under = Math.max(52, menuY + menu + 10);
-  const table = two ? { x: 0, y: under, w: W, h: bar.y - 12 - under } : { x: 56, y: 40, w: W - 112, h: bar.y - 10 - 40 };
+  const table = two ? { x: 0, y: under, w: end, h: bar.y - 12 - under } : { x: 56, y: 40, w: end - 112, h: bar.y - 10 - 40 };
   // Friends' boards take the sides, so your own goes between them and has the whole height.
   const seats = showing && others > 0, roomy = clamp((W - FIVE * 1.13 - 150) / 2 - 20, 150, 300);
-  if (seats) { table.x = roomy + 30; table.w = W - table.x * 2; }
-  if (!two && board) { table.x = board + 14; table.w = W - table.x - 16; }
+  if (seats) { table.x = roomy + 30; table.w = end - table.x * 2; }
+  if (!two && board) { table.x = board + 14; table.w = end - table.x - 16; }
   const top = two ? table.y + 18 : others && !seats ? 94 : table.y + 34, room = table.y + table.h - (two ? 10 : 22) - top;
-  const half = (W - 36) / 2, fits = (half - 92) / FIVE, s = Math.min(seats ? Math.min(1.5, (table.w - 60) / FIVE) : 1.5, room / ROWS, two ? (!desk && fits > 0.9 ? fits : (half - 28) / FIVE) : 1.5);
+  const half = (end - 36) / 2, fits = (half - 92) / FIVE, s = Math.min(seats ? Math.min(1.5, (table.w - 60) / FIVE) : 1.5, room / ROWS, two ? (!desk && fits > 0.9 ? fits : (half - 28) / FIVE) : 1.5);
   const tables = two ? [0, 1].map((i) => ({ x: 12 + i * (half + 12), y: table.y, w: half, h: table.h })) : [table];
   const tight = !desk && !two && table.w / 2 - (FIVE / 2) * s < 116; // the row names need room beside the rail
   const labelled = !desk && !seats && (!two || half - FIVE * s > 91);
   const boardX = two ? tables.map((t) => (labelled ? t.x + t.w - 14 - (FIVE / 2) * s : t.x + t.w / 2)) : [table.x + table.w / 2 + (tight ? 14 : 0)];
   const side = Math.min(150, boardX[0]! - (FIVE / 2) * s - (desk ? 36 : 92)), middle = 40 + (bar.y - 50) * 0.5;
-  const seat = { left: { x: 11, y: middle - 74, w: side, h: 132 }, top: { x: W / 2 - 151, y: 10, w: 302, h: 76 }, right: { x: W - 11 - side, y: middle - 74, w: side, h: 132 } };
+  const seat = { left: { x: 11, y: middle - 74, w: side, h: 132 }, top: { x: end / 2 - 151, y: 10, w: 302, h: 76 }, right: { x: end - 11 - side, y: middle - 74, w: side, h: 132 } };
   const sides = (n: number, right: boolean): Rect[] => {
-    const from = right ? guideBottom : 82, free = bar.y - 16 - from, h = Math.min(230, highest(roomy), (free - 12 * (n - 1)) / n);
-    return Array.from({ length: n }, (_, i) => ({ x: right ? W - 14 - roomy : 14, y: from + (free - h * n - 12 * (n - 1)) / 2 + i * (h + 12), w: roomy, h }));
+    const from = right && desk ? menuY + menu + 14 : 82, free = bar.y - 16 - from, h = Math.min(230, highest(roomy), (free - 12 * (n - 1)) / n);
+    return Array.from({ length: n }, (_, i) => ({ x: right ? end - 14 - roomy : 14, y: from + (free - h * n - 12 * (n - 1)) / 2 + i * (h + 12), w: roomy, h }));
   };
   const chalk = { x: 20, y: 20, w: 184, h: 258 }, feet = Math.min(bar.y - 9, chalk.y + chalk.h + 150), alone = !two && !others;
   const shelf = alone && feet - PETS_H >= chalk.y + chalk.h + 12 ? { x: 17, y: feet - PETS_H, w: 190, h: PETS_H } : null;
@@ -202,7 +232,7 @@ function wide({ W, H, scale, boards, cards, others, clock, turns = false, showin
     labels: labelled ? { x: -(FIVE / 2) * s - 14, size: two || tight ? 17 : 24 } : null,
     you: two ? { x: 14, y: 8, w: W - menu - 54, h: 34 } : others ? { x: 11, y: 11, w: 190, h: 60 } : chalk,
     thing: null, lamp: alone ? table.x + table.w / 2 : null, shelf,
-    guide: { x: W - 14 - menu, y: menuY, w: menu, h: menu },
+    guide: keys?.guide ?? menuAt, menuKey: keys?.menuKey ?? menuAt, back: keys?.back ?? null, backKey: keys?.backKey ?? null,
     // In the tray, left of the few cards a turn has. The main button is at the other end.
     giveUp: turns ? { x: tray.x + 14, y: tray.y + (tray.h - SORT.h / scale) / 2, w: SORT.giveUp / scale, h: SORT.h / scale } : null,
   };
@@ -256,7 +286,7 @@ export function handXY(l: Layout, i: number, count: number): [x: number, y: numb
 }
 export const inside = (r: Rect, x: number, y: number): boolean => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 
-/** What a hold here is about. The hand has the tray, or on a phone everything under the bottom row. */
+/** What a finger here is about. The hand has the tray, or on a phone everything under the bottom row. */
 export function zoneAt(l: Layout, x: number, y: number): 'hand' | 'table' | null {
   if (l.tray) { if (inside(l.tray, x, y)) return 'hand'; }
   else if (inside(l.tables[0]!, x, y) && y > l.boardY + (PITCH_Y * 2 + CH / 2) * l.boardScale + 6) return 'hand';

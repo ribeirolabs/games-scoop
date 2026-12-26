@@ -116,6 +116,19 @@ test('four players finish a match, through lost signal, a missed clock and a rel
     expect(marina.view.hand).toEqual({ dealt, spots: before });
     expect(await marina.onBoard()).toEqual(before);
 
+    // Reset is under the menu, also with friends and a clock.
+    const reset = igor.button(en.arrange.reset), { yes, no } = { yes: igor.page.locator('.tb-ask .tb-yes'), no: igor.button(en.arrange.keep) };
+    await expect(reset).toBeDisabled();
+    await igor.place(4);
+    await reset.tap();
+    await no.tap();
+    expect((await igor.onBoard()).filter(Boolean)).toHaveLength(4);
+    await marina.sees('four of Igor', () => marina.seat('Igor').placed === 4);
+    await reset.tap();
+    await yes.tap();
+    await marina.sees('none of Igor', () => marina.seat('Igor').placed === 0);
+    await igor.wasDealt(13);
+
     await marina.place(8);
     await marina.setHand();
     await everyone(playHand(1), [igor, bia, teo]);

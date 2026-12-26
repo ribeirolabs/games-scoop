@@ -27,7 +27,6 @@ export function ArrangeScreen(props: ArrangeProps) {
   const root = useRef<HTMLDivElement>(null), { room, fourColours } = useSettings();
   useEffect(() => {
     const el = root.current!, off = new AbortController(), { signal } = off, all = { signal, capture: true };
-    addEventListener('pointerdown', (e) => scene.otherFinger(e.pointerId), all);
     for (const name of ['blur', 'resize', 'scroll'] as const) addEventListener(name, (e) => { if (name !== 'blur' || e.target === window) scene.forgetPress(); }, all);
     document.addEventListener('visibilitychange', scene.forgetPress, { signal });
     // A menu or a question over the table takes the focus. The table's own parts, and what it sits in, do not count.
@@ -49,9 +48,8 @@ export function ArrangeScreen(props: ArrangeProps) {
   const box = (r: Rect): CSSProperties => ({ left: r.x * scale, top: r.y * scale, width: r.w * scale, height: r.h * scale });
   const free = phase === 'play', slow = arranging(others), turns = !!open && !open.fantasy;
 
-  // Around the top row of the board in use, and the middle of the table.
+  // The middle of the table.
   const x = at?.boardX[at.tabs ? view.board : 0] ?? 0, k = at?.boardScale ?? 1;
-  const top: Rect = { x: x - 94 * k, y: (at?.boardY ?? 0) - 43 * k, w: 188 * k, h: 86 * k };
   const middle: Rect = at ? { x: at.tables[0]!.x, y: at.boardY - 43 * k, w: at.tables.at(-1)!.x + at.tables.at(-1)!.w - at.tables[0]!.x, h: 272 * k } : { x: 0, y: 0, w: 0, h: 0 };
 
   // Open face: between your turns the button waits, dark, where it is. A hand of Fantasyland can be taken back, like any other.
@@ -76,10 +74,8 @@ export function ArrangeScreen(props: ArrangeProps) {
       {by === 'rank' ? <AceToTwo /> : fourColours ? <Suits /> : <SuitsTwo />}
     </button>
   );
-  // Elsewhere a hold means nothing to a keyboard or a screen reader, so they get an unseen button, about where the gesture is.
-  const key = (r: Rect, label: string, on: boolean, act: () => void) => (
-    <button type="button" className="tb-key" style={box(r)} aria-label={label} aria-disabled={!on} onClick={act} />
-  );
+  // The key is drawn smaller than what can be touched.
+  const face = (key: Rect, area: Rect, icon: ReactNode) => <span style={box({ ...key, x: key.x - area.x, y: key.y - area.y })}>{icon}</span>;
 
   return (<>
     <div ref={root} className={`tb${room === 'back-room' ? '' : ' tb-place'}`} style={at ? { '--front-from': `${(at.kind === 'wide' ? at.bar.y - 10 : at.hand.y) * scale}px` } as CSSProperties : undefined} data-sleeve={!!sleeve || undefined} onPointerDown={wake} onKeyDown={(e) => { if (e.key === 'Escape') lift(null); }}>
@@ -97,14 +93,16 @@ export function ArrangeScreen(props: ArrangeProps) {
                 {others.length > 0 && <p>{text.common.you} {signed(me.total)}</p>}
               </div>
             )}
-            <button type="button" className="tb-guide" style={box(at.guide)} aria-label={text.menus.game.menu} data-menu onClick={onMenu}><Menu pixel={at.guide.w * scale > 54 ? 4 : 3} /></button>
+            <button type="button" className="tb-guide" style={box(at.guide)} aria-label={text.menus.game.menu} data-menu onClick={onMenu}>{face(at.menuKey, at.guide, <Menu pixel={at.menuKey.w * scale > (wide ? 54 : 40) ? 4 : 3} />)}</button>
+            {at.back && !between && !waiting && !own && (
+              <button type="button" className="tb-guide tb-back" style={box(at.back)} aria-label={reset} aria-disabled={!scene.canReset()} onClick={scene.askReset}>{face(at.backKey!, at.back, <Reset pixel={at.backKey!.w * scale > 40 ? 3 : 2} />)}</button>
+            )}
             {at.tabs?.map((r, board) => (
               <button key={board} type="button" className="tb-tab" style={box(r)} aria-pressed={view.board === board} onClick={() => scene.show(board)}>
                 <span>{t.hand(board + 1)}</span> <small>{t.placed(placed(view.cards, board))}</small>
               </button>
             ))}
             {!between && <Spoken scene={scene} view={view} others={others} />}
-            {!at.reset && phase === 'play' && key(top, reset, scene.canReset(), scene.askReset)}
             {view.asking && <Asking {...(turns ? { ask: text.open.askReset, yes: text.open.takeBack } : { ask: two ? t.askResetBoth : t.askReset, yes: t.reset })} at={box(middle)} answer={scene.answer} />}
             {wide && phase === 'wait' && !open && others.length > 0 && at.tray && (
               <div className="tb-isset" style={box(at.tray)}>

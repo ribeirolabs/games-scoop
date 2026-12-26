@@ -8,7 +8,7 @@ import { xpFor } from '../web/src/xp/xp.ts';
  * Every button whole, and clear of the status bar, the island and the home indicator. The screens come from the demos
  * (`#/dev/…`) with made-up data. The insets are Chromium's stand-in for an iPhone's; a real one can still differ.
  */
-interface Size { width: number; height: number; top?: number; bottom?: number; side?: number; /** Opened from its icon. */ icon?: boolean }
+interface Size { width: number; height: number; top?: number; bottom?: number; side?: number; /** Opened from its icon. */ icon?: boolean; /** Only for the table. */ table?: boolean }
 const SIZES: Record<string, Size> = {
   // iOS puts the page under the status bar here, so there is no inset at the top and 59 less to use: the screen is 393x852.
   'iPhone, from its icon': { width: 393, height: 793, bottom: 34, icon: true },
@@ -23,6 +23,8 @@ const SIZES: Record<string, Size> = {
   'iPhone, in Safari': { width: 393, height: 660 },
   'iPhone 14, in Safari': { width: 390, height: 664 },
   'a small Android': { width: 360, height: 640 },
+  // Shorter than any we promise every screen for. The table fits it.
+  'a small Android, in the browser': { width: 360, height: 560, table: true },
   'iPhone on its side': { width: 852, height: 393, bottom: 21, side: 59 },
   'a large iPhone on its side': { width: 932, height: 430, bottom: 21, side: 59 },
   'a tablet': { width: 820, height: 1180 },
@@ -32,7 +34,7 @@ const SIZES: Record<string, Size> = {
   'a large computer': { width: 1920, height: 1080 },
 };
 
-interface Screen { at: string; /** Where to go from there. */ then?: string; /** Pressed once it is ready, one after the other. */ press?: string | string[]; /** There once the screen has settled. */ ready: string; buttons: string; /** Nothing to scroll. */ still?: string; /** The same for a screen without a result: all of it in sight, at every size. */ whole?: string; /** What the device has kept. */ kept?: Record<string, unknown>; /** This may scroll on a small phone, but not from 393 by 793 up. Its buttons are whole once they are in sight. */ scrolls?: string; /** Forms scroll when the phone is on its side. */ upright?: boolean; /** With a card back just unlocked, or a back and all the places at once. */ unlock?: 'one' | 'many'; /** Where the table stands. */ room?: string; /** Share is there, clear of the points. */ share?: boolean; /** The line of the experience is there, with its words. */ xp?: boolean }
+interface Screen { at: string; /** The table without Reset: you wait, or a special card has its place. */ noReset?: boolean; /** Where to go from there. */ then?: string; /** Pressed once it is ready, one after the other. */ press?: string | string[]; /** There once the screen has settled. */ ready: string; buttons: string; /** Nothing to scroll. */ still?: string; /** The same for a screen without a result: all of it in sight, at every size. */ whole?: string; /** What the device has kept. */ kept?: Record<string, unknown>; /** This may scroll on a small phone, but not from 393 by 793 up. Its buttons are whole once they are in sight. */ scrolls?: string; /** Forms scroll when the phone is on its side. */ upright?: boolean; /** With a card back just unlocked, or a back and all the places at once. */ unlock?: 'one' | 'many'; /** Where the table stands. */ room?: string; /** Share is there, clear of the points. */ share?: boolean; /** The line of the experience is there, with its words. */ xp?: boolean }
 /** A run with `hands` behind it and the next on the table. */
 const runOf = (mode: string, cards: number, hands: number) => {
   const dealt = 'Ks Kh Kd Qs Qd Ts Th Td 7c 7h 4c 4s 2c 3h 5d 6d 8s'.split(' ').slice(0, mode.startsWith('open') ? 5 : cards), spots = 'Ks Kh Kd Ts Th Td 7c 7h 4c 4s 2c Qs Qd'.split(' ');
@@ -98,7 +100,7 @@ const SCREENS: Record<string, Screen> = {
     .map(([name, at]) => [`open face, ${name}`, { at: `table?${at}&bare=1`, ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide, .tb-tab' }])),
   // With the longest line there is, and with a button of their own.
   ...Object.fromEntries([['two special cards held', 'cards=17&state=deal&sleeve=doubt,look', 0], ['a swap lifted', 'cards=15&state=play&sleeve=look,sweep', 1], ['Two more lifted, the hand doubled', 'cards=15&state=full&sleeve=more&double=1', 0], ['Slip lifted', 'open=4&state=play&sleeve=slip,rewind', 0], ['the extra turn with two held', 'open=6&state=play&out=1&sleeve=slip,rewind', null], ['Lost and found lifted', 'open=5&state=play&lost=4&sleeve=found,fresh', 0], ['Fresh deal lifted, the first turn', 'open=1&state=play&sleeve=found,fresh', 1], ['Rewind lifted', 'open=3&state=play&sleeve=slip,rewind', 1], ['two held in Fantasyland', 'open=14&state=play&sleeve=slip,rewind', null], ['no special card yet', 'cards=17&state=play&sleeve=', null]]
-    .map(([name, at, up]): [string, Screen] => [`arranging, ${name}`, { at: `table?others=0&${at}&bare=1`, ready: '.tb-bar', ...(up !== null && { press: `[data-held="${up}"]` }), buttons: '.tb-bar button, .tb-guide' }])),
+    .map(([name, at, up]): [string, Screen] => [`arranging, ${name}`, { at: `table?others=0&${at}&bare=1`, ready: '.tb-bar', ...(up !== null && { press: `[data-held="${up}"]` }), noReset: up !== null && String(at).startsWith('open'), buttons: '.tb-bar button, .tb-guide' }])),
   'winning a special card': { at: 'sleeve/win', ready: '.sleeve-win > button:nth-of-type(3)', buttons: '.sleeve-win > button' },
   'a third special card': { at: 'sleeve/keep', ready: '.sleeve-win > button[aria-pressed]', press: '.sleeve-win > button:nth-of-type(3)', buttons: '.sleeve-win > button' },
   // A hand that can still be tried again gives nothing yet, so those have no line of the experience.
@@ -107,7 +109,7 @@ const SCREENS: Record<string, Screen> = {
   'one hand with special cards, a new back': { at: 'solo/sleeve-foul', ...result, buttons: '.page button, .held-bar button', unlock: 'one' },
   'waiting room, open face': { at: 'menus/lobby-open', ready: '.lobby', buttons: '.lobby-foot .key', upright: true },
   'arranging two hands': { at: 'table?two=1&cards=17&state=full&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide, .tb-tab' },
-  'hand set, waiting': { at: 'table?others=3&state=wait&bare=1', ready: '.tb-edit', buttons: '.tb-bar button, .tb-guide, .tb-tab' },
+  'hand set, waiting': { at: 'table?others=3&state=wait&bare=1', ready: '.tb-edit', noReset: true, buttons: '.tb-bar button, .tb-guide, .tb-tab' },
   'a run that went further elsewhere': { at: 'sync/further', ready: '.overtaken', buttons: '.overtaken button, .tb-bar button, .tb-guide, .tb-tab' },
   menu: { at: 'menus/menu-over-game', ready: 'dialog[open]', buttons: 'dialog .key' },
   'open face, giving up': { at: 'table?others=0&open=3&state=play&bare=1', ready: '.tb-give-up', press: '.tb-give-up', buttons: 'dialog .key' },
@@ -176,8 +178,8 @@ async function open(browser: Browser, screen: Screen, icon = false): Promise<Pag
 }
 
 /** What is wrong with the buttons, in words. */
-async function faults(page: Page, { buttons, still, whole, scrolls, share = false, xp = false, unlock }: Screen, { width, height, top = 0, bottom = 0, side = 0 }: Size): Promise<string[]> {
-  return page.evaluate(({ buttons, still, whole, scrolls, share, xp, roomy, safe, phone, tall }) => {
+async function faults(page: Page, { buttons, still, whole, scrolls, share = false, xp = false, unlock, noReset = false }: Screen, { width, height, top = 0, bottom = 0, side = 0 }: Size): Promise<string[]> {
+  return page.evaluate(({ buttons, still, whole, scrolls, share, xp, noReset, roomy, safe, phone, tall }) => {
     const wrong: string[] = [], all = [...document.querySelectorAll<HTMLButtonElement>(buttons)];
     if (!all.length) wrong.push('no buttons');
     if (share) {
@@ -212,6 +214,19 @@ async function faults(page: Page, { buttons, still, whole, scrolls, share = fals
     // Buttons on the table and in the bar cover no card, in the hand or on the board.
     const cards = [...document.querySelectorAll('.tb-key[data-id]')].map((e) => e.getBoundingClientRect());
     for (const e of all.filter((e) => e.closest('.tb') || (tall && e.closest('.overtaken')))) { const r = e.getBoundingClientRect(); if (cards.some((c) => c.left < r.right - 1 && r.left < c.right - 1 && c.top < r.bottom - 1 && r.top < c.bottom - 1)) wrong.push(`${e.textContent || e.getAttribute('aria-label')} covers a card`); }
+    // Reset is in the bar on a computer, and everywhere else right under the menu: easy to touch, with a small gap, and over nothing.
+    const menu = document.querySelector('.tb-guide[data-menu]')?.getBoundingClientRect(), back = document.querySelector('.tb-back')?.getBoundingClientRect(), inBar = document.querySelector('.tb-reset');
+    if (menu && buttons.includes('.tb-guide')) {
+      const small = tall || innerHeight < 500;
+      if (!!back !== (small && !noReset) || !!inBar !== (!small && !noReset)) wrong.push(`Reset: ${back ? 'under the menu' : ''} ${inBar ? 'in the bar' : ''}`);
+      if (menu.width < 43.9 || menu.height < 43.9) wrong.push(`the menu is ${menu.width} by ${menu.height}`);
+      if (back) {
+        if (back.width < 43.9 || back.height < 43.9) wrong.push(`Reset is ${back.width} by ${back.height}`);
+        if (Math.abs(back.left - menu.left) > 0.5 || back.top - menu.bottom < 3.5 || back.top - menu.bottom > 4.5) wrong.push(`Reset is ${back.left - menu.left}, ${back.top - menu.bottom} from the menu`);
+        const words = [...document.querySelectorAll('.tb-corner > *, .tb-you > *, .tb-status span')].map(written), boxes = [...document.querySelectorAll('.tb-board, .tb-line, .held button')].map((e) => e.getBoundingClientRect());
+        for (const [name, r] of [['the menu', menu], ['Reset', back]] as const) if ([...words, ...boxes].some((w) => w.width && w.left < r.right && r.left < w.right && w.top < r.bottom && r.top < w.bottom)) wrong.push(`${name} covers words`);
+      }
+    }
     // Special cards run off the bottom, and cover nothing that can be pressed or read. A lifted one may.
     const lines = [...document.querySelectorAll('.held-bar p, .tb-status span')];
     for (const e of document.querySelectorAll('.held button[aria-pressed=false]')) {
@@ -269,7 +284,7 @@ async function faults(page: Page, { buttons, still, whole, scrolls, share = fals
     for (const e of document.querySelectorAll('.held button[aria-pressed=false]')) { const r = e.getBoundingClientRect(); if (words.some((w) => w.left < r.right - 4 && r.left < w.right - 4 && w.top < r.bottom - 4 && r.top < w.bottom - 4)) wrong.push('a special card covers the page'); }
     if (phone && boxes('.btn').some((b) => words.some((w) => w.left < b.right && b.left < w.right && w.top < b.bottom && b.top < w.bottom))) wrong.push('a button covers something');
     return wrong;
-  }, { buttons, still, whole, scrolls, share, xp: xp && !unlock, roomy: width >= 393 && height >= 768, safe: { left: side, top, right: width - side, bottom: height - bottom }, phone: width < 600, tall: width < height });
+  }, { buttons, still, whole, scrolls, share, noReset, xp: xp && !unlock, roomy: width >= 393 && height >= 768, safe: { left: side, top, right: width - side, bottom: height - bottom }, phone: width < 600, tall: width < height });
 }
 
 for (const [name, screen] of Object.entries(SCREENS)) {
@@ -279,7 +294,7 @@ for (const [name, screen] of Object.entries(SCREENS)) {
       const page = await open(browser, screen, icon), devtools = await page.context().newCDPSession(page);
       for (const [device, size] of Object.entries(SIZES)) {
         const { width, height, top = 0, bottom = 0, side = 0 } = size;
-        if (!!size.icon !== icon || (screen.upright && width > height && height < 500)) continue;
+        if (!!size.icon !== icon || (size.table && !screen.buttons.includes('.tb-bar')) || (screen.upright && width > height && height < 500)) continue;
         await page.setViewportSize({ width, height });
         await devtools.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, topMax: top, bottom, bottomMax: bottom, left: side, leftMax: side, right: side, rightMax: side } });
         // Drawn once at this size, or the first look could be at the last one.

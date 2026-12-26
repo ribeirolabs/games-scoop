@@ -9,7 +9,7 @@ All games, not only runs with special cards.
 
 - **No header.** The table begins right under the status bar, so everything moves up by about 50.
 - **Top left, on the table, beside the top row:** the run's points, 46 px in `--gold-lit`. Under them "Hand 6/10" and "Best 84" (the best run), 18 px in `--room-ink`. 12 from the left edge, 24 under the table's edge (18 on a short phone). Keep "6/10": "6 of 10" touches the first card.
-- **Top right, on the table:** the menu, an icon of three lines, 46 by 46, 12 from the right edge, 28 under the table's edge. Its name for screen readers is still "Menu".
+- **Top right, on the table:** the menu, an icon of three lines, 12 from the right edge. Its name for screen readers is still "Menu". Drawn at 46 by 46; since then 34 by 34 with Reset under it, 44 by 44 to the touch, asked for by Igor on 26 December 2026. The pictures are from before that.
 - **Sort:** two keys in a strip between the bottom row and the hand, at the left, 12 from the edge, 8 apart. 60 and 66 wide, 44 high. The first shows the four suits, the second "A → 2". They are two separate buttons with the table between them. The lit one, cream with ink, is how the hand lies now; just after a deal neither is lit. A press sorts that way. The strip takes 62 units where there were 12.
 - **The hand** has its full width, as before. Its two lines may now stand up to 82 apart (72 before), so the back row shows whole suits when there is room.
 - **The bottom:** one line of text, and one button that says "Fill the rest" while cards are missing (purple) and "Set hand" when all are down (gold). There is no Sort there and no holding the hand to fill.
@@ -18,7 +18,7 @@ All games, not only runs with special cards.
 In places other than the back room, a thing is painted at the top right of the table, where the menu now stands. It has to move or go.
 
 ### The other games (`mix-friends.png`, `mix-open.png`)
-- **With friends:** the friends stay in a row above the table. Top left on the table: your points with their sign, "Round 4/10", and your place. The clock is under the menu, and the edge still burns down.
+- **With friends:** the friends stay in a row above the table. Top left on the table: your points with their sign, "Round 4/10", and your place. The clock was under the menu. Reset is there now, so it is at the right end of the row of the sort keys. The edge still burns down.
 - **Two hands:** the two tabs stay above the table. Then the same: points, "Round 2/5", "Best 27".
 - **Open face:** the same table, with "Set cards". Give up is at the right end of the row of the sort buttons, so the bottom left stays free. The pictures are from before that.
 
@@ -76,7 +76,7 @@ Only Small change is drawn. The others follow the same steps.
 - **Short phone, 375 by 553 (`mix-short.png`):** the same. The special cards show less of themselves.
 - **Phone on its side (`mix-side.png`):** the run stays on the board at the left. The special cards are below it, 66 wide, off the bottom. The tray of the hand begins at 214 units to leave that room. Sort keys at the start of the bar, then the line, then the button, 170 wide.
 - **Computer (`mix-computer.png`):** the same, with cards 104 wide under the cat, and a button 210 wide. Reset stays, left of the button. There is no separate Fill button.
-- On these two the meter follows the upper curve of the table's edge, from 20% to 80% along it on a phone, so that the menu does not cover the last mark, and from 12% to 88% on a computer.
+- On these two the meter follows the upper curve of the table's edge, from 20% to 80% along it on a phone, so that the menu does not cover the last mark (since Reset is under the menu the table also ends before both), and from 12% to 88% on a computer.
 - Not drawn: a tablet. Upright it is as the phone, on its side as the computer.
 
 ## Motion and sound

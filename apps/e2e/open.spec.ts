@@ -70,8 +70,11 @@ test.describe('on a phone', () => {
         await touch(spot(page, 11));
         await expect(page.locator('.tb-status')).toContainText(t.tooMany(1));
         await expect(set).toBeDisabled();
-        // Holding the table takes back this turn's cards, and only those.
+        // Holding the table does nothing. The button under the menu takes back this turn's cards, and only those.
         await hold(spot(page, 3));
+        await expect(page.getByRole('heading', { name: t.askReset })).toHaveCount(0);
+        await expect(inHand(page)).toHaveCount(0);
+        await button(page, t.takeBack).tap();
         await expect(page.getByRole('heading', { name: t.askReset })).toBeVisible();
         await page.locator('.tb-ask .tb-yes').tap();
         await expect(inHand(page)).toHaveCount(3);
