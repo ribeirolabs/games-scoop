@@ -6,6 +6,7 @@ import { CARDS_OPTIONS } from '@scoop/rules';
 import { readRecords, useCards, useRecords } from '../solo/records.ts';
 import { text } from '../text/index.ts';
 import { ButtonLink, FaceImg, useSize } from '../ui/index.ts';
+import { VersionNews } from '../version/VersionLine.tsx';
 import { usePlayer } from './player.ts';
 import { useNet } from './net.ts';
 
@@ -47,6 +48,8 @@ export function Home() {
             <a href="#/how">{t.how}</a>
             <a href="#/settings">{t.settings}</a>
           </div>
+          {/* Last, or out of the row: nothing moves when it comes. */}
+          <VersionNews />
         </nav>
         <a className="home-me" href="#/settings/you" aria-label={t.profile}>
           <span className="rim gold"><FaceImg face={me.face} size={2} /></span>

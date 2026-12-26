@@ -327,7 +327,7 @@ export const en = {
   version: {
     version: (made: Date, commit: string) => `Version ${made.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })} (${commit})`,
     newest: { yes: 'Up to date', no: 'There is a newer version', unknown: 'Could not look for a newer version' },
-    later: 'There is a newer version. Update in Settings, from Home.', update: 'Update',
+    later: 'There is a newer version. Update in Settings, from Home.', update: 'Update', news: 'New version. Update',
   },
 
   /** One player on several devices. */
