@@ -1,4 +1,4 @@
-import { CARDS_OPTIONS, dealtIn, earnsFantasyFrom, isLegalPlacement, SLEEVE, SOLO_RUN, SPECIALS, SPOT_COUNT, turnNow, turnsOf, withMore, type Special, type Spots, type Turn } from '@scoop/rules';
+import { CARDS_OPTIONS, dealtIn, earnsFantasyFrom, hasSpecials, isLegalPlacement, SLEEVE, SOLO_RUN, SPECIALS, SPOT_COUNT, turnNow, turnsOf, withMore, type Special, type Spots, type Turn } from '@scoop/rules';
 import { isCard, type Card } from 'poker-hands';
 import { OPEN_CARDS, type BoardResult, type Deal, type Done, type Mode, type Run, type Sleeve } from './run.ts';
 import type { OpenRun, Save, Solo, Stamped } from './save.ts';
@@ -43,8 +43,8 @@ export function readRun(value: unknown): Run | null {
   if (!isRecord(value)) return null;
   const { version, id, mode, cards, done, deal, bestRunBefore, sleeve } = value as unknown as Run;
   if (version !== 1 || !isId(id) || !Object.hasOwn(SOLO_RUN, mode) || !CARDS_OPTIONS.includes(cards) || (mode === 'open' && cards !== OPEN_CARDS) || !Array.isArray(done) || done.length >= SOLO_RUN[mode] || !best(bestRunBefore)) return null;
-  const boards = mode === 'two' ? 2 : 1, hands: Done[] = [], special = mode === 'sleeve' ? readSleeve(sleeve) : null;
-  if (mode === 'sleeve' && !special) return null;
+  const boards = mode === 'two' ? 2 : 1, hands: Done[] = [], special = hasSpecials(mode) ? readSleeve(sleeve) : null;
+  if (hasSpecials(mode) && !special) return null;
   // One after another: in open face a hand decides how the next one is dealt.
   const planNow = () => (mode === 'open' ? openPlans(hands).at(-1)! : null), each = (dealt: unknown) => { const plan = planNow(); return plan ? dealtIn(plan) : special && Array.isArray(dealt) && dealt.length === withMore(cards) ? dealt.length : boards * cards; };
   for (const d of done) {
@@ -118,7 +118,7 @@ function readDone(value: unknown, boards: number, cards: number, mode: Mode): Do
   const results = played.map(({ spots, status, bonuses, points }): BoardResult | null =>
     ['played', 'foul', 'out-of-time'].includes(status) && (status === 'out-of-time' || !spots.includes(null) || (mode === 'open' && status === 'foul' && points === 0)) && Array.isArray(bonuses) && bonuses.length === 3 && bonuses.every((n) => whole(n, POINTS)) && points === sum(bonuses)
       ? { spots: [...spots], status, bonuses: [bonuses[0], bonuses[1], bonuses[2]], points } : null);
-  const extra = readExtra(value as Partial<Done>, dealt, mode === 'sleeve');
+  const extra = readExtra(value as Partial<Done>, dealt, hasSpecials(mode));
   if (results.includes(null) || !extra) return null;
   const paid = sum(results.map((b) => b!.points)), right = extra.double ? (results[0]!.status === 'foul' ? whole(-points, POINTS) : points === paid * SLEEVE.times) : points === paid;
   return right ? { id, dealt: [...dealt], boards: results as BoardResult[], points, bestBefore, ...extra } : null;

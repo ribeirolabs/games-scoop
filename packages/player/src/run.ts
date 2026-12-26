@@ -1,8 +1,8 @@
 import type { Card } from 'poker-hands';
-import type { Cards, Special, Spots } from '@scoop/rules';
+import type { Cards, Special, SpecialMode, Spots } from '@scoop/rules';
 
 /** The shape of a solo run, as kept on a device and shared between them. What can be done to one is in apps/web/src/solo/run.ts. */
-export type Mode = 'one' | 'two' | 'open' | 'sleeve';
+export type Mode = 'one' | 'two' | 'open' | SpecialMode;
 /** Open face says 17 for its cards: what a hand outside Fantasyland takes. There is no other choice. */
 export const OPEN_CARDS = 17 satisfies Cards;
 /** Solo once had a clock. Nothing runs out of time now, but hands that did are still in people's runs. */

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { SLEEVE, withMore, type Spots } from '@scoop/rules';
+import { hasSpecials, marksFor, withMore, type Spots } from '@scoop/rules';
 import type { SoloProps, TableSleeve } from '../contracts.ts';
 import { sideOf, useHeldSize } from '../sleeve/Held.tsx';
 import { WinScreen } from '../sleeve/WinScreen.tsx';
@@ -23,11 +23,11 @@ export function SoloGame({ mode, cards, onHome, onMenu }: SoloProps) {
   useEffect(() => openRun(game), [game]);
 
   if (!run) return null;
-  const { deal, sleeve } = run, win = sleeve?.win, total = totalOf(run);
+  const { deal, sleeve } = run, win = sleeve?.win, total = totalOf(run), marks = hasSpecials(mode) ? marksFor(mode, cards) : [];
   if (deal || win) {
     const open = openTurn(run), best = bestOf(mode, records), fixed = open?.before.filter((c) => c !== null) ?? [];
     const special: TableSleeve | undefined = sleeve && {
-      runId: run.id, marks: SLEEVE.marks[cards], before: total - (run.done.at(-1)?.points ?? 0),
+      runId: run.id, marks, before: total - (run.done.at(-1)?.points ?? 0),
       held: win && third ? [] : sleeve.held.map((card) => ({ card, use: useOf(run, card) })),
       fresh: !win && !!won?.fresh, dusk: !win && !!won, double: !!deal?.double,
       between: win ? (sleeve.more ? withMore(cards) : cards) : undefined,
@@ -68,7 +68,7 @@ export function SoloGame({ mode, cards, onHome, onMenu }: SoloProps) {
         {win && (
           <WinScreen
             key={sleeve!.passed} ref={winning}
-            win={{ mark: SLEEVE.marks[cards][sleeve!.passed - 1] ?? total, offered: win.offered, picked: win.picked, held: sleeve!.held }}
+            win={{ mark: marks[sleeve!.passed - 1] ?? total, offered: win.offered, picked: win.picked, held: sleeve!.held }}
             begun={!!won}
             onPick={(at) => pickSpecial(game, at)}
             onThird={() => setThird(true)}

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { CARDS_BEFORE, CARDS_OPTIONS, DEFAULT_SETTINGS, drawNew, offer, type Cards, type Spots } from '@scoop/rules';
+import { CARDS_BEFORE, CARDS_OPTIONS, DEFAULT_SETTINGS, drawNew, hasSpecials, offer, SPECIAL_MODES, type Cards, type SpecialMode, type Spots } from '@scoop/rules';
 import { readRun as readOpenRun } from '@scoop/player';
 import { DECK, shuffle, type Card } from 'poker-hands';
 import { readJson, writeJson } from '../settings.ts';
@@ -20,9 +20,12 @@ const recordsKey = (cards: Cards) => nameFor('scoop.solo.records', cards);
  * Everything of runs with special cards has names of its own: a tab or an installed copy from before them writes the
  * others whole, without what it does not know.
  */
-const sleeveKey = (cards: Cards) => nameFor('scoop.solo.records.sleeve', cards);
+const specialKey = (mode: SpecialMode, cards: Cards) => nameFor(`scoop.solo.records.${mode}`, cards);
 const SLEEVES_WAITING = 'scoop.solo.waiting.sleeve';
-/** Whether One hand is played with special cards. */
+/** The games that can be played with special cards, and as which mode. */
+export const WITH_SPECIALS = { one: 'sleeve' } as const satisfies Partial<Record<Mode, SpecialMode>>;
+type Choosable = keyof typeof WITH_SPECIALS;
+/** Which of them were last started with special cards. */
 const SPECIAL = 'scoop.solo.special';
 /** Open runs that wait for the one in their place to end. They come from another device: here there is one at a time. */
 const WAITING = 'scoop.solo.waiting';
@@ -30,7 +33,7 @@ const WAITING = 'scoop.solo.waiting';
 const RESETS = 'scoop.solo.resets';
 const runKey = ({ mode, cards }: Game) => nameFor(`scoop.solo.run.${mode}`, cards);
 
-let records: Record<Cards, Records>, runs: Map<string, Run>, waiting: Run[], resets: number, choice: Cards, special: boolean;
+let records: Record<Cards, Records>, runs: Map<string, Run>, waiting: Run[], resets: number, choice: Cards, special: Choosable[];
 load();
 const listeners = new Set<() => void>();
 const tell = () => { for (const l of listeners) l(); };
@@ -48,7 +51,7 @@ export function resetRecords(): void {
   for (const cards of CARDS_OPTIONS) {
     records[cards] = NO_RECORDS;
     remove(recordsKey(cards));
-    remove(sleeveKey(cards));
+    for (const mode of SPECIAL_MODES) remove(specialKey(mode, cards));
   }
   for (const game of GAMES) change(game, forgetBests);
   tell();
@@ -61,9 +64,9 @@ export function chooseCards(cards: Cards): void {
   tell();
 }
 /** With or without special cards, as last played. */
-export const useSpecial = (): boolean => useSyncExternalStore(onSolo, () => special);
-export function chooseSpecial(on: boolean): void {
-  writeJson(SPECIAL, (special = on));
+export const useSpecial = (game: Choosable): boolean => useSyncExternalStore(onSolo, () => special.includes(game));
+export function chooseSpecial(game: Choosable, on: boolean): void {
+  writeJson(SPECIAL, (special = [...special.filter((g) => g !== game), ...(on ? [game] : [])]));
   tell();
 }
 /** How far a run that was left open has got, for a "Carry on" button. null when the next one starts fresh. */
@@ -88,7 +91,7 @@ export function openRun(game: Game): void {
 export function nextHand(game: Game): void {
   settle(game, (run) => (run.sleeve ? goOn(run, chanceFor(game)) : deal(run, shuffle(DECK))));
 }
-const chanceFor = ({ cards }: Game): Chance => ({ offer: () => offer(cards), shuffled: () => shuffle(DECK) });
+const chanceFor = ({ mode, cards }: Game): Chance => ({ offer: () => offer(mode as SpecialMode, cards), shuffled: () => shuffle(DECK) });
 /** Going on makes the last result final, if it was not yet. */
 function settle(game: Game, how: (run: Run) => Run): void {
   const was = readRun(game), next = was && how(was);
@@ -129,9 +132,9 @@ function end(game: Game, dealId: string, how: (run: Run, records: Records) => { 
 }
 
 function putRecords(cards: Cards, next: Records): void {
-  const was = records[cards], { sleeve, ...rest } = next, { sleeve: old, ...others } = was;
-  if (!same(rest, others)) writeJson(recordsKey(cards), rest);
-  if (!same(sleeve, old)) writeJson(sleeveKey(cards), sleeve);
+  const was = records[cards], plain = (all: Records) => Object.fromEntries(Object.entries(all).filter(([mode]) => !hasSpecials(mode)));
+  if (!same(plain(next), plain(was))) writeJson(recordsKey(cards), plain(next));
+  for (const mode of SPECIAL_MODES) if (!same(next[mode], was[mode])) writeJson(specialKey(mode, cards), next[mode]);
   records[cards] = next;
 }
 
@@ -198,7 +201,8 @@ function load(): void {
   records = Object.fromEntries(CARDS_OPTIONS.map((cards) => [cards, loadRecords(cards)])) as Record<Cards, Records>;
   runs = new Map();
   const count = readJson<number>(RESETS), others = [WAITING, SLEEVES_WAITING].flatMap((key) => { const all = readJson<unknown[]>(key); return Array.isArray(all) ? all : []; });
-  special = readJson<boolean>(SPECIAL) === true;
+  const on = readJson<unknown>(SPECIAL);
+  special = Array.isArray(on) ? (Object.keys(WITH_SPECIALS) as Choosable[]).filter((g) => on.includes(g)) : [];
   resets = Number.isSafeInteger(count) && count! > 0 ? count! : 0;
   waiting = others.map(readOpenRun).filter((run) => run !== null);
   for (const game of GAMES) {
@@ -212,7 +216,7 @@ function load(): void {
 /** Runs from when solo had a clock also hold a `deadline` and the time they were last `seen`. Both mean nothing now, however late it is. */
 function loadRun(game: Game): Run | null {
   const kept = readJson<Run & { seen?: number; deal: { deadline?: number } | null }>(runKey(game));
-  if (kept?.version !== 1 || kept.mode !== game.mode || !Array.isArray(kept.done) || !(kept.deal || kept.done.length) || (game.mode === 'sleeve') !== !!kept.sleeve) return null;
+  if (kept?.version !== 1 || kept.mode !== game.mode || !Array.isArray(kept.done) || !(kept.deal || kept.done.length) || hasSpecials(game.mode) !== !!kept.sleeve) return null;
   const { seen: _, ...run } = kept;
   if (!run.deal) return { ...run, cards: game.cards };
   const { deadline: __, ...deal } = run.deal;
@@ -220,7 +224,7 @@ function loadRun(game: Game): Run | null {
 }
 function loadRecords(cards: Cards): Records {
   const kept = readJson<Partial<Records>>(recordsKey(cards));
-  return { one: { ...NO_RECORDS.one, ...kept?.one }, two: { ...NO_RECORDS.two, ...kept?.two }, open: { ...NO_RECORDS.open, ...kept?.open }, sleeve: { ...NO_RECORDS.sleeve, ...readJson<Partial<Records['sleeve']>>(sleeveKey(cards)) } };
+  return { one: { ...NO_RECORDS.one, ...kept?.one }, two: { ...NO_RECORDS.two, ...kept?.two }, open: { ...NO_RECORDS.open, ...kept?.open }, sleeve: { ...NO_RECORDS.sleeve, ...readJson<Partial<Records['sleeve']>>(specialKey('sleeve', cards)) } };
 }
 const newId = (): string => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('');
 

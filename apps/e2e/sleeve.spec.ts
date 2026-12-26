@@ -185,15 +185,15 @@ test('with the keyboard and less motion: Double or nothing before the first card
 
 test('Play alone: with or without them, remembered, each with its own run', async ({ page }) => {
   await page.goto(`${url}#/alone`);
-  const flip = page.getByRole('switch', { name: en.menus.alone.special });
-  await expect(flip).toHaveAttribute('aria-checked', 'false');
-  await flip.click();
-  await page.locator('.mode-one .key').click();
+  const special = page.getByRole('radio', { name: en.menus.alone.special }), plain = page.getByRole('radio', { name: en.menus.alone.plain, exact: true });
+  await expect(plain).toBeChecked();
+  await special.check();
+  await page.locator('.mode-kinds .key').click();
   await expect(page).toHaveURL(/#\/alone\/sleeve\/15$/);
   await expect(page.locator('.tb-key[data-id="h14"]')).toBeAttached();
   await page.goto(`${url}#/alone`);
-  await expect(flip).toHaveAttribute('aria-checked', 'true');
-  await expect(page.locator('.mode-one .key')).toHaveText(en.menus.alone.carryOn);
-  await flip.click();
-  await expect(page.locator('.mode-one .key')).not.toHaveText(en.menus.alone.carryOn);
+  await expect(special).toBeChecked();
+  await expect(page.locator('.mode-kinds .key')).toHaveText(en.menus.alone.carryOn);
+  await plain.check();
+  await expect(page.locator('.mode-kinds .key')).not.toHaveText(en.menus.alone.carryOn);
 });

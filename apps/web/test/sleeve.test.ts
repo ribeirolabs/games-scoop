@@ -1,5 +1,5 @@
 import { DECK, parseCards, type Card } from 'poker-hands';
-import { emptySpots, SLEEVE, type Cards, type Special, type Spots } from '@scoop/rules';
+import { emptySpots, marksFor, type Cards, type Special, type Spots } from '@scoop/rules';
 import { readRun } from '@scoop/player';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { arrange, deal, finish, isPending, keepHand, newRun, NO_RECORDS, settled, totalOf, type Game, type Run } from '../src/solo/run.ts';
@@ -130,7 +130,7 @@ describe('winning one', () => {
     const run = end(holding(held));
     return { ...run, sleeve: { ...run.sleeve!, passed }, done: [{ ...run.done[0]!, points }] };
   };
-  const [first, second, third] = SLEEVE.marks[15] as [number, number, number];
+  const [first, second, third] = marksFor('sleeve', 15) as [number, number, number];
   it('at a mark and not before, and never twice', () => {
     expect(goOn(at(first - 1), NONE).sleeve!.win).toBeNull();
     const won = goOn(at(first), chance(['loose', null, 'look']));
@@ -256,7 +256,7 @@ describe('on the device', () => {
     let app = await open();
     app.openRun({ mode: 'one', cards: 15 });
     const plain = store.get('scoop.solo.run.one.15'), old = store.get('scoop.solo.records.15');
-    app.chooseSpecial(true);
+    app.chooseSpecial('one', true);
     app.openRun(game);
     app.setHand(game, app.readRun(game)!.deal!.id, [app.readRun(game)!.deal!.dealt.slice(0, 13)]);
     expect([store.get('scoop.solo.run.one.15'), store.get('scoop.solo.records.15')]).toEqual([plain, old]);

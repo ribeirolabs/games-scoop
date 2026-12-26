@@ -59,7 +59,7 @@ export function drawMeter(s: Stage, edge: Edge, points: number, marks: readonly 
     s.box(-15, -11.5, 30, 23, won ? COL.dk : mark === next ? COL.gold : COL.wood);
     s.box(-12, -8.5, 24, 17, won ? COL.lit : COL.night);
     if (won) GEM.forEach((row, r) => [...row].forEach((c, n) => { if (c === '#') s.box(-7 + n * 2, -5 + r * 2, 2, 2, '#8a4f14'); }));
-    else s.text(String(mark), 0, 1, 19, mark === next ? COL.lit : '#a798b4');
+    else s.text(String(mark), 0, 1, mark > 99 ? 16 : 19, mark === next ? COL.lit : '#a798b4');
     g.restore();
   });
 }

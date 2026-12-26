@@ -320,7 +320,7 @@ export const en = {
       cardsSay: (cards: number) => `${cards === 13 ? 'You place all 13.' : `You place 13 and leave ${cards - 13} out.`} Each number has its own records.`,
       openFace: 'Open face', openSay: (hands: number) => `5 cards, then 3 at a time: place 2, leave 1. ${hands} hands in a run.`, openShort: (hands: number) => `17 cards, ${hands} hands.`, openHow: 'How it works',
       /** One hand with special cards. */
-      sleeve: 'Up your sleeve', special: 'Special cards', specialAt: (marks: readonly number[]) => `at ${marks.slice(0, -1).join(', ')} and ${marks.at(-1)} points`,
+      sleeve: 'Up your sleeve', kind: 'Kind of run', plain: 'Plain', special: 'Special cards',
       reset: 'Reset solo records', resetAsk: 'Reset your solo records?', resetSay: 'Best hands, rounds and runs, with 13, 15 and 17 cards, with and without special cards, and in open face. This can’t be undone.',
       resetKeeps: 'A run in progress is kept.', keep: 'Keep them', resetYes: 'Reset',
       open: (cards: number) => `Your run with ${cards} cards is still open.`,

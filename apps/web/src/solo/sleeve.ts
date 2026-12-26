@@ -1,5 +1,5 @@
 import type { Card } from 'poker-hands';
-import { emptySpots, SLEEVE, SWAPS, type Special } from '@scoop/rules';
+import { emptySpots, marksFor, SLEEVE, SWAPS, type Special, type SpecialMode } from '@scoop/rules';
 import { deal, isFouled, isLast, lengthOf, totalOf, type Run, type Sleeve } from './run.ts';
 
 /**
@@ -59,7 +59,7 @@ export interface Chance { offer(): (Special | null)[]; shuffled(): readonly Card
 export function goOn(run: Run, chance: Chance): Run {
   const { sleeve } = run;
   if (!sleeve || run.deal || sleeve.win || isLast(run)) return run;
-  const mark = SLEEVE.marks[run.cards][sleeve.passed];
+  const mark = marksFor(run.mode as SpecialMode, run.cards)[sleeve.passed];
   return mark !== undefined && totalOf(run) >= mark ? change(run, { passed: sleeve.passed + 1, win: { offered: chance.offer(), picked: null } }) : deal(run, chance.shuffled());
 }
 /** Turns one over. There is no other try. */
