@@ -20,7 +20,7 @@ In places other than the back room, a thing is painted at the top right of the t
 ### The other games (`mix-friends.png`, `mix-open.png`)
 - **With friends:** the friends stay in a row above the table. Top left on the table: your points with their sign, "Round 4/10", and your place. The clock is under the menu, and the edge still burns down.
 - **Two hands:** the two tabs stay above the table. Then the same: points, "Round 2/5", "Best 27".
-- **Open face:** the same table, with "Set cards". Give up is in the menu, asked for by Igor in another session, so the bottom left stays free.
+- **Open face:** the same table, with "Set cards". Give up is at the right end of the row of the sort buttons, so the bottom left stays free. The pictures are from before that.
 
 ## The meter
 - It lies on the table's top edge, 15 high, the fill 8 high in `--gold` with a lit line on top. It shows the run's points, from 0 to the last mark, to scale.
@@ -128,18 +128,19 @@ The same corner, meter, pick and taps. Only these four and the blank come up the
 ## Decided while building
 - Two more goes up to 17 cards, so with 17 it does not come up.
 - After Double or nothing "×2" stands beside the line.
-- Marks for each number of cards: 20, 45 and 80 with 13, 35, 80 and 140 with 15, 50, 120 and 200 with 17. The meter runs to the last one. See "The marks of One hand" below.
+- Marks for each number of cards: 20, 45 and 80 with 13, 35, 80 and 140 with 15, 50, 120 and 200 with 17. The meter runs to the last one. See "The marks" below.
 - A run keeps the marks it began with. One from before they were raised goes on with the first ones: 12, 28 and 45, 20, 45 and 75, 30, 70 and 120.
-- Open face: 10, 25 and 40, streak included, not 20, 45 and 75 as in the pictures. Simulated: a player who fouls 1 hand in 9 makes about 65 in a run with the cards and passes them around hands 3, 5 and 7, the last one before the last hand in 80% of runs. One who fouls 1 in 5 makes 56 and gets there in 69%, one who fouls 1 in 4 makes 47 and gets there in 54%. 75 came before the last hand in 1 run in 10 to 5.
+- Open face: 15, 35 and 65, streak included, not 20, 45 and 75 as in the pictures. Runs from before that go on with 10, 25 and 40. See "The marks" below.
 - Two of the first five can be thrown away, so Lost and found can work from the second turn. With nothing left out it says "none left out". Cards that burned under Fresh deal cannot be found.
-- Whoever threw cards away early may put more down in a later turn, and that stays so after each of the four. Lost and found then gives one more card to choose from, never fewer to place.
+- No turn after the first asks for more than two, with an extra turn for whoever threw cards away early: see `design/docs/1-rules.md`. None of the four changes how many go down or how many turns there are. Lost and found gives one more card to choose from, Fresh deal other cards, and Rewind the same turn again, and then the same cards after it, also in the extra turn. Only Rewind to the first turn opens the question again: with all five down there is no extra turn.
 - A card that Lost and found took from the last turn goes back to that turn with Rewind.
 - The picked cards light up where they lie. They do not rise, so the row above stays in sight.
+- While Lost and found is lifted, Give up is away: the cards left out are in its place.
 - The cards left out take the place of the hand on a short phone, on a computer, and when there are four.
 - Beside special cards the line may say "1/5." for "Turn 1 of 5."
 
-## The marks of One hand
-From `marks.ts`, which plays whole runs with the special cards in them. For someone who plays well the first mark falls around hand 3, the second around 6, the third around 8 or 9 of 10, and in at least half of the runs the third is not reached in time. The first has to come in nearly every run of a weaker player.
+## The marks
+For One hand from `marks.ts`, which plays whole runs with the special cards in them. For someone who plays well the first mark falls around hand 3, the second around 6, the third around 8 or 9 of 10, and in at least half of the runs the third is not reached in time. The first has to come in nearly every run of a weaker player.
 
 The good player finds the best arrangement two times in three and otherwise 60 to 95% of its points, and fouls 3 hands in 100. That was checked against one real run: with 15 cards and the old marks, 75 was passed on hand 5, and the simulated one does so on hand 5 as well. The weaker one makes 25 to 85% of the best and fouls 12 in 100.
 
@@ -150,6 +151,14 @@ The good player finds the best arrangement two times in three and otherwise 60 t
 | 17 | 50, 120, 200 | 3, 6, 9 | 50% | 5, 8, never | 100%, 33%, 0% |
 
 The hand is the middle one of the runs that got there. A mark passed on the last hand gives nothing, so it is not counted.
+
+Open face by the same rule, from `marks-open.mjs`, with the sixth turn for whoever throws cards away. Its players look a few cards ahead, some further than others, and none sees what comes. No real run was there to check them against.
+
+| Open face: 15, 35, 65 | Fouls | First: hand, runs | Second: hand, runs | Third: runs |
+|---|---|---|---|---|
+| Steadier, the good player | 11% | 3 to 4, 100% | 6, 91% | 50%, around hand 9 |
+| Bolder | 18% | 4, 99% | 7, 83% | 37% |
+| Casual | 26% | 4, 97% | 7, 71% | 24% |
 
 ## Still open
 - **Second look after "Most possible":** the player knows how much was possible, not how. Drawn that way. Igor was asked whether it is too much help.

@@ -23,6 +23,12 @@
 .tb-sort:active:not([aria-disabled=true]) { padding: 4px 0 0; box-shadow: none; }
 .tb-guide { display: grid; place-items: center; padding: 0; background: var(--panel-shade); }
 .tb-guide:active { background: var(--panel-low); }
+.tb-give-up { color: var(--cream); white-space: nowrap; }
+.give-up { width: min(380px, calc(100vw - 32px)); text-align: center; }
+.give-up::backdrop { background: rgba(12, 8, 18, .45); }
+.give-up .dialog-body { gap: 14px; }
+.give-up p { color: var(--quiet); }
+.give-up .buttons { margin-top: 6px; }
 /* A card being dragged goes under these, so they let it show. */
 [data-dragging] :is(.tb-guide, .tb-sort, .tb-corner) { opacity: .3; }
 .tb-ask { display: grid; place-items: center; z-index: 2; }

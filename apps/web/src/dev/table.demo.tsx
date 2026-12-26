@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { DECK, shuffle, type Card } from 'poker-hands';
 import type { SeatView } from '@scoop/protocol';
-import { emptySpots, marksFor, OPEN_TURNS, turnNow, type Special, type Spots } from '@scoop/rules';
+import { emptySpots, marksFor, OPEN_TURNS, turnNow, turnsIn, type Special, type Spots } from '@scoop/rules';
 import { sideOf, useHeldSize } from '../sleeve/Held.tsx';
 import type { Use } from '../solo/sleeve.ts';
 import { changeSettings, useSettings } from '../settings.ts';
@@ -10,10 +10,10 @@ import { ArrangeScreen } from '../table/ArrangeScreen.tsx';
 /**
  * `#/dev/table?others=3&two=1&state=last10&bare=1`. States: deal, play, full, wait, last10, last5, lost, away, waiting-for-you.
  * `cards=15` or 17 deals more than are placed.
- * `open=1` to 5 is that turn of open face, `open=14` Fantasyland. `state=full` has that turn's cards down.
+ * `open=1` to 6 is that turn of open face, `open=14` Fantasyland. `state=full` has that turn's cards down.
  * `from=12`, 110 or 178 is where the button begins with special cards in the corner. `total=-128` is your points with friends.
  * `streak=9`: so many hands in a row without a foul.
- * `out=2`: two of the first five were thrown away.
+ * `out=2`: two of the first five were thrown away, so `open=6` is the extra turn.
  * `sleeve=look,change` holds those special cards, or `sleeve=` none, with the points on the edge.
  * `lost=4`: so many cards were left out, for `sleeve=found`.
  * Alone there is no clock, so no last10 or last5. `first` is a first run, without records. `bare` hides the strip of switches, for screenshots.
@@ -48,12 +48,12 @@ function start(others: number, two: boolean, state: State) {
 /** Open face: turns before this one are on the board. */
 function openAt(turn: number, full: boolean) {
   const spots = emptySpots(), order = [8, 9, 3, 4, 0, 10, 5, 11, 1, 12, 6, 7, 2], rest = [...EXAMPLE, ...SECOND];
-  if (turn > 5) return { boards: [spots] as [Spots], dealt: rest.slice(0, 14), open: { turn: 0, turns: 1, place: 13, least: 13, fixed: [], fantasy: true } };
+  if (turn > 6) return { boards: [spots] as [Spots], dealt: rest.slice(0, 14), open: { turn: 0, turns: 1, place: 13, least: 13, fixed: [], fantasy: true } };
   const plan = OPEN_TURNS.pineapple, { deal } = plan[turn - 1]!, before = turn === 1 ? 0 : 5 + (turn - 2) * 2 - Number(query.get('out') ?? 0);
   for (const i of order.slice(0, before)) spots[i] = EXAMPLE[(i + 5) % 13]!;
   const fixed = spots.filter((c) => c !== null), now = rest.filter((c) => !fixed.includes(c)).slice(-deal), { place, least } = turnNow(plan, turn - 1, before, now);
   if (full) order.slice(before, before + place).forEach((i, k) => { spots[i] = now[k]!; });
-  return { boards: [spots] as [Spots], dealt: [...fixed, ...now], open: { turn: turn - 1, turns: 5, place, least, fixed, fantasy: false } };
+  return { boards: [spots] as [Spots], dealt: [...fixed, ...now], open: { turn: turn - 1, turns: turnsIn(plan, turn - 1, before), place, least, fixed, fantasy: false } };
 }
 
 /** Friends' boards for that turn. The last one is in Fantasyland with `&fantasy=1`. `wait=1` makes it the first friend's turn. */
@@ -96,7 +96,7 @@ export default function TableDemo() {
           {...now} {...openProps} me={{ name: 'Igor', face: 'you', total: Number(query.get('total') ?? 14) }}
           heading={two ? 'Round 2 of 5' : n ? 'Round 4 of 10' : 'Hand 4 of 10'} short={{ heading: two ? 'Round 2/5' : n ? 'Round 4/10' : 'Hand 4/10', longest: two ? 9 : n ? 11 : 10 }}
           barFrom={query.has('from') ? Number(query.get('from')) : undefined} {...(two ? { run: { done: [19], of: 5, total: 19, bestOne: 27, bestRun: null } } : n ? {} : { run: query.has('first') ? { done: [], of: 10, total: 0, bestOne: null, bestRun: null } : { done: [6, 14, 0], of: 10, total: 20, bestOne: 16, bestRun: 84, streak: Number(query.get('streak') ?? 0) } })}
-          {...sleeve} onArrange={() => {}} onSet={() => setTimeout(() => change((q) => ({ ...q, isSet: true })), 120)} onMenu={() => {}}
+          {...sleeve} onArrange={() => {}} onSet={() => setTimeout(() => change((q) => ({ ...q, isSet: true })), 120)} onMenu={() => {}} onGiveUp={query.has('open') && Number(query.get('open')) <= 6 ? () => {} : undefined}
           {...(two || !n ? {} : { onEdit: () => setTimeout(() => change((q) => ({ ...q, isSet: false })), 120) })}
         />
       </div>

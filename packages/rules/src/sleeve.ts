@@ -19,12 +19,12 @@ export const SLEEVE = {
   /**
    * Points of the run at which you pick a card, for each number of cards: more cards make more points. For someone who plays
    * well the first falls around hand 3, the second around 6, and the third around 8 or 9, or not at all. From a simulation:
-   * design/sleeve/marks.ts. A run keeps the marks it began with, so these can change at any time.
+   * design/sleeve/marks.ts and marks-open.mjs. A run keeps the marks it began with, so these can change at any time.
    */
   marks: {
     sleeve: { 13: [20, 45, 80], 15: [35, 80, 140], 17: [50, 120, 200] },
-    // Open face, streak included. From a simulation: see design/sleeve/README.md.
-    opensleeve: { 17: [10, 25, 40] },
+    // Open face, streak included.
+    opensleeve: { 17: [15, 35, 65] },
   } as Record<SpecialMode, Partial<Record<Cards, readonly number[]>>>,
   /** The most you can hold. */
   held: 2,

@@ -8,7 +8,7 @@ import { placedCount, type Spots } from './rows.ts';
  * None works in Fantasyland, where there is only one turn.
  */
 export interface OpenHandNow {
-  /** Every card of the hand in the order they come, those not seen yet too. */
+  /** Every card of the hand in the order they come, those not seen yet too. Those of an extra turn are there once it began. */
   dealt: readonly Card[];
   /** The board, with the cards of this turn that lie on it for now. */
   spots: Spots;
@@ -20,7 +20,7 @@ export interface OpenHandNow {
 /** A card that one turn left out and that came to another. It lies in `dealt` among the cards of that one, unless it burned there. */
 export interface Move { card: Card; from: number; to: number }
 
-/** The turns, with the cards that changed turn. How many go down in all stays the same, so `turnNow` keeps the count right. */
+/** The turns, with the cards that changed turn. How many go down in each stays the same. */
 export const planAfter = (plan: readonly Turn[], moves: readonly Move[]): Turn[] =>
   plan.map((t, i) => ({ ...t, deal: t.deal + moves.filter((m) => m.to === i).length - moves.filter((m) => m.from === i).length }));
 

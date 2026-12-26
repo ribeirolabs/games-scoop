@@ -1,5 +1,6 @@
 import { DECK, parseCards, type Card } from 'poker-hands';
-import { emptySpots, type Spots } from '@scoop/rules';
+import { emptySpots, placedCount, sureTurns, type Spots } from '@scoop/rules';
+import saved from './open-saved.json';
 import { describe, expect, it } from 'vitest';
 import { readRun } from '@scoop/player';
 import { soloEarned } from '../src/xp/xp.ts';
@@ -98,12 +99,12 @@ describe('open face', () => {
   /** A deal that lets `board` be placed from its last spot to its first. */
   const orderFor = (run: Run, board: Card[]) => {
     const to = [...board], out = DECK.filter((c) => !board.includes(c));
-    return planOf(run)!.flatMap(({ deal: n, place }) => [...to.splice(-place), ...out.splice(0, n - place)]);
+    return planOf(run)!.slice(0, sureTurns(planOf(run)!)).flatMap(({ deal: n, place }) => [...to.splice(-place), ...out.splice(0, n - place)]);
   };
   const withNow = (run: Run, board: Card[]) => { const { before, now } = openTurn(run)!; return before.map((c, i) => c ?? (now.includes(board[i]!) ? board[i]! : null)); };
   function playOpen(run: Run, records: Records, board: Card[]) {
     run = deal(run, orderFor(run, board));
-    while (openTurn(run)!.turn + 1 < openTurn(run)!.turns) {
+    while (!openTurn(run)!.last) {
       const next = endTurn(run, run.deal!.id, withNow(run, board));
       expect(next).not.toBe(run);
       expect(readRun(JSON.parse(JSON.stringify(next)))).toEqual(next);
@@ -133,20 +134,54 @@ describe('open face', () => {
     expect(arrange(run, id, [all]).deal!.boards).toEqual([all]);
     expect(endTurn(run, id, all)).toBe(run);
   });
-  it('throws away two of the first five, and makes up for them later', () => {
-    let run = deal(fresh(), DECK);
-    const id = run.deal!.id, put = (n: number) => { const { before, now } = openTurn(run)!, rest = now.slice(0, n); return before.map((c) => c ?? rest.shift() ?? null); };
-    const next = (n: number) => { const was = run; run = endTurn(run, id, put(n)); if (run !== was) expect(readRun(JSON.parse(JSON.stringify(run)))).toEqual(run); return run !== was; };
-    expect(next(2)).toBe(false);
-    expect(next(3)).toBe(true);
-    expect(openTurn(run)).toMatchObject({ turn: 1, least: 2, place: 3 });
-    expect([next(2), next(3), next(2)]).toEqual([true, true, true]);
-    expect(openTurn(run)).toMatchObject({ last: true, least: 3, place: 3 });
-    expect(finish(run, NO_RECORDS, [put(2)]).run).toBe(run);
-    expect(finish(run, NO_RECORDS, [put(3)]).run.done).toHaveLength(1);
-    // A board that says less was placed than can be made up for is not let in.
-    const bad = { ...run, deal: { ...run.deal!, boards: [run.deal!.boards[0]!.map((c, i) => (i > 8 ? null : c))] } };
+  /** The first `n` cards of the turn in the first free spots, and nothing else of it. */
+  const put = (run: Run, n: number) => { const { before, now } = openTurn(run)!, rest = now.slice(0, n); return before.map((c) => c ?? rest.shift() ?? null); };
+  /** Plays the hand on the table to its end, two at a time, and says what each turn was like. */
+  const playOn = (run: Run) => {
+    const asked: number[] = [], turns = new Set<number | null>(), known = run.deal!.dealt;
+    for (;;) {
+      const open = openTurn(run)!;
+      expect([open.least, open.now.length >= 3]).toEqual([open.place, true]);
+      asked.push(open.place);
+      turns.add(open.turns);
+      if (open.last) break;
+      for (const wrong of [open.place - 1, open.place + 1]) expect(endTurn(run, run.deal!.id, put(run, wrong))).toBe(run);
+      const next = endTurn(run, run.deal!.id, put(run, open.place));
+      expect(next).not.toBe(run);
+      expect(readRun(JSON.parse(JSON.stringify(next)))).toEqual(next);
+      run = next;
+    }
+    expect([run.deal!.dealt.slice(0, known.length), new Set(run.deal!.dealt).size]).toEqual([known, run.deal!.dealt.length]);
+    const ended = finish(run, NO_RECORDS, [put(run, asked.at(-1)!)]).run;
+    expect(ended.done).toHaveLength(run.done.length + 1);
+    expect(placedCount(ended.done.at(-1)!.boards[0]!.spots)).toBe(13);
+    const on = deal(ended, DECK);
+    expect(readRun(JSON.parse(JSON.stringify(on)))).toEqual(on);
+    return { asked, turns: [...turns], dealt: run.deal!.dealt.length };
+  };
+  it.each([[5, [2, 2, 2, 2], 5, 17], [4, [2, 2, 2, 2, 1], 6, 20], [3, [2, 2, 2, 2, 2], 6, 20]] as const)('%i of the first five down: then %j, in %i turns, from %i cards', (first, asked, turns, dealt) => {
+    const run = deal(fresh(), DECK), id = run.deal!.id;
+    expect(openTurn(run)).toMatchObject({ turns: null, least: 3, place: 5, last: false });
+    expect(endTurn(run, id, put(run, 2))).toBe(run);
+    const next = endTurn(run, id, put(run, first));
+    expect(playOn(next)).toEqual({ asked, turns: [turns], dealt });
+    // A board that says less was placed than was asked for is not let in.
+    const second = endTurn(next, id, put(next, 2)), bad = { ...second, deal: { ...second.deal!, boards: [second.deal!.boards[0]!.map((c, i) => (i > first ? null : c))] } };
     expect(readRun(bad)).toBeNull();
+  });
+  it('draws the cards of the extra turn from what nobody saw, once', () => {
+    let run = deal(fresh(), DECK);
+    for (const n of [3, 2, 2, 2]) run = endTurn(run, run.deal!.id, put(run, n), () => { throw new Error('too early'); });
+    const seen = run.deal!.dealt, drawn = DECK.slice(-3), next = endTurn(run, run.deal!.id, put(run, 2), (n, not) => { expect([n, not]).toEqual([3, seen]); return drawn; });
+    expect(openTurn(next)).toMatchObject({ turn: 5, turns: 6, last: true, now: drawn });
+  });
+  it.each(Object.entries(saved as unknown as Record<string, Run>))('goes on with a hand saved by the version in which three could go down: %s', (_, old) => {
+    const run = readRun(JSON.parse(JSON.stringify(old)))!;
+    expect(run).toEqual(old);
+    const placed = placedCount(openTurn(run)!.before), { asked } = playOn(run);
+    expect(asked.reduce((a, b) => a + b, placed)).toBe(13);
+    expect(asked.every((n, i) => n === 2 || (n === 1 && i === asked.length - 1))).toBe(true);
+    if (placed < 11) expect(giveUp(run, NO_RECORDS, run.deal!.id).run.done).toHaveLength(run.done.length + 1);
   });
   it('goes on with a run left open by the first version, where all five always went down', () => {
     const dealt = DECK.slice(0, 17), spots = (n: number) => [...dealt.slice(0, 5), ...dealt.slice(5, 7), ...dealt.slice(8, 10)].slice(0, n).concat(Array(13).fill(null) as never[]).slice(0, 13);

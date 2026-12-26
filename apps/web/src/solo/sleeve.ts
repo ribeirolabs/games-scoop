@@ -23,7 +23,7 @@ export function useOf(run: Run, card: Special): Use {
   if (!at) return more ? 'at-table' : 'too-late';
   if (isOpenSpecial(card)) {
     const open = openTurn(run);
-    if (!open || open.turns === 1) return 'not-fantasy';
+    if (!open || planOf(run)!.length === 1) return 'not-fantasy';
     return card === 'fresh' ? card : !open.turn ? 'later-turn' : card === 'found' && !leftOutOf(run).length ? 'none-out' : card;
   }
   if (SWAPS[card]) return 'swap';

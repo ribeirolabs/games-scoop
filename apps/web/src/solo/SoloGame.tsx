@@ -5,7 +5,7 @@ import { sideOf, useHeldSize } from '../sleeve/Held.tsx';
 import { WinScreen } from '../sleeve/WinScreen.tsx';
 import { text } from '../text/index.ts';
 import { ArrangeScreen } from '../table/ArrangeScreen.tsx';
-import { againWith, clearRun, endRun, keepSpecial, moveCards, moveHand, nextHand, onSolo, openRun, pickSpecial, playOpenSpecial, playSpecial, readRun, setHand, setTurn, swapCards, useRecords } from './records.ts';
+import { againWith, clearRun, endRun, giveUpHand, keepSpecial, moveCards, moveHand, nextHand, onSolo, openRun, pickSpecial, playOpenSpecial, playSpecial, readRun, setHand, setTurn, swapCards, useRecords } from './records.ts';
 import { ResultScreen } from './ResultScreen.tsx';
 import { bestOf, inFantasy, isOpen, lengthOf, openTurn, paidOf, streakOf, totalOf, unitOf } from './run.ts';
 import { RunEndScreen } from './RunEndScreen.tsx';
@@ -65,6 +65,7 @@ export function SoloGame({ mode, cards, onHome, onMenu }: SoloProps) {
           onHand={(hand) => { if (deal) moveHand(game, deal.id, hand); }}
           onSet={(boards) => { if (deal) (open && !open.last ? setTurn(game, deal.id, boards[0]!) : setHand(game, deal.id, boards)); }}
           onMenu={onMenu}
+          onGiveUp={deal && open && !inFantasy(run) ? () => giveUpHand(game, deal.id) : undefined}
         />
         {win && (
           <WinScreen

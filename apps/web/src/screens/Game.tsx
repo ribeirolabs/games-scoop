@@ -5,9 +5,9 @@ import { playMusic } from '../kit/music.ts';
 import { MatchEndScreen } from '../show/MatchEndScreen.tsx';
 import { ShowdownScreen } from '../show/ShowdownScreen.tsx';
 import { StandingsScreen } from '../show/StandingsScreen.tsx';
-import { cardsFor, giveUpHand, onSolo, readRun } from '../solo/records.ts';
+import { cardsFor, onSolo, readRun } from '../solo/records.ts';
 import { SoloGame } from '../solo/SoloGame.tsx';
-import { inFantasy, isOpen, lengthOf, unitOf, type Mode } from '../solo/run.ts';
+import { isOpen, lengthOf, unitOf, type Mode } from '../solo/run.ts';
 import { ArrangeScreen } from '../table/ArrangeScreen.tsx';
 import { text } from '../text/index.ts';
 import { Button, Dialog, useLanding } from '../ui/index.ts';
@@ -42,7 +42,7 @@ export function Solo({ mode, cards: asked }: { mode: Mode; cards: Cards | null }
         <GameMenu
           heading={`${text.menus.alone[isOpen(mode) ? 'openFace' : mode as Exclude<Mode, 'open' | 'opensleeve'>]}. ${text.solo.heading[unitOf(mode)](Math.max(1, run.done.length + (run.deal ? 1 : 0)), lengthOf(mode))}`} deadline={null}
           leave={text.menus.game.home} leaveSay={text.menus.game.soloKept} onLeave={home}
-          onGiveUp={isOpen(mode) && run.deal && !inFantasy(run) ? () => { giveUpHand(game, run.deal!.id); setMenu(false); } : undefined} onClose={() => setMenu(false)}
+          onClose={() => setMenu(false)}
         />
       )}
     </>
@@ -166,6 +166,7 @@ export function LiveTable({ view, clockOffset, send, onLeave, onAskLeave = onLea
             heading={text.menus.game.round(round, settings.rounds)} short={{ heading: text.menus.game.roundShort(round, settings.rounds), longest: text.menus.game.roundShort(settings.rounds, settings.rounds).length }}
             onArrange={([spots]) => send({ type: 'arrange', round, spots: spots!, ...turn })} onSet={([spots]) => send({ type: 'set', round, spots: spots!, ...turn })}
             onEdit={() => send({ type: 'edit', round })} onMenu={() => setMenu(true)}
+            onGiveUp={hand!.open && !me.away && !me.set && !me.gaveUp && !me.fantasy ? () => send({ type: 'give-up', round }) : undefined}
           />
         );
       case 'showdown': return <ShowdownScreen showdown={showdown!} seats={seats} you={you} onDone={() => { setWatched(round); if (phase === 'showdown') send({ type: 'next', round }); }} />;
@@ -184,7 +185,7 @@ export function LiveTable({ view, clockOffset, send, onLeave, onAskLeave = onLea
       <SignalNews view={view} clockOffset={clockOffset} silent={shown === 'arrange' || shown === 'stopped'} />
       <NewDeal view={view} />
       {shown === 'standings' && !!showdown?.fantasy?.length && <Fantasyland key={round} names={showdown.fantasy.map((n) => (n === you ? text.common.you : seats.find((s) => s.seat === n)?.name ?? ''))} />}
-      {menu && <GameMenu heading={text.menus.game.round(round, settings.rounds)} deadline={phase === 'arranging' && (!hand || !mine) ? null : local(view.deadline)} leave={text.menus.game.leave} onLeave={leaveFromMenu} onGiveUp={hand?.open && !me.away && !me.set && !me.fantasy ? () => { send({ type: 'give-up', round }); setMenu(false); } : undefined} onClose={() => setMenu(false)} />}
+      {menu && <GameMenu heading={text.menus.game.round(round, settings.rounds)} deadline={phase === 'arranging' && (!hand || !mine) ? null : local(view.deadline)} leave={text.menus.game.leave} onLeave={leaveFromMenu} onClose={() => setMenu(false)} />}
     </div>
   );
 }
@@ -208,7 +209,7 @@ function Fantasyland({ names }: { names: string[] }) {
 function NewDeal({ view: { phase, round, hand, seats, open } }: { view: TableView }) {
   // In open face the cards come in turns, and what can change is how many at a time.
   const t = text.menus.game, players = seats.filter((s) => (open ? s.board : !s.away)).length;
-  const deal = phase === 'arranging' && hand ? (open ? `open ${open.deal}` : hand.dealt.join('')) : null, each = open ? (openForm(players) === 'pineapple' ? -3 : -1) : hand?.dealt.length ?? 0;
+  const deal = phase === 'arranging' && hand ? (open ? `open ${open.deal}` : hand.dealt.join('')) : null, each = open ? (openForm(players) === 'standard' ? -1 : -3) : hand?.dealt.length ?? 0;
   const last = useRef<{ round: number; deal: string | null; each: number } | null>(deal ? { round, deal, each } : null);
   const [says, setSays] = useState('');
   useEffect(() => {

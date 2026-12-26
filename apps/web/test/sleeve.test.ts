@@ -1,6 +1,7 @@
+import saved from './open-saved.json';
 import { DECK, parseCards, type Card } from 'poker-hands';
 import { emptySpots, marksFor, type Cards, type Special, type Spots } from '@scoop/rules';
-import { readRun } from '@scoop/player';
+import { readRun, type Sleeve } from '@scoop/player';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { arrange, deal, finish, isPending, keepHand, newRun, NO_RECORDS, settled, totalOf, type Game, type Run } from '../src/solo/run.ts';
 import { goOn, keep, marksOf, mustThrow, pick, play, seenIn, swap, tableId, tryAgain, useOf, type Chance } from '../src/solo/sleeve.ts';
@@ -226,6 +227,17 @@ describe('on the device', () => {
     app.openRun(game);
     expect(marksOf((await open()).readRun(game)!)).toEqual(marksFor('sleeve', 15));
     expect(marksFor('sleeve', 15)[0]).toBeGreaterThan(24);
+  });
+
+  it('a run of open face from before that goes on with its first marks as well', async () => {
+    const face: Game = { mode: 'opensleeve', cards: 17 }, old = saved['Lost and found, and four down in one turn'] as unknown as Run;
+    store.set('scoop.solo.run.opensleeve.17', JSON.stringify(old));
+    const app = await open(), run = app.readRun(face)!;
+    expect([run.deal!.id, marksOf(run), readRun(old)]).toEqual([old.deal!.id, [10, 25, 40], old]);
+    app.giveUpHand(face, run.deal!.id);
+    const ended = app.readRun(face)!, at = (points: number, sleeve: Partial<Sleeve> = {}): Run => goOn({ ...ended, sleeve: { ...ended.sleeve!, ...sleeve }, done: [{ ...ended.done[0]!, points }] }, chance(['slip', null, 'fresh']));
+    expect([at(9).sleeve!.win, at(10).sleeve!.passed]).toEqual([null, 1]);
+    expect([at(14, { marks: marksFor('opensleeve', 17) }).sleeve!.win, at(15, { marks: marksFor('opensleeve', 17) }).sleeve!.passed]).toEqual([null, 1]);
   });
 
   const xp = (app: Awaited<ReturnType<typeof open>>) => app.experience().xp;

@@ -119,9 +119,10 @@ export const en = {
   /** Open face: a few cards at a time, and a placed card stays. */
   open: {
     set: (n: number) => (n === 1 ? 'Set card' : 'Set cards'),
-    turn: (n: number, of: number) => `Turn ${n} of ${of}.`,
+    /** `of` is null while it depends on this very turn. */
+    turn: (n: number, of: number | null) => (of === null ? `Turn ${n}.` : `Turn ${n} of ${of}.`),
     /** Beside two special cards there is less room. */
-    turnShort: (n: number, of: number) => `${n}/${of}.`,
+    turnShort: (n: number, of: number | null) => (of === null ? '' : `${n}/${of}.`),
     fantasyland: 'Fantasyland',
     tooMany: (n: number) => (n === 1 ? 'One too many' : `${n} too many`),
     /** Place this many of the cards that came: "Place 2, 1 goes out", "Place 2 or all 3", "Place 3, 4 or all 5", "Place all 3". */
@@ -133,7 +134,7 @@ export const en = {
     },
     atLeast: (n: number) => (n === 1 ? 'At least 1 more' : `Place at least ${n}`),
     ready: (leftOut: number) => (leftOut === 0 ? 'Ready' : `Ready, ${leftOut} ${leftOut === 1 ? 'goes' : 'go'} out`),
-    giveUp: 'Give up this hand', giveUpSay: 'It counts as a foul.', theyGaveUp: 'gave up', gaveUp: 'You gave up', gaveUpWhy: 'You gave up. No points.',
+    giveUp: 'Give up', askGiveUp: 'Give up this hand?', playOn: 'Play on', giveUpSay: 'It counts as a foul.', theyGaveUp: 'gave up', gaveUp: 'You gave up', gaveUpWhy: 'You gave up. No points.',
     takeBack: 'Take back', askReset: 'Take them back?',
     hintReset: 'Hold the table to take them back',
     /** Hands without a foul, one after the other. On the table, and after the hand. */
@@ -148,7 +149,7 @@ export const en = {
     /** In the table settings and the waiting room: which form is played. */
     form: (players: number) => (players > 3 ? '1 card a turn' : '3 cards a turn'),
     formSay: (seats: number) => (seats > 3 ? 'Four players: 5 cards, then 1 at a time, all placed. With two or three: 3 at a time, place 2, leave 1 out.' : '5 cards, then 3 at a time: place 2 and leave 1 out. One player after the other.'),
-    formNow: { pineapple: 'Three cards a turn now: place 2, leave 1 out.', standard: 'Four players now, so one card a turn.' },
+    formNow: { pineapple: 'Three cards a turn now: place 2, leave 1 out.', tight: 'Three cards a turn now, and the first five all go down.', standard: 'Four players now, so one card a turn.' },
     toFantasy: (names: string) => `Fantasyland next: ${names}`,
     // Read aloud
     hasSet: (name: string, cards: string) => `${name}: ${cards}`, board: (row: string, cards: string) => `${row}: ${cards}`, noCards: 'empty',
@@ -348,7 +349,7 @@ export const en = {
       specialSay: (held: number) => `In a run alone, each mark you pass on the edge of the table lets you pick one of three, and one of those is blank. You can hold ${held === 2 ? 'two' : held}, and each works once.`,
       openSteps: [
         { title: 'Five cards first', say: 'Place at least three, in any row: 3 on top, 5 in the middle, 5 at the bottom. The rest is thrown away. A card you have set stays where it is.' },
-        { title: 'Then three at a time', say: 'Place two and leave one out, four times. For each card you threw away at the start, one turn takes all three. Alone, hands in a row without a foul pay extra.' },
+        { title: 'Then three at a time', say: 'Place two and leave one out, until all 13 spots are full. Threw some of the first five away? Then there is one more turn. Alone, hands in a row without a foul pay extra.' },
         { title: 'Fantasyland', say: 'Queens or better on top, and no foul: your next hand comes all at once, 14 cards for 13 spots. Three of a kind on top or four at the bottom, and you stay. The points are the same as ever.' },
       ],
       comes: 'Three come', placed: 'two go down', out: 'one goes out',
