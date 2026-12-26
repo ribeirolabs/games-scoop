@@ -19,8 +19,8 @@ export const SLEEVE = {
   /** Points of the run at which you pick a card, for each number of cards: more cards make more points. */
   marks: {
     sleeve: { 13: [12, 28, 45], 15: [20, 45, 75], 17: [30, 70, 120] },
-    // Open face, streak included. A first guess.
-    opensleeve: { 17: [20, 45, 75] },
+    // Open face, streak included. From a simulation: see design/sleeve/README.md.
+    opensleeve: { 17: [10, 25, 40] },
   } as Record<SpecialMode, Partial<Record<Cards, readonly number[]>>>,
   /** The most you can hold. */
   held: 2,
