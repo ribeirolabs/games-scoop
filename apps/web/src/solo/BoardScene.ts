@@ -113,6 +113,12 @@ export class BoardScene implements Scene {
     c.vr += (Math.random() - 0.5) * 3 * feel().tilt;
   }
 
+  /** A few sparks around something of the page. */
+  sparkAt(r: DOMRect): void {
+    const c = this.stage?.canvas.getBoundingClientRect(), k = c ? this.stage.W / c.width : 1;
+    if (c) this.stage.spark((r.left + r.width / 2 - c.left) * k, (r.top - c.top) * k, 14, [COL.lit, COL.gold, COL.cream, COL.coral], 0.6);
+  }
+
   // ---------- where things are, from the page
   private box(of: string): { x: number; y: number; w: number; h: number } | null {
     const el = this.page()?.querySelector(of), s = this.stage;

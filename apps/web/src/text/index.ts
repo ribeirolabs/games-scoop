@@ -20,4 +20,6 @@ export function handName(cards: readonly Card[]): string {
 }
 
 /** +12, −4, 0. With a real minus sign. */
+/** As it is, with a real minus. */
+export const plain = (n: number): string => (n < 0 ? signed(n) : String(n));
 export const signed = (n: number): string => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);

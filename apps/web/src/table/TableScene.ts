@@ -1,18 +1,20 @@
 import { suitOf, valueOf, type Card } from 'poker-hands';
-import { ROW_INDEXES, rowOfSpot, SPOT_COUNT, toPlace, type Spots, type TurnNow } from '@scoop/rules';
+import { ROW_INDEXES, rowOfSpot, SPOT_COUNT, toPlace, type Special, type Spots, type TurnNow } from '@scoop/rules';
 import type { ArrangeProps } from '../contracts.ts';
 import { buzz, CH, COL, CW, drawCard, feel, hiss, newCard, px, S, stepCard, still, wake, type CardBody, type Scene, type Stage } from '../kit/index.ts';
-import { drawBoard, drawRim, drawRoom, drawSlab, drawTable, drawThing } from '../rooms/draw.ts';
+import { drawBoard, drawRim, drawRoom, drawSlab, drawTable, drawThing, rimOf } from '../rooms/draw.ts';
 import { room } from '../rooms/rooms.ts';
 import { settings } from '../settings.ts';
-import { text } from '../text/index.ts';
+import { calm, drawSpecial, SPARKS, SW } from '../sleeve/draw.ts';
+import { curved, drawMeter, straight, type Edge } from '../sleeve/meter.ts';
+import { signed, text } from '../text/index.ts';
 import { arrange, cardAt, clearBoards, emptyCount, fillRest, inOrder, isComplete, isFixed, landing, loose, moveTo, sortHand, spotOf, strongestFirst, tap, together, toHand, whereIs, type Arrangement, type Place, type Sort, type Spot } from './arrangement.ts';
 import { drawLamp, drawShelf } from './corner.ts';
 import { Press } from './hold.ts';
-import { handXY, inside, layoutTable, nameBox, spotXY, zoneAt, type Layout } from './layout.ts';
+import { handXY, inside, layoutTable, nameBox, spotXY, zoneAt, type Layout, type Rect } from './layout.ts';
 import { boardNames } from './names.ts';
 import { drawLook, drawOpenSeat, newCards, type OpenSeat } from './openBoards.ts';
-import { drawOval, makeOval, type Oval } from './oval.ts';
+import { drawOval, makeOval, P as DOT, type Oval } from './oval.ts';
 import { blend, clockText, drawPanel, frame, panelShape, type Seat } from './panel.ts';
 
 export type TableProps = Omit<ArrangeProps, 'heading' | 'short' | 'run' | 'onMenu'>;
@@ -36,6 +38,8 @@ export interface TableView {
   asking: boolean;
   /** Lifted, waiting to be told where to go. All in the hand, or all in one row. */
   selected: readonly Card[];
+  /** A special card swaps up to this many: a tap picks one, wherever it lies. null while none is lifted. */
+  picking: number | null;
   sort: Sort | null;
   /** The board in use. On a phone, the one on screen. */
   board: number;
@@ -67,6 +71,10 @@ export const spotName = (spot: number) => {
 
 /** Survives leaving the screen and coming back in the same round. Solo keeps its own, in `hand`, which another tab may have changed. */
 let latest: { id: string; cards: Arrangement; sort: Sort | null } | null = null;
+/** How far the edge had filled, so that the next hand goes on from there. */
+let meterWas: { runId: string; points: number } | null = null;
+/** How long the points of a hand take to run along the edge, seconds. */
+const FILL = 0.6;
 
 export class TableScene implements Scene {
   private stage: Stage | null = null;
@@ -96,6 +104,8 @@ export class TableScene implements Scene {
   private at: Layout | null = null;
   private table = { y: 0, h: 0 };
   private oval: Oval | null = null;
+  /** The table in a place other than the back room. */
+  private placed: Rect | null = null;
   private seats: Seat[] = [];
   /** Open face: the same people, with their cards. */
   private open = new Map<number, OpenSeat>();
@@ -108,6 +118,17 @@ export class TableScene implements Scene {
   /** A finger that is down, on a card or beside them. Nothing moves until it lets go, slides or has held long enough. */
   private pressed: { at: Press; card: Card | null; zone: 'hand' | 'table' | null; ring: number } | null = null;
   private clockHop = 0;
+  private picking: number | null = null;
+  /** The points on the edge now, and how far each mark is out of shape. */
+  private meter = { points: 0, from: 0, t: 1, step: 0, pops: [] as number[] };
+  private edge: { of: unknown; is: Edge } | null = null;
+  /** A special card on its way from the corner to the middle of the table. `fade`: seconds left, once it goes. */
+  private flight: { card: Special; body: CardBody; fade: number | null } | null = null;
+  /** Swapped away, until the special card lands on the table. */
+  private burning: CardBody[] = [];
+  /** Swapped in, and not here yet. */
+  private coming = new Set<Card>();
+  private plays = 0;
   private said = { text: '', n: 0 };
   private view: TableView;
   private readonly listeners = new Set<() => void>();
@@ -123,6 +144,10 @@ export class TableScene implements Scene {
     // Coming back in the middle of a round, even after a reload: no second deal.
     this.begun = !!back || !!props.hand || this.isSet || this.cards.boards.flat().some(Boolean) || (this.left !== null && props.clock! - this.left > 6);
     this.dealing = !this.begun && !this.over;
+    if (props.sleeve) {
+      const { runId, before, between } = props.sleeve, was = meterWas?.runId === runId ? meterWas.points : between !== undefined ? before : props.me.total;
+      this.meter = { ...this.meter, points: was, from: was, t: was === props.me.total ? 1 : 0, pops: props.sleeve.marks.map(() => 0) };
+    }
     this.view = this.look();
   }
 
@@ -134,7 +159,7 @@ export class TableScene implements Scene {
   snapshot = (): TableView => this.view;
   private look(): TableView {
     return {
-      phase: this.phase, deal: this.deals, cards: this.cards, names: this.names(), complete: this.complete, toPlace: this.toPlace, dragging: !!this.drag, filling: !!this.late, asking: this.asking, selected: this.selected, sort: this.sort, board: this.board,
+      phase: this.phase, deal: this.deals, cards: this.cards, names: this.names(), complete: this.complete, toPlace: this.toPlace, dragging: !!this.drag, filling: !!this.late, asking: this.asking, selected: this.selected, picking: this.picking, sort: this.sort, board: this.board,
       layout: this.at, scale: this.stage && this.at ? this.pixels() : 1, hot: this.hot, said: this.said,
     };
   }
@@ -144,7 +169,7 @@ export class TableScene implements Scene {
   }
   /** Cards on their way from the hand do not count yet. */
   private names(): (string | null)[][] {
-    return this.cards.boards.map((b) => boardNames(b.map((c) => (c && this.late?.has(c) ? null : c))));
+    return this.cards.boards.map((b) => boardNames(b.map((c) => (c && (this.late?.has(c) || this.coming.has(c)) ? null : c))));
   }
   /** The rows that got another name since `was`, for a screen reader. */
   private renamed(was: Arrangement): string {
@@ -187,6 +212,7 @@ export class TableScene implements Scene {
     if (props === was) return;
     this.props = props;
     if (props.open && (props.open.turn !== was.open?.turn || props.dealt.join() !== was.dealt.join())) this.nextTurn();
+    if (!props.open && props.dealt.join() !== was.dealt.join()) this.swapIn(was.dealt);
     let changed = props.barFrom !== was.barFrom;
     if (props.deadline !== was.deadline) {
       this.left = this.timeLeft();
@@ -288,6 +314,7 @@ export class TableScene implements Scene {
     this.selected = [];
     this.queue.clear();
     this.leaving = [];
+    this.showAll();
     this.pressed = this.drag = this.hover = null;
     this.stage = null;
   }
@@ -296,7 +323,7 @@ export class TableScene implements Scene {
     if (!stage) return;
     const { props } = this, boards = props.boards.length === 2 ? 2 : 1, first = !this.at || !this.seats.length;
     const was = this.at, scale = this.pixels();
-    const at = (this.at = layoutTable({ W: stage.W, H: stage.H, scale, boards, cards: this.inTurns ? 5 : props.dealt.length, others: props.others.length, waiting: this.isSet, clock: props.deadline !== null || !!props.open?.round, turns: this.inTurns, showing: !!props.open?.round, barFrom: props.barFrom }));
+    const at = (this.at = layoutTable({ W: stage.W, H: stage.H, scale, boards, cards: this.inTurns ? 5 : props.sleeve?.between ?? props.dealt.length, others: props.others.length, waiting: this.isSet, clock: props.deadline !== null || !!props.open?.round, turns: this.inTurns, showing: !!props.open?.round, barFrom: props.barFrom }));
     const target = at.tables[0]!, resized = first || !was || was.kind !== at.kind || was.bar.y !== at.bar.y || was.tables[0]!.w !== target.w;
     if (this.seats.length !== props.others.length) this.seats = props.others.map((view, i) => ({ view, shape: panelShape(at.panels[i]!), hop: 0, v: 0, setAt: -9 }));
     if (resized || still) {
@@ -598,13 +625,14 @@ export class TableScene implements Scene {
     return { now: this.props.dealt.filter((c) => !fixed.includes(c)), place, least };
   }
   putDown = (): void => {
-    if (this.free && this.selected.length) this.tap(null, null);
+    if (this.free && this.selected.length && this.picking === null) this.tap(null, null);
   };
 
   // ---------- fingers
   down(x: number, y: number, e: PointerEvent): boolean {
     wake();
     if (this.lookAt(x, y)) return true;
+    this.showAll(); // whoever goes on does not wait for it
     if (this.phase !== 'play' || e.button > 0 || e.ctrlKey) return false; // on a Mac, control and click is a right click
     if (this.pressed && !e.isPrimary && this.pressed.at.isQuick) this.finishTap(this.pressed); // two thumbs: the next tap began before this one ended
     if ((this.drag || this.pressed) && !e.isPrimary) { this.pressed?.at.giveUp(); return false; }
@@ -634,7 +662,7 @@ export class TableScene implements Scene {
     const p = this.pressed;
     if (p?.at.pointer === e.pointerId && p.at.slipped(x, y, this.pixels())) {
       this.pressed = null;
-      if (p.card) this.lift(p.card, p.at);
+      if (p.card && this.picking === null) this.lift(p.card, p.at);
     }
     const d = this.drag;
     if (!d || d.pointer !== e.pointerId) return;
@@ -696,6 +724,7 @@ export class TableScene implements Scene {
   }
   private tap(at: Place | null, card: Card | null): void {
     this.hurryFill();
+    if (this.picking !== null) return this.pickOne(card);
     const was = this.selected, next = tap(this.cards, was, at, card);
     this.pressed = null;
     this.selected = next.selected;
@@ -712,8 +741,167 @@ export class TableScene implements Scene {
     } else return;
     this.done();
   }
+  // ---------- special cards
+  /** A swap is lifted: taps pick up to so many cards. What was selected stays picked, as far as it goes. null puts it away. */
+  pickFor = (most: number | null): void => {
+    if (most === this.picking) return;
+    this.pressed = null;
+    this.hurryFill();
+    this.picking = most;
+    this.selected = most === null ? [] : this.selected.slice(0, most);
+    this.done();
+  };
+  private pickOne(card: Card | null): void {
+    const { selected } = this, most = this.picking!;
+    if (!card) return;
+    const c = this.bodies.get(card)!;
+    if (selected.includes(card)) {
+      this.selected = selected.filter((q) => q !== card);
+      S.drop();
+      this.speak(say.putDown(cardName(card), this.selected.length));
+    } else if (selected.length >= most && most > 1) {
+      c.vr += 5 * feel().tilt; // no more than it says
+      return S.over();
+    } else {
+      this.selected = most === 1 ? [card] : [...selected, card];
+      c.vs += 3;
+      S.pick();
+      buzz(6);
+      this.speak(say.picked(cardName(card), this.selected.length));
+    }
+    this.done();
+  }
+  /** Whether a special card can be played now. */
+  get ready(): boolean { return this.free && !this.late; }
+  /**
+   * The special card leaves the corner, `from` in pixels of the page, and `act` does what it does. What came of it is kept
+   * by then: the table only shows it.
+   */
+  playCard = (card: Special, from: DOMRect | null, act: () => void): void => {
+    const stage = this.stage, at = this.at;
+    if (!this.ready || !stage || !at) return;
+    wake();
+    this.showAll();
+    this.picking = null;
+    this.asking = false;
+    this.speak(text.sleeve.aloud.played(text.sleeve.cards[card].name));
+    if (from && !calm()) {
+      const k = 1 / this.pixels(), r = stage.canvas.getBoundingClientRect();
+      const body = Object.assign(newCard(null, (from.left + from.width / 2 - r.left) * k, (from.top + from.height / 2 - r.top) * k), { f: 1, tf: 1, tx: at.boardX[0]!, ty: spotXY(at, 0, 5)[1], tr: -0.087, s: (from.width * k) / SW, ts: 140 / SW });
+      this.flight = { card, body, fade: null };
+      void this.hit(++this.plays);
+    } else S.drop();
+    act();
+    this.done();
+  };
+  /** It hits the table, what was picked burns, and the new cards come. */
+  private async hit(play: number): Promise<void> {
+    const stage = this.stage!, { body } = this.flight!, goesOn = () => this.plays === play;
+    hiss(700, 0.16, 0.25, 3200);
+    body.vs += 4;
+    await stage.wait(210);
+    if (!goesOn()) return;
+    S.slam(false);
+    buzz([20, 20, 40]);
+    stage.jolt(9);
+    stage.hold(feel().stop);
+    stage.spark(body.tx, body.ty, 30, SPARKS, 1.1);
+    for (const c of this.bodies.values()) c.vy += 40;
+    if (this.burning.length) S.sweep();
+    for (const c of this.burning.splice(0)) stage.spark(c.x, c.y, 14, [COL.coral, COL.gold, COL.lit], 0.7);
+    await stage.wait(130);
+    let i = 0;
+    for (const card of [...this.coming]) {
+      if (!goesOn()) return;
+      this.arrive(card, i++);
+      await stage.wait(50);
+    }
+    if (goesOn()) this.flight!.fade = 0.125;
+    await stage.wait(125);
+    if (goesOn()) this.showAll();
+  }
+  private arrive(card: Card, i: number): void {
+    const c = this.bodies.get(card)!, stage = this.stage!;
+    this.coming.delete(card);
+    Object.assign(c, { x: c.tx, y: c.ty - 150, r: c.tr + 0.1, s: c.ts * 1.3, vy: 900 });
+    S.land(i);
+    buzz(10);
+    void stage.wait(70).then(() => stage.spark(c.tx, c.ty, 6, [COL.lit, COL.gold, COL.cream], 0.6));
+    this.tell();
+  }
+  /** Everything that was still on its way is there. */
+  private showAll(): void {
+    if (!this.flight && !this.burning.length && !this.coming.size) return;
+    this.plays++;
+    this.flight = null;
+    if (this.coming.size) S.sweep();
+    for (const c of this.burning.splice(0)) this.stage?.spark(c.x, c.y, 8, [COL.coral, COL.gold], 0.5);
+    this.coming.clear();
+    this.settle();
+    this.tell();
+  }
+  /** Other cards in the same hand: each new one takes the place of one that went. */
+  private swapIn(was: readonly Card[]): void {
+    const { dealt } = this.props, gone = was.filter((c) => !dealt.includes(c)), fresh = dealt.filter((c) => !was.includes(c));
+    const to = <T extends Card | null>(c: T): T | Card => fresh[gone.indexOf(c!)] ?? c;
+    this.pressed = this.drag = this.hover = this.late = null;
+    this.queue.clear();
+    this.selected = [];
+    this.sort = null;
+    this.cards = { ...this.cards, boards: this.cards.boards.map((b) => b.map(to)), hand: this.cards.hand.map(to) };
+    latest = { id: this.id, cards: this.cards, sort: null };
+    this.speak(text.sleeve.aloud.swapped(gone.map(cardName).join(', '), fresh.map(cardName).join(', ')));
+    for (const card of gone) { const c = this.bodies.get(card); if (c) this.burning.push(Object.assign(c, { picked: true })); this.bodies.delete(card); }
+    if (!this.stage) { this.burning = []; return; }
+    for (const card of fresh) { this.bodies.set(card, Object.assign(newCard(card, 0, 0), { f: 1, tf: 1 })); this.coming.add(card); }
+    this.settle();
+    for (const card of fresh) { const c = this.bodies.get(card)!; Object.assign(c, { x: c.tx, y: c.ty, r: c.tr, s: c.ts * 0.9 }); }
+    if (!this.flight) this.showAll();
+    this.tell();
+  }
+  /** The edge the points run along. */
+  private edgeNow(): Edge {
+    const at = this.at!, stage = this.stage!;
+    if (at.kind === 'tall') return straight(stage.W, this.table.y);
+    const from = at.reset ? 0.12 : 0.2;
+    if (room().scenery) {
+      const { rim, P } = rimOf(stage, this.placed ?? at.tables[0]!);
+      if (this.edge?.of !== rim) this.edge = { of: rim, is: curved(rim, P, from) };
+    } else if (this.edge?.of !== this.oval) this.edge = { of: this.oval, is: curved(this.oval!.rim, DOT, from) };
+    return this.edge!.is;
+  }
+  private stepMeter(dt: number): void {
+    const { sleeve, me } = this.props, m = this.meter, stage = this.stage!;
+    if (!sleeve) return;
+    m.pops = m.pops.map((p) => p * Math.exp(-7 * dt));
+    if (m.t >= 1) return;
+    const edge = this.edgeNow(), last = sleeve.marks.at(-1)!, end = (points: number) => edge.at(Math.max(0, Math.min(1, points / last)));
+    // Between hands it is what there is to look at. While cards are dealt it only moves.
+    const gain = me.total - m.from, loud = sleeve.between !== undefined && gain > 0, was = m.points;
+    if (!m.t && loud) {
+      const [x, y] = end(me.total);
+      stage.pops.push({ t: signed(gain), x: Math.max(40, Math.min(stage.W - 90, x + 34)), y: y + 46, c: COL.lit, s: 44, life: 1.3, pop: true });
+    }
+    m.t = calm() ? 1 : Math.min(1, m.t + dt / FILL);
+    m.points = m.from + gain * m.t;
+    if (m.t >= 1) meterWas = { runId: sleeve.runId, points: me.total };
+    const step = Math.floor(m.t * 9);
+    if (loud && step > m.step) S.gain((m.step = step));
+    if (gain > 0 && !calm() && m.points < last && Math.random() < 0.35) {
+      const [x, y] = end(m.points);
+      stage.bits.push({ x, y, vx: -30 - Math.random() * 60, vy: -40 - Math.random() * 90, c: SPARKS[Math.floor(Math.random() * 4)]!, s: 4, l: 0.35 });
+    }
+    sleeve.marks.forEach((mark, i) => {
+      if (was >= mark || m.points < mark) return;
+      const [x, y] = end(mark), r = stage.canvas.getBoundingClientRect(), k = this.pixels();
+      m.pops[i] = 1;
+      stage.spark(x, y, 16, SPARKS, 0.7);
+      sleeve.onMark?.(r.left + x * k, r.top + y * k);
+    });
+  }
+
   private canHold(zone: 'hand' | 'table' | null): boolean {
-    return zone === 'table' && this.canReset();
+    return this.picking === null && zone === 'table' && this.canReset();
   }
   /** Held long enough: the table asks before it resets. Letting go afterwards means nothing. */
   private holdDone(zone: 'hand' | 'table' | null): void {
@@ -757,6 +945,8 @@ export class TableScene implements Scene {
     this.tick();
     if (this.pressed && (this.phase !== 'play' || this.asking)) this.pressed = null;
     if (this.pressed?.at.step(dt)) this.holdDone(this.pressed.zone);
+    this.stepMeter(dt);
+    if (this.flight) { stepCard(this.flight.body, dt, { k: 520, d: 40 }); if (this.flight.fade !== null) this.flight.fade -= dt; }
     this.beat *= Math.exp(-4 * dt);
     this.clockHop *= Math.exp(-9 * dt);
     for (const [card, c] of this.bodies) {
@@ -827,6 +1017,7 @@ export class TableScene implements Scene {
     if (scenery) this.drawPlace(part, hot);
     else if (this.oval) this.flame(...drawOval(stage, this.oval, part, hot), hot, part);
     else this.drawFlat(part, hot);
+    if (props.sleeve) drawMeter(stage, this.edgeNow(), this.meter.points, props.sleeve.marks, this.meter.pops, wide ? 1 / this.pixels() : 1);
     this.drawSpots();
     // The lamp and the cat's shelf belong to the back room. Elsewhere there is company enough.
     if (at.lamp !== null && !scenery) drawLamp(stage, at.lamp);
@@ -845,7 +1036,7 @@ export class TableScene implements Scene {
     }
     this.drawClock(hot);
     // The names lie on the cards of the table. A lifted card goes over them: its rank would be under the name of the row above.
-    const cards = [...this.bodies.values()].sort((a, b) => a.z - b.z), show = (c: CardBody) => { if (Math.abs(c.x - stage.ox) < stage.W) drawCard(stage, c); };
+    const cards = [...[...this.bodies].flatMap(([card, c]) => (this.coming.has(card) ? [] : [c])), ...this.burning].sort((a, b) => a.z - b.z), show = (c: CardBody) => { if (Math.abs(c.x - stage.ox) < stage.W) drawCard(stage, c); };
     cards.filter((c) => c.z <= 5).forEach(show);
     this.drawNames();
     this.leaving.forEach(show);
@@ -854,6 +1045,11 @@ export class TableScene implements Scene {
     this.drawRing();
     this.drawWait();
     if (this.shown !== null && props.others[this.shown]) drawLook(stage, at, props.others[this.shown]!);
+    if (this.flight) {
+      stage.g.globalAlpha = this.flight.fade === null ? 1 : Math.max(0, Math.min(1, this.flight.fade * 8));
+      if (stage.g.globalAlpha) drawSpecial(stage, this.flight.body, this.flight.card);
+      stage.g.globalAlpha = 1;
+    }
     stage.drawPops();
     stage.drawBits();
   }
@@ -890,6 +1086,7 @@ export class TableScene implements Scene {
       const half = Math.min(t!.w / 2, clamp(W * 0.335, at.labels ? 292 : 160 * k + 80, 400));
       // Side by side with the score there may be no room on the right. Then the table takes it all.
       const all = !seated && t!.x + t!.w - (x + half) < 96, top = seated && !this.props.open?.round ? 58 : t!.y, r = { x: all ? t!.x : x - half, y: top, w: all ? t!.w : half * 2, h: t!.y + t!.h - top - 4 };
+      this.placed = r;
       drawRoom(stage, { kind: 'wide', table: r, bar: under, open: seated < 2, alone: all }, under);
       const end = drawTable(stage, r, part, hot);
       if (!this.props.open?.round) drawThing(stage, x + Math.min(205 * Math.max(1, k), r.w / 2 - 78), spotXY(at, 0, 0)[1] + 4);
@@ -964,7 +1161,7 @@ export class TableScene implements Scene {
         g.strokeRect(x - 28 * k, y + shift - 42 * k, 56 * k, 84 * k);
       }
     });
-    if (this.phase === 'play' && !this.drag && this.cards.hand.length === this.props.dealt.length) stage.text((this.selected.length ? text.arrange.hintRow : text.arrange.hint)[how], at.boardX[at.tabs ? this.board : 0]!, spotXY(at, 0, 5)[1], 24 * Math.min(1, k), tone.label);
+    if (this.phase === 'play' && !this.drag && this.picking === null && this.cards.hand.length === this.props.dealt.length) stage.text((this.selected.length ? text.arrange.hintRow : text.arrange.hint)[how], at.boardX[at.tabs ? this.board : 0]!, spotXY(at, 0, 5)[1], 24 * Math.min(1, k), tone.label);
   }
   /**
    * What lies in each row, on a small plate over the bottom edge of its cards. Always the same letters in the same
@@ -987,7 +1184,7 @@ export class TableScene implements Scene {
   }
   /** What a tap does now, and how to reset where there is no button for it. */
   private drawHints(): void {
-    if (this.phase !== 'play' || this.drag || this.asking) return;
+    if (this.phase !== 'play' || this.drag || this.asking || this.picking !== null) return;
     const stage = this.stage!, at = this.at!, picked = this.selected[0], { length } = this.cards.hand;
     if (this.complete && !this.late) {
       if (at.reset && !picked) return;

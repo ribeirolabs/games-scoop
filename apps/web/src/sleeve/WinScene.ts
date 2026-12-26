@@ -22,7 +22,7 @@ const GRAND = { common: 4, medium: 8, rare: 14 };
 
 /** Cards to pick from, over the darkened table. Everything it says was settled before it began. */
 export class WinScene implements Scene {
-  private stage!: Stage;
+  private stage: Stage = undefined!;
   private cards: CardBody[] = [];
   /** In `third`: the ones you hold, left and right of the new one. */
   private mine: CardBody[] = [];
@@ -34,6 +34,8 @@ export class WinScene implements Scene {
   private rays = 0;
   private raysTo = 0;
   private title = '';
+  /** The mark was passed. `[x, y]` when that was before this was on the screen. */
+  private passed: true | [number, number] | null = null;
   /** Goes up when a wait under way no longer matters. */
   private round = 0;
 
@@ -43,16 +45,19 @@ export class WinScene implements Scene {
 
   enter(stage: Stage): void {
     this.stage = stage;
-    const { cx, cy } = this.at();
-    this.cards = this.win.offered.map((_, i) => Object.assign(newCard(null, cx + (i - 1) * 128, -SH), { ty: cy, s: 1, z: i }));
+    const { cx } = this.at();
+    this.cards = this.win.offered.map((_, i) => Object.assign(newCard(null, cx + (i - 1) * 128, -SH), { s: 1, z: i }));
     if (this.picked !== null) { this.comeBack(); return; }
     if (this.begun) void this.start();
+    else if (Array.isArray(this.passed)) { const [x, y] = this.passed; this.passed = null; this.burst(x, y); }
     this.tell();
   }
   /** The points passed the mark, there on the screen. In CSS pixels. */
   burst(x: number, y: number): void {
+    if (this.passed || this.titleAt >= 0) return;
+    if (!this.stage) { this.passed = [x, y]; return; }
+    this.passed = true;
     const s = this.stage, k = s.W / s.canvas.getBoundingClientRect().width;
-    if (this.phase !== 'meter' || this.titleAt >= 0) return;
     S.level(false);
     buzz(24);
     s.spark(x * k, y * k, 34, SPARKS, 0.9);
@@ -157,7 +162,7 @@ export class WinScene implements Scene {
 
   // ---------- a third one
   private askWhich(): void {
-    const s = this.stage, { cx, cy } = this.at();
+    const s = this.stage, { cx } = this.at();
     this.phase = 'third';
     this.title = text.sleeve.keepTwo;
     this.titleAt = s.T;
@@ -166,7 +171,6 @@ export class WinScene implements Scene {
     this.mine = this.win.held.map((_, i) => Object.assign(newCard(null, cx - 130 + i * 260, s.H + SH), { f: 1, tf: 1, s: 1 }));
     this.row();
     S.pick();
-    void cy;
     this.tell();
   }
   /** The held ones first, and then the new one. That is how they are counted, and not how they lie. */

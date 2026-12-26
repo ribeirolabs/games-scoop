@@ -479,7 +479,8 @@ export const en = {
     swap: (n: number) => (n ? `Swap ${n}` : 'Swap'),
     play: 'Play it',
     again: 'Try again',
-    doubled: 'Double or nothing',
+    /** Beside what is still to place, once Double or nothing lies on the hand. */
+    counts: '×2',
 
     /** Read aloud, never seen. */
     aloud: {
@@ -521,6 +522,8 @@ export const en = {
     // After a hand
     foul: 'Foul',
     foulWhy: 'A row beats the one below it. No points.',
+    /** With Double or nothing on it. */
+    foulCosts: (n: number) => `A row beats the one below it. That costs ${n}.`,
     /** Short, for a board next to another. */
     timeUp: 'Time’s up',
     timeWhy: 'Not every spot was filled. No points.',

@@ -8,3 +8,25 @@
 }
 .sleeve-win > .sleeve-throw:active { transform: translateY(4px); box-shadow: 0 -4px 0 var(--gold); }
 .sleeve-win .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- holding them */
+/* As high as the screen, and cut off there: nothing may scroll to the part below. */
+.held { position: absolute; inset: 0; z-index: 1; overflow: hidden; overflow: clip; pointer-events: none; --lift: 20px; }
+.tb .held { bottom: calc(var(--safe-bottom) * -1); }
+@media (max-height: 600px) { .held { --lift: 8px; } }
+.held button {
+  position: absolute; padding: 0; background: none; width: var(--w); height: calc(var(--w) * 62 / 42); pointer-events: auto;
+  left: calc(var(--x) + var(--i) * var(--next)); top: calc(var(--y) + (1 - var(--i)) * 5px); rotate: calc(-4deg + var(--i) * 8deg);
+  transition: translate .24s cubic-bezier(.3, 1.9, .5, 1), left .2s cubic-bezier(.3, 1.4, .5, 1); -webkit-tap-highlight-color: transparent;
+}
+.held img { display: block; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
+.held button[aria-pressed=true] { translate: 0 calc(var(--lift) * -1); box-shadow: 0 0 0 4px var(--gold-lit), 0 0 26px 6px rgba(255, 208, 112, .55); }
+.held button:focus-visible { outline: 4px solid var(--cream); outline-offset: 4px; }
+.held button[data-hop] { animation: held-hop .5s .15s; }
+@keyframes held-hop { 0%, 100% { translate: 0 0; } 35% { translate: 0 -22px; animation-timing-function: ease-in; } 70% { translate: 0 0; } 85% { translate: 0 -5px; } }
+.less-motion .held button { transition: none; animation: none; }
+@media (prefers-reduced-motion: reduce) { .held button { transition: none; animation: none; } }
+
+/* The lights come back up after winning one. */
+.sleeve-dusk { position: absolute; inset: 0; z-index: 5; background: var(--night); opacity: 0; pointer-events: none; animation: sleeve-dusk .3s; }
+@keyframes sleeve-dusk { from { opacity: .8; } to { opacity: 0; } }

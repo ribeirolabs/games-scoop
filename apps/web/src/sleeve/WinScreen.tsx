@@ -13,6 +13,8 @@ export interface WinProps {
   begun: boolean;
   /** Told the moment one is tapped, before it turns over. */
   onPick(at: number): void;
+  /** One has to go, so the held ones are on this screen now. */
+  onThird(): void;
   /** The game goes on. `away` when one had to go: the held ones first, and then the new one. */
   onKeep(away: number | null): void;
   /** For the table: where the points passed the mark, in CSS pixels. */
@@ -20,13 +22,14 @@ export interface WinProps {
 }
 
 /** Over the table, between two hands: a mark was passed. The canvas draws it, and the buttons over it take the taps. */
-export function WinScreen({ win, begun, onPick, onKeep, ref }: WinProps) {
+export function WinScreen({ win, begun, onPick, onKeep, onThird, ref }: WinProps) {
   const [view, setView] = useState<WinView>({ phase: 'meter', boxes: [], away: null }), on = useRef({ onPick, onKeep });
   on.current = { onPick, onKeep };
   // One scene from the mark to the end of it, whatever is kept on the way.
   const scene = useMemo(() => new WinScene(win, { pick: (at) => on.current.onPick(at), keep: (away) => on.current.onKeep(away), tell: setView }, begun), []);
   useImperativeHandle(ref, () => ({ burst: (x, y) => scene.burst(x, y) }), [scene]);
   const { phase, boxes, away } = view, root = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (phase === 'third') onThird(); }, [phase]);
   // Each step has something to press, and what was pressed is gone.
   useEffect(() => { root.current?.focus({ preventScroll: true }); }, [phase]);
 

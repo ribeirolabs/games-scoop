@@ -14,7 +14,7 @@ export default function SleeveDemo() {
   const at = location.hash.split('/')[3]?.split('?')[0] ?? 'win', [n, again] = useState(0), [picked, pick] = useState<number | null>(null), one = CASES[at] ?? CASES.win!;
   return (
     <div className="fill" style={{ background: 'var(--felt)' }}>
-      <WinScreen key={n} win={{ mark: 20, ...one, picked: picked ?? one.picked }} begun onPick={pick} onKeep={() => { pick(null); again(n + 1); }} />
+      <WinScreen key={n} win={{ mark: 20, ...one, picked: picked ?? one.picked }} begun onPick={pick} onThird={() => {}} onKeep={() => { pick(null); again(n + 1); }} />
     </div>
   );
 }

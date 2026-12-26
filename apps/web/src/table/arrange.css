@@ -35,6 +35,10 @@
 .tb-bar { inset: 0; }
 .tb-bar > * { position: absolute; }
 .tb-status { display: flex; justify-content: center; align-items: center; gap: .3em .8em; color: var(--quiet); white-space: nowrap; overflow: hidden; }
+.tb-double { color: var(--gold-lit); }
+/* It grows into the place of a special card that was played. */
+[data-sleeve] .tb-main { transition: left .18s, width .18s; }
+.less-motion [data-sleeve] .tb-main { transition: none; }
 .tb-status [data-warn] { color: var(--coral); }
 [data-kind=wide] .tb-main, [data-kind=wide] .tb-edit { font-size: 1.15em; }
 [data-kind=wide] .tb-status { justify-content: flex-end; flex-wrap: wrap; align-content: center; gap: 0 .6em; line-height: 1; text-align: right; white-space: normal; text-wrap: balance; }
