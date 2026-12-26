@@ -3,7 +3,7 @@ import type { Card } from 'poker-hands';
 import type { SeatIndex, Showdown } from '@scoop/protocol';
 import { rowsFromSpots, type RowIndex } from '@scoop/rules';
 import { roundTitle } from '../show/standings/words.ts';
-import { beats, type Mode } from '../solo/run.ts';
+import { beats, unitOf, type Mode } from '../solo/run.ts';
 import type { Done } from '../solo/run.ts';
 import { handName, signed, text } from '../text/index.ts';
 
@@ -32,7 +32,7 @@ const t = text.solo;
 /** A hand played alone, or a round of two. */
 export function sharedHand(mode: Mode, { boards, points, bestBefore }: Done): Shared {
   const marks = boards.map((b) => (b.status === 'foul' ? t.foul : b.status === 'out-of-time' ? t.timeUp : null));
-  const label = beats(points, bestBefore) ? t.newBest[mode] : marks.includes(null) ? text.share.unit(points) : marks.includes(t.timeUp) ? t.timeUp : t.foul;
+  const label = beats(points, bestBefore) ? t.newBest[unitOf(mode)] : marks.includes(null) ? text.share.unit(points) : marks.includes(t.timeUp) ? t.timeUp : t.foul;
   return {
     label, points: String(points),
     boards: boards.map((b, i) => ({

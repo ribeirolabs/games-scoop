@@ -1,7 +1,8 @@
 import { DECK, parseCards, type Card } from 'poker-hands';
 import { emptySpots, type Spots } from '@scoop/rules';
 import { describe, expect, it } from 'vitest';
-import { arrange, averageOf, beats, cleanHands, deal, finish, isLast, keepHand, newRun, NO_RECORDS, totalOf, type Records, type Run } from '../src/solo/run.ts';
+import { readRun } from '@scoop/player';
+import { arrange, averageOf, beats, cleanHands, deal, endTurn, finish, inFantasy, isLast, keepHand, newRun, NO_RECORDS, OPEN_CARDS, openTurn, planOf, totalOf, type Records, type Run } from '../src/solo/run.ts';
 
 const GOOD = parseCards('4c 4s 2c Ts Th Td 7c 7h Ks Kh Kd Qs Qd'); // 0 + 12 + 6
 const FOUL = parseCards('Ks Kh Kd Ts Th Td 7c 7h 4c 4s 2c Qs Qd');
@@ -87,5 +88,71 @@ describe('two hands', () => {
     for (let i = 0; i < 5; i++) ({ run, records } = finish(deal(run, both), records, [GOOD, second]));
     expect(isLast(run)).toBe(true);
     expect(records.two).toEqual({ bestRound: 35, lastRun: 175 });
+  });
+});
+
+describe('open face', () => {
+  const QUEENS = parseCards('Qc Qs 2c 5h 5d 8c 9d 9h Ks Kh Kd 4s 4d'), ACES = parseCards('Ac Ad Ah 9s 9c 9h 9d 2c Ts Js Qs Ks As');
+  const fresh = () => newRun({ mode: 'open', cards: OPEN_CARDS }, 'o');
+  /** A deal that lets `board` be placed from its last spot to its first. */
+  const orderFor = (run: Run, board: Card[]) => {
+    const to = [...board], out = DECK.filter((c) => !board.includes(c));
+    return planOf(run)!.flatMap(({ deal: n, place }) => [...to.splice(-place), ...out.splice(0, n - place)]);
+  };
+  const withNow = (run: Run, board: Card[]) => { const { before, now } = openTurn(run)!; return before.map((c, i) => c ?? (now.includes(board[i]!) ? board[i]! : null)); };
+  function playOpen(run: Run, records: Records, board: Card[]) {
+    run = deal(run, orderFor(run, board));
+    while (openTurn(run)!.turn + 1 < openTurn(run)!.turns) {
+      const next = endTurn(run, run.deal!.id, withNow(run, board));
+      expect(next).not.toBe(run);
+      expect(readRun(JSON.parse(JSON.stringify(next)))).toEqual(next);
+      run = next;
+    }
+    return finish(run, records, [board]);
+  }
+
+  it('takes five turns, and scores into records of its own', () => {
+    const { run, records } = playOpen(fresh(), NO_RECORDS, GOOD);
+    expect(run.done[0]).toMatchObject({ points: 18, dealt: { length: 17 }, boards: [{ status: 'played' }] });
+    expect(records).toEqual({ ...NO_RECORDS, open: { bestHand: 18, bestRun: null } });
+    expect(inFantasy(run)).toBe(false);
+  });
+  it('never takes back a placed card, and ends a turn only with the right number down', () => {
+    let run = deal(fresh(), orderFor(fresh(), GOOD));
+    const id = run.deal!.id, first = withNow(run, GOOD);
+    expect(endTurn(run, id, first.with(12, null))).toBe(run);
+    expect(finish(run, NO_RECORDS, [GOOD]).run).toBe(run); // cards still to come
+    run = endTurn(run, id, first);
+    expect(openTurn(run)).toMatchObject({ turn: 1, place: 2, now: { length: 3 }, before: first });
+    expect(endTurn(run, id, first)).toBe(run);
+    expect(arrange(run, id, [first.with(12, null)])).toBe(run);
+    expect(arrange(run, id, [first.with(12, first[11]!).with(11, first[12]!)])).toBe(run);
+    expect(arrange(run, id, [first.with(7, run.deal!.dealt[8]!)])).toBe(run); // a card of the next turn
+    const all = first.with(7, openTurn(run)!.now[0]!).with(6, openTurn(run)!.now[1]!).with(5, openTurn(run)!.now[2]!);
+    expect(arrange(run, id, [all]).deal!.boards).toEqual([all]);
+    expect(endTurn(run, id, all)).toBe(run);
+  });
+  it('goes to Fantasyland and stays there, and not after the last hand', () => {
+    let { run, records } = playOpen(fresh(), NO_RECORDS, QUEENS);
+    expect(inFantasy(run)).toBe(true);
+    ({ run, records } = playOpen(run, records, ACES));
+    expect(run.done[1]!.dealt).toHaveLength(14);
+    expect(inFantasy(run)).toBe(true);
+    ({ run, records } = playOpen(run, records, QUEENS)); // enough to get in, not to stay
+    expect(inFantasy(run)).toBe(false);
+    while (!isLast(run)) ({ run, records } = playOpen(run, records, QUEENS));
+    expect(run.done).toHaveLength(10);
+    expect(inFantasy(run)).toBe(false);
+    expect(records.open).toEqual({ bestHand: run.done[1]!.points, bestRun: totalOf(run) });
+  });
+  it('is only let in from elsewhere when every card is accounted for', () => {
+    const { run } = playOpen(fresh(), NO_RECORDS, QUEENS), now = deal(run, orderFor(run, ACES)), good = JSON.parse(JSON.stringify(now)) as Run;
+    expect(readRun(good)).toEqual(now);
+    expect(readRun({ ...good, cards: 15 })).toBeNull();
+    expect(readRun({ ...good, deal: { ...good.deal, turn: 1 } })).toBeNull();
+    expect(readRun({ ...good, deal: { ...good.deal, turn: undefined } })).toBeNull();
+    expect(readRun({ ...good, done: [{ ...good.done[0], boards: [{ ...good.done[0]!.boards[0], spots: [{}, ...QUEENS.slice(1)] }] }] })).toBeNull();
+    const start = deal(fresh(), orderFor(fresh(), GOOD)), turned = endTurn(start, start.deal!.id, withNow(start, GOOD));
+    for (const board of [turned.deal!.boards[0]!.with(12, null), turned.deal!.boards[0]!.with(0, turned.deal!.dealt.at(-1)!)]) expect(readRun({ ...turned, deal: { ...turned.deal!, boards: [board] } })).toBeNull();
   });
 });

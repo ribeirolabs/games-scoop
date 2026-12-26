@@ -1,6 +1,6 @@
 # Scoop
 
-Online closed Chinese poker (13 cards into rows of 3, 5 and 5) for 2 to 4 friends, plus an offline solo mode. Pixel art. Must work well on phone, tablet and computer.
+Online closed Chinese poker (13 cards into rows of 3, 5 and 5) for 2 to 4 friends, plus an offline solo mode. Alone it can also be played open face, a few cards at a time. Pixel art. Must work well on phone, tablet and computer.
 
 The design is approved. Read `design/HANDOFF.md` first, then the file in `design/docs/` for the part you are building. Paths inside those documents start from `design/`.
 

@@ -1,0 +1,133 @@
+import { fileURLToPath } from 'node:url';
+import { devices, expect, test, type Page } from '@playwright/test';
+import { DECK, parseCards, suitOf, valueOf, type Card } from 'poker-hands';
+import { preview, type PreviewServer } from 'vite';
+import { en } from '../web/src/text/en.ts';
+
+/** Open face, alone, in the built game and without a network: fingers for the first hand, the keyboard after that. */
+let site: PreviewServer, url = '';
+test.beforeAll(async () => {
+  site = await preview({ root: fileURLToPath(new URL('../web', import.meta.url)), preview: { port: 0 }, logLevel: 'error' });
+  url = site.resolvedUrls!.local[0]!;
+});
+test.afterAll(() => site?.close());
+
+const KEY = 'scoop.solo.run.open.17', t = en.open;
+/** Queens on top, 13 points, and no foul. */
+const BOARD = parseCards('Qc Qs 2c 5h 5d 8c 9d 9h Ks Kh Kd 4s 4d');
+/** The spots of each turn, and then the cards nobody wants. */
+const TURNS = [[8, 9, 3, 4, 0], [10, 1], [5, 11], [12, 6], [7, 2]];
+const OUT = DECK.filter((c) => !BOARD.includes(c)).slice(0, 4), DEALT = TURNS.flatMap((spots, i) => [...spots.map((s) => BOARD[s]!), ...(i ? [OUT[i - 1]!] : [])]);
+
+const spoken = (card: Card) => en.arrange.aloud.card(en.cards.rank[valueOf(card)] ?? String(valueOf(card)), en.arrange.aloud.suits[suitOf(card)]);
+const inHand = (page: Page) => page.locator('.tb-key[data-id^="h"]'), spot = (page: Page, i: number) => page.locator(`.tb-key[data-id="b0-${i}"]`);
+const card = (page: Page, one: Card) => page.locator(`.tb-key[data-id^="h"][aria-label="${spoken(one)}"]`);
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const kept = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), KEY) as Promise<{ done: { points: number; dealt: Card[] }[]; deal: { turn: number; dealt: Card[]; boards: (Card | null)[][] } | null }>;
+const ready = (page: Page) => expect(page.locator('.tb-key[data-id="h0"][aria-disabled="false"]')).toBeAttached();
+type Locator = ReturnType<Page['locator']>;
+const middle = async (at: Locator) => { const b = (await at.boundingBox())!; return [b.x + b.width / 2, b.y + b.height / 2] as const; };
+
+async function open(page: Page): Promise<void> {
+  const run = { version: 1, id: 'test', mode: 'open', cards: 17, done: [], deal: { id: 'test-1', dealt: DEALT, boards: [Array(13).fill(null)], turn: 0 }, bestRunBefore: null, over: false };
+  await page.addInitScript(([key, run]) => { if (!localStorage.getItem(key)) localStorage.setItem(key, run); }, [KEY, JSON.stringify(run)] as const);
+  await page.goto(`${url}#/alone/open`);
+  await ready(page);
+}
+
+const { defaultBrowserType: _, ...iphone } = devices['iPhone 13'];
+test.describe('on a phone', () => {
+  test.use(iphone);
+
+  test('five turns by touch: placed cards stay, the last one goes out, and queens open Fantasyland', async ({ page, context }) => {
+    test.setTimeout(120_000);
+    const problems: string[] = [];
+    page.on('pageerror', (e) => problems.push(String(e)));
+    const touch = async (at: Locator) => page.touchscreen.tap(...(await middle(at)));
+    const cdp = await context.newCDPSession(page);
+    const hold = async (at: Locator) => {
+      const [x, y] = await middle(at);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      await page.waitForTimeout(900);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    await open(page);
+    await context.setOffline(true);
+
+    for (const [turn, spots] of TURNS.entries()) {
+      await expect(inHand(page)).toHaveCount(turn ? 3 : 5);
+      await expect(page.locator('.tb-status')).toContainText(t.turn(turn + 1, 5));
+      const set = button(page, t.set(spots.length));
+      if (turn === 1) {
+        // A placed card does not come up again, nor does holding the hand choose for you.
+        await touch(spot(page, 8));
+        await expect(spot(page, 8)).toHaveAttribute('aria-pressed', 'false');
+        await hold(inHand(page).first());
+        await expect(inHand(page)).toHaveCount(3);
+        // All three down is one too many.
+        for (let i = 0; i < 3; i++) await touch(inHand(page).nth(i));
+        await touch(spot(page, 11));
+        await expect(page.locator('.tb-status')).toContainText(t.tooMany(1));
+        await expect(set).toBeDisabled();
+        // Holding the table takes back this turn's cards, and only those.
+        await hold(spot(page, 3));
+        await expect(page.getByRole('heading', { name: t.askReset })).toBeVisible();
+        await page.locator('.tb-ask .tb-yes').tap();
+        await expect(inHand(page)).toHaveCount(3);
+        await expect(spot(page, 8)).toHaveAttribute('aria-label', new RegExp(`${spoken(BOARD[8]!)}$`));
+        await page.waitForTimeout(700); // they are back in the hand
+      }
+      for (const i of spots) {
+        await expect(set).toBeDisabled();
+        await touch(card(page, BOARD[i]!));
+        await touch(spot(page, i));
+        await expect(spot(page, i)).toHaveAttribute('aria-label', new RegExp(`${spoken(BOARD[i]!)}$`));
+        await page.waitForTimeout(250); // it has landed
+      }
+      await set.tap();
+      if (turn < 4) {
+        await ready(page);
+        expect((await kept(page)).deal!.turn).toBe(turn + 1);
+      }
+    }
+    await page.locator('.result.done').waitFor();
+    await expect(page.locator('.fantasy')).toContainText(t.fantasyland);
+    await expect(page.locator('.most')).not.toContainText(en.solo.most);
+    expect((await kept(page)).done).toMatchObject([{ points: 13 }]);
+    expect(JSON.parse((await page.evaluate(() => localStorage.getItem('scoop.solo.records.17')))!)).toMatchObject({ one: { bestHand: null }, open: { bestHand: 13 } });
+
+    await button(page, en.solo.next.one).tap();
+    await ready(page);
+    await expect(inHand(page)).toHaveCount(14);
+    await expect(page.locator('.tb-status')).toContainText(t.fantasyland);
+    await hold(inHand(page).first()); // dealt at once, so holding fills it
+    await expect(button(page, en.arrange.set)).toBeEnabled();
+    await expect(inHand(page)).toHaveCount(1);
+    await button(page, en.arrange.set).tap();
+    await page.locator('.result.done').waitFor();
+    expect((await kept(page)).done).toHaveLength(2);
+    expect(problems).toEqual([]);
+  });
+});
+
+test('on a computer: the keyboard goes along to the next cards, and a reload changes nothing', async ({ page }) => {
+  await open(page);
+  for (const i of TURNS[0]!) { await card(page, BOARD[i]!).press('Enter'); await spot(page, i).press('Enter'); }
+  await expect(button(page, en.arrange.fill)).toHaveCount(0);
+  await button(page, t.set(5)).press('Enter');
+  await ready(page);
+  await expect(inHand(page).first()).toBeFocused();
+  await expect(page.locator('.tb-status').first()).toContainText(t.turn(2, 5));
+  // One card down, then a reload: the same cards, the same place, and those of the first turn still fixed.
+  await card(page, BOARD[10]!).press('Enter');
+  await spot(page, 10).press('Enter');
+  await page.reload();
+  await ready(page);
+  await expect(inHand(page)).toHaveCount(2);
+  await expect(spot(page, 10)).toHaveAttribute('aria-label', `Bottom 3, ${spoken(BOARD[10]!)}`);
+  await expect(spot(page, 8)).toHaveAttribute('aria-label', `Bottom 1, ${t.stays(spoken(BOARD[8]!))}`);
+  await button(page, t.takeBack).click();
+  await page.locator('.tb-ask .tb-yes').click();
+  await expect(inHand(page)).toHaveCount(3);
+  await expect(spot(page, 9)).toHaveAttribute('aria-label', `Bottom 2, ${t.stays(spoken(BOARD[9]!))}`);
+});

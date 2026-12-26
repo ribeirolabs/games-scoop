@@ -1,6 +1,6 @@
-import { CARDS_OPTIONS, isLegalPlacement, SOLO_RUN, SPOT_COUNT } from '@scoop/rules';
+import { CARDS_OPTIONS, dealtIn, earnsFantasyFrom, isLegalPlacement, SOLO_RUN, SPOT_COUNT, turnsOf, type Spots, type Turn } from '@scoop/rules';
 import { isCard, type Card } from 'poker-hands';
-import type { BoardResult, Deal, Done, Run } from './run.ts';
+import { OPEN_CARDS, type BoardResult, type Deal, type Done, type Run } from './run.ts';
 import type { OpenRun, Save, Solo, Stamped } from './save.ts';
 
 /** The most of each that is kept for one player. 60,000 hands is ten a day for sixteen years. */
@@ -40,16 +40,45 @@ const POINTS = 9_999;
 export function readRun(value: unknown): Run | null {
   if (!isRecord(value)) return null;
   const { version, id, mode, cards, done, deal, bestRunBefore } = value as unknown as Run;
-  if (version !== 1 || !isId(id) || (mode !== 'one' && mode !== 'two') || !CARDS_OPTIONS.includes(cards) || !Array.isArray(done) || done.length >= SOLO_RUN[mode] || !best(bestRunBefore)) return null;
-  const boards = mode === 'one' ? 1 : 2, hands = done.map((d) => readDone(d, boards, boards * cards)), table = deal ? readDeal(deal, boards, boards * cards) : null;
-  if (hands.includes(null) || (deal ? !table : deal !== null || !done.length)) return null;
-  return { version, id, mode, cards, done: hands as Done[], deal: table, bestRunBefore, over: false };
+  if (version !== 1 || !isId(id) || !Object.hasOwn(SOLO_RUN, mode) || !CARDS_OPTIONS.includes(cards) || (mode === 'open' && cards !== OPEN_CARDS) || !Array.isArray(done) || done.length >= SOLO_RUN[mode] || !best(bestRunBefore)) return null;
+  const boards = mode === 'two' ? 2 : 1, hands: Done[] = [];
+  // One after another: in open face a hand decides how the next one is dealt.
+  const planNow = () => (mode === 'open' ? openPlans(hands).at(-1)! : null), each = () => { const plan = planNow(); return plan ? dealtIn(plan) : boards * cards; };
+  for (const d of done) {
+    const hand = readDone(d, boards, each()), plan = planNow();
+    if (!hand || (plan && !isOpenBoard(hand.boards[0]!.spots, hand.dealt, plan, plan.length))) return null;
+    hands.push(hand);
+  }
+  const plan = planNow(), table = deal ? readDeal(deal, boards, each(), plan) : null;
+  if (deal ? !table : deal !== null || !done.length) return null;
+  return { version, id, mode, cards, done: hands, deal: table, bestRunBefore, over: false };
 }
-function readDeal(value: unknown, boards: number, cards: number): Deal | null {
+
+/** How the cards of each hand came, and of the one after them. Fantasyland follows from the hand before. */
+export function openPlans(done: readonly Done[]): (readonly Turn[])[] {
+  const plans = [turnsOf('pineapple', false)];
+  for (const [i, d] of done.entries()) plans.push(turnsOf('pineapple', earnsFantasyFrom(d.boards[0]!.spots, plans[i]!.length === 1)));
+  return plans;
+}
+/** With `turns` turns behind it, a board holds exactly what those placed, and nothing of the turns to come. */
+function isOpenBoard(spots: Spots, dealt: readonly Card[], plan: readonly Turn[], turns: number): boolean {
+  const seen = new Set(dealt.slice(0, dealtIn(plan, 0, turns)));
+  let from = 0;
+  return spots.every((c) => c === null || seen.has(c)) && plan.slice(0, turns).every(({ deal, place }) => {
+    const own = dealt.slice(from, (from += deal));
+    return own.filter((c) => spots.includes(c)).length === place;
+  });
+}
+function isOpenDeal(dealt: readonly Card[], spots: Spots, turn: unknown, plan: readonly Turn[]): turn is number {
+  if (!whole(turn, plan.length - 1)) return false;
+  const now = dealt.slice(dealtIn(plan, 0, turn), dealtIn(plan, 0, turn + 1));
+  return isOpenBoard(spots.map((c) => (c && now.includes(c) ? null : c)), dealt, plan, turn);
+}
+function readDeal(value: unknown, boards: number, cards: number, plan: readonly Turn[] | null): Deal | null {
   if (!isRecord(value)) return null;
-  const { id, dealt, boards: placed, hand } = value as unknown as Deal;
-  if (!isId(id) || !areCards(dealt, cards) || !areBoards(placed, boards, dealt)) return null;
-  const deal: Deal = { id, dealt: [...dealt], boards: placed.map((b) => [...b]) };
+  const { id, dealt, boards: placed, turn, hand } = value as unknown as Deal;
+  if (!isId(id) || !areCards(dealt, cards) || !areBoards(placed, boards, dealt) || (plan && !isOpenDeal(dealt, placed[0]!, turn, plan))) return null;
+  const deal: Deal = { id, dealt: [...dealt], boards: placed.map((b) => [...b]), ...(plan && { turn: turn! }) };
   if (hand === undefined) return deal;
   // Only an order. Which cards are in the hand follows from the boards.
   if (!isRecord(hand) || !Array.isArray(hand.cards) || hand.cards.length > cards || !hand.cards.every((c) => dealt.includes(c)) || ![null, 'rank', 'suit'].includes(hand.sort)) return null;

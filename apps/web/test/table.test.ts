@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DECK, shuffle, valueOf, type Card } from 'poker-hands';
 import type { SeatView } from '@scoop/protocol';
-import { emptySpots, SPOT_COUNT, type Spots } from '@scoop/rules';
+import { dealtIn, emptySpots, isLegalTurn, OPEN_TURNS, SPOT_COUNT, type Spots } from '@scoop/rules';
 import type { Stage } from '../src/kit/index.ts';
 import { arrange, cardAt, clearBoards, emptyCount, fillRest, inOrder, isComplete, landing, moveTo, nextFree, place, sortHand, spotOf, strongestFirst, tap, together, toHand, whereIs, type Arrangement, type Place } from '../src/table/arrangement.ts';
 import { handXY, layoutTable, nameBox, spotXY, type Rect } from '../src/table/layout.ts';
@@ -132,6 +132,18 @@ describe('several cards at once', () => {
         for (const s of ROWS.flat()) if (!row.includes(s) && !(from !== 'hand' && from.includes(s))) expect(a.boards[0]![s]).toBe(start.boards[0]![s]);
       }
     }
+  });
+
+  it('goes round cards that are there for good', () => {
+    const dealt = DECK.slice(0, 6), board = emptySpots().with(8, dealt[0]!).with(10, dealt[1]!), a = arrange(dealt, [board], [], dealt.slice(0, 2)), [, , x, y, z] = dealt;
+    // A tap on a fixed card is a tap on its row.
+    expect(tap(a, [x!], { board: 0, spot: 8 }, dealt[0]!).cards.boards[0]!.slice(8)).toEqual([dealt[0], x, dealt[1], null, null]);
+    expect(moveTo(a, [x!, y!, z!], { board: 0, spot: 10 }).boards[0]!.slice(8)).toEqual([dealt[0], x, dealt[1], y, z]);
+    expect(tap(a, [], { board: 0, spot: 8 }, dealt[0]!)).toEqual({ cards: a, selected: [] });
+    expect(place(a, x!, { board: 0, spot: 8 })).toBe(a);
+    expect(place(a, dealt[0]!, { board: 0, spot: 0 })).toBe(a);
+    expect(toHand(a, [dealt[0]!])).toBe(a);
+    expect(clearBoards(moveTo(a, [x!, y!], { board: 0, spot: 9 })).boards[0]).toEqual(board);
   });
 
   it('leaves cards alone that are in the row already', () => {
@@ -773,5 +785,48 @@ describe('the table', () => {
     const next = new TableScene({ ...props, dealId: 'another', deadline: Date.now() + 90_000 });
     expect(next.snapshot().phase).toBe('deal');
     expect(next.snapshot().cards.hand).toHaveLength(13);
+  });
+});
+
+// Last: `setUp` counts its deals, and the tests above know theirs.
+describe('open face', () => {
+  it('placed cards never move, through random fingers and all five turns', () => {
+    for (let game = 0; game < 12; game++) {
+      const roll = dice(game + 90), dealt = shuffle(DECK, roll).slice(0, 17), plan = OPEN_TURNS.pineapple;
+      const propsAt = (turn: number, board: Spots) => {
+        const fixed = board.filter((c) => c !== null), now = dealt.slice(dealtIn(plan, 0, turn), dealtIn(plan, 0, turn + 1));
+        return { dealt: [...fixed, ...now], boards: [board] as [Spots], open: { turn, turns: 5, place: plan[turn]!.place, fixed, fantasy: false } };
+      };
+      let set: Spots | null = null, before = emptySpots();
+      const { scene, props, u } = setUp(1, 0, { deadline: null, ...propsAt(0, before), hand: { cards: dealt.slice(0, 5), sort: null }, onSet: ([b]) => { set = b!; } }, game % 2 ? [390, 664] : [1280, 800]);
+      for (let turn = 0; turn < 5; turn++) {
+        const now = propsAt(turn, before);
+        if (turn) scene.sync({ ...props, ...now, hand: undefined });
+        // The deal waits for a clock that this stage does not have.
+        (scene as unknown as { endDeal(): void }).endDeal();
+        scene.layout();
+        set = null;
+        for (let i = 0; i < 700 || (!set && i < 20_000); i++) {
+          const { cards, layout: at, complete, phase } = scene.snapshot(), n = cards.hand.length;
+          expectAllThere(cards, now.dealt);
+          before.forEach((c, spot) => { if (c && cards.boards[0]![spot] !== c) throw new Error('a placed card moved'); });
+          if (phase === 'play') expect(complete).toBe(now.dealt.length - n - now.open.fixed.length === now.open.place);
+          const [x, y] = roll(6) === 0 ? [roll(u.W), roll(u.H)] : roll(2) && n ? handXY(at!, roll(n), n) : spotXY(at!, 0, roll(13)), kind = roll(100);
+          if (kind < 30) scene.down(x, y, finger('pointerdown'));
+          else if (kind < 55) scene.move(x, y, finger('pointermove'));
+          else if (kind < 80) scene.up(x, y, finger('pointerup'));
+          else if (kind < 94) scene.press(roll(2) ? { hand: roll(5) } : { board: 0, spot: roll(13) });
+          else if (kind < 95) scene.sortBy('rank');
+          else if (kind < 96) scene.clear();
+          else if (kind < 97) { scene.fill(); expect(scene.canFill()).toBe(false); }
+          else if (i > 690) scene.setHand();
+          scene.step(1 / 60);
+          if (set) break;
+        }
+        expect(isLegalTurn(set, before, now.dealt.slice(now.open.fixed.length), now.open.place)).toBe(true);
+        before = set!;
+      }
+      expect(before.every(Boolean)).toBe(true);
+    }
   });
 });

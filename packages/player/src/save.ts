@@ -61,10 +61,10 @@ function unite<T>(a: Record<string, T>, b: Record<string, T>, both: (a: T, b: T)
 export const latest = <T extends Value>(a: Stamped<T>, b: Stamped<T>): Stamped<T> => (a.at - b.at || compare(a.value, b.value)) >= 0 ? a : b;
 /**
  * One run on two devices. The one with more hands played is further, then the one with a new hand dealt, so nothing that
- * was played or dealt goes missing. The same hand on both: whichever was touched last.
+ * was played or dealt goes missing. In open face the one with more turns placed, for the same reason. The same hand on both: whichever was touched last.
  */
 export const further = (a: OpenRun, b: OpenRun): OpenRun => (stepsOf(a.run) - stepsOf(b.run) || a.at - b.at || compare(a.run, b.run)) >= 0 ? a : b;
-const stepsOf = ({ done, deal }: Run): number => done.length * 2 + (deal ? 1 : 0);
+const stepsOf = ({ done, deal }: Run): number => done.length * 20 + (deal ? 1 + (deal.turn ?? 0) : 0);
 /** Any order will do for a tie, as long as it is the same everywhere. */
 const compare = (a: unknown, b: unknown): number => { const x = JSON.stringify(a), y = JSON.stringify(b); return x === y ? 0 : x > y ? 1 : -1; };
 

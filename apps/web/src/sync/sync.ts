@@ -113,7 +113,7 @@ function local(): Save {
   const all = { set: link!.set, hands, told: { back: told, room: toldRooms }, solo: { resets, best, last: link!.last }, runs: Object.fromEntries(runs.map((run) => [run.id, { at: link!.runs[run.id]?.at ?? 0, run }])) };
   return readSave(all, Infinity, true) ?? NOTHING;
 }
-const bestsOf = ({ one, two }: Records) => ({ 'one.hand': one.bestHand, 'one.run': one.bestRun, 'two.round': two.bestRound });
+const bestsOf = ({ one, two, open }: Records) => ({ 'one.hand': one.bestHand, 'one.run': one.bestRun, 'two.round': two.bestRound, 'open.hand': open.bestHand, 'open.run': open.bestRun });
 
 /** Puts what the server has and what is here together, into the game. */
 function apply(): void {
@@ -136,7 +136,7 @@ function apply(): void {
   keep();
   const records = Object.fromEntries(CARDS_OPTIONS.map((cards): [Cards, Records] => {
     const best = (name: string) => own(solo.best, `${cards}.${name}`) ?? null;
-    return [cards, { one: { bestHand: best('one.hand'), bestRun: best('one.run') }, two: { bestRound: best('two.round'), lastRun: own(solo.last, String(cards))?.value ?? NO_RECORDS.two.lastRun } }];
+    return [cards, { one: { bestHand: best('one.hand'), bestRun: best('one.run') }, two: { bestRound: best('two.round'), lastRun: own(solo.last, String(cards))?.value ?? NO_RECORDS.two.lastRun }, open: { bestHand: best('open.hand'), bestRun: best('open.run') } }];
   })) as Record<Cards, Records>;
   putSolo({ resets: solo.resets, records, runs: open.map(({ run }) => run) });
   applying = false;
@@ -226,7 +226,7 @@ function plan(): void {
 /** Cards moved in a hand that is there already. That can wait until the player puts the device down. */
 const onlyMoves = ({ set, hands, told, solo, runs }: Save): boolean =>
   !Object.keys(set).length && !Object.keys(hands).length && !Object.keys(told).length && solo === NOTHING.solo
-  && Object.entries(runs).every(([id, { run }]) => { const known = own(there!.runs, id)?.run; return known?.done.length === run.done.length && known.deal?.id === run.deal?.id; });
+  && Object.entries(runs).every(([id, { run }]) => { const known = own(there!.runs, id)?.run; return known?.done.length === run.done.length && known.deal?.id === run.deal?.id && known.deal?.turn === run.deal?.turn; });
 
 const isSeen = (): boolean => typeof document === 'undefined' || document.visibilityState !== 'hidden';
 

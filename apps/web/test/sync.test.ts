@@ -97,6 +97,31 @@ describe('from then on', () => {
     await settle(b, a);
     expect(await same(a, b)).toMatchObject({ player: { name: 'Igor', face: 'bia' }, back: 'palm' });
   });
+  it('a hand of open face goes over in the middle of it, with its own records', async () => {
+    const open: Game = { mode: 'open', cards: 17 };
+    await linked();
+    /** This turn's cards into the first free spots. The last turn ends the hand. */
+    const turn = (d: Device) => d.on((g) => {
+      later();
+      const { id, dealt, boards, turn: at } = g.readRun(open)!.deal!, t = at!, from = t ? 5 + (t - 1) * 3 : 0, now = dealt.slice(from, from + (t ? 2 : 5));
+      const spots = boards[0]!.map((c) => c ?? now.shift() ?? null);
+      if (t < 4) g.setTurn(open, id, spots);
+      else g.setHand(open, id, [spots]);
+    });
+    await a.on((g) => g.openRun(open));
+    await turn(a); await turn(a);
+    await settle(a, b);
+    expect(await b.on((g) => g.readRun(open)!.deal!.turn)).toBe(2);
+    await turn(b); await turn(b); await turn(b);
+    later(60_000);
+    // A card that is moved on the first device long after does not bring the older turn back.
+    await a.on((g) => { const { id, dealt, boards } = g.readRun(open)!.deal!; g.moveCards(open, id, [boards[0]!.with(12, dealt[8]!)]); });
+    await settle(a, b);
+    const { records, runs } = await same(a, b);
+    expect(Object.values(runs)[0]).toMatchObject({ mode: 'open', deal: null, done: [{ dealt: { length: 17 } }] });
+    expect(records[2]!.open.bestHand).toBe(Object.values(runs)[0]!.done[0]!.points);
+    expect(records[2]!.one.bestHand).toBeNull();
+  });
   it('a run started on one is finished on the other, and does not open again', async () => {
     await linked();
     await play(a, 4);
@@ -164,7 +189,7 @@ describe('from then on', () => {
     await settle(a);
     b.up = true;
     await settle(b, a);
-    expect((await same(a, b)).records[1]).toEqual({ one: { bestHand: null, bestRun: null }, two: { bestRound: null, lastRun: null } });
+    expect((await same(a, b)).records[1]).toEqual({ one: { bestHand: null, bestRun: null }, two: { bestRound: null, lastRun: null }, open: { bestHand: null, bestRun: null } });
     await play(b, 1);
     await settle(b, a);
     expect((await same(a, b)).records[1]!.one.bestHand).not.toBeNull();

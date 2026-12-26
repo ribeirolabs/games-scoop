@@ -2,15 +2,23 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { parseCards } from 'poker-hands';
 import { POINTS } from '@scoop/rules';
 import { signed, text } from '../text/index.ts';
-import { BackLink, Button, ButtonLink, CardRow, Page, usePhone } from '../ui/index.ts';
+import { replace } from './router.ts';
+import { BackLink, Button, ButtonLink, CardRow, Choice, Page, usePhone } from '../ui/index.ts';
 
 const dealt = [parseCards('Qd 8h 3h 7s Ah'), parseCards('4c 9d Jh 5c Qs'), parseCards('6d 2s 8c Kc 6h')];
 const top = parseCards('Qs Qd 4c'), straight = parseCards('9d 8c 7s 6d 5c'), flush = parseCards('Ah Jh 8h 6h 3h');
 
-export function HowTo() {
+const five = [parseCards('Qs'), parseCards('9d 9c'), parseCards('Kh Jh')], more = parseCards('Qd 5h 3c');
+
+export function HowTo({ open }: { open: boolean }) {
   const t = text.menus.how, phone = usePhone();
   const [step, setStep] = useState(0);
-  const pictures: ReactNode[] = [
+  const steps = open ? t.openSteps : t.steps, alone = open ? '#/alone/open' : '#/alone/one';
+  const pictures: ReactNode[] = open ? [
+    five.map((row) => <CardRow key={row[0]} cards={row} gap={2} />),
+    ([[t.comes, more], [t.placed, more.slice(0, 2)], [t.out, more.slice(2)]] as const).map(([label, row]) => <div key={label} className="how-beats"><span>{label}</span><CardRow cards={row} gap={2} /></div>),
+    [top, straight, flush].map((row) => <CardRow key={row[0]} cards={row} gap={2} />),
+  ] : [
     dealt.map((row) => <CardRow key={row[0]} cards={row} gap={2} />),
     ([[t.pair, top], [t.straight, straight], [t.flush, flush]] as const).map(([label, row]) => <div key={label} className="how-beats"><span>{label}</span><CardRow cards={row} gap={2} /></div>),
     <div key="points" className="how-points">
@@ -22,8 +30,9 @@ export function HowTo() {
   useEffect(() => { if (last && document.activeElement === document.body) foot.current?.querySelector<HTMLElement>('.gold')?.focus(); }, [last]);
   return (
     <Page back={<BackLink />} title={t.title} className="how">
+      <Choice label={t.which} value={open} options={[{ value: false, label: t.closed }, { value: true, label: t.open }]} onPick={(next) => { setStep(0); replace(next ? '#/how/open' : '#/how'); }} />
       <div className="how-steps">
-        {t.steps.map(({ title, say }, i) => (!phone || i === step) && (
+        {steps.map(({ title, say }, i) => (!phone || i === step) && (
           <section key={title} className="how-step" aria-live={phone ? 'polite' : undefined}>
             <div className="how-picture">{pictures[i]}</div>
             <div><h2>{title}</h2><p>{say}</p></div>
@@ -32,14 +41,14 @@ export function HowTo() {
       </div>
       {phone ? (
         <footer className="foot" ref={foot}>
-          <div className="dots">{t.steps.map((_, i) => <button key={i} type="button" aria-label={t.step(i + 1)} aria-current={i === step ? 'step' : undefined} onClick={() => setStep(i)}><span /></button>)}</div>
-          {last ? <div className="buttons"><ButtonLink to="#/points">{t.points}</ButtonLink><ButtonLink to="#/alone/one" look="gold">{t.tryIt}</ButtonLink></div>
+          <div className="dots">{steps.map((_, i) => <button key={i} type="button" aria-label={t.step(i + 1)} aria-current={i === step ? 'step' : undefined} onClick={() => setStep(i)}><span /></button>)}</div>
+          {last ? <div className="buttons"><ButtonLink to="#/points">{t.points}</ButtonLink><ButtonLink to={alone} look="gold">{t.tryIt}</ButtonLink></div>
             : <Button look="gold" onClick={() => setStep(step + 1)}>{t.next}</Button>}
         </footer>
       ) : (
         <footer className="how-foot buttons">
           <ButtonLink to="#/points">{t.points}</ButtonLink>
-          <ButtonLink to="#/alone/one" look="gold">{t.tryIt}</ButtonLink>
+          <ButtonLink to={alone} look="gold">{t.tryIt}</ButtonLink>
         </footer>
       )}
     </Page>

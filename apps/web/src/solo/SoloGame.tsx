@@ -3,9 +3,9 @@ import type { Spots } from '@scoop/rules';
 import type { SoloProps } from '../contracts.ts';
 import { text } from '../text/index.ts';
 import { ArrangeScreen } from '../table/ArrangeScreen.tsx';
-import { clearRun, endRun, moveCards, moveHand, nextHand, onSolo, openRun, readRun, setHand, useRecords } from './records.ts';
+import { clearRun, endRun, moveCards, moveHand, nextHand, onSolo, openRun, readRun, setHand, setTurn, useRecords } from './records.ts';
 import { ResultScreen } from './ResultScreen.tsx';
-import { lengthOf, totalOf } from './run.ts';
+import { bestOf, inFantasy, lengthOf, openTurn, totalOf, unitOf } from './run.ts';
 import { RunEndScreen } from './RunEndScreen.tsx';
 
 /** A solo run from its first deal to its last. Coming back finds it where it was, however long that took. */
@@ -18,27 +18,29 @@ export function SoloGame({ mode, cards, onHome, onMenu }: SoloProps) {
   if (!run) return null;
   const { deal } = run;
   if (deal) {
+    const open = openTurn(run), best = bestOf(mode, records), fixed = open?.before.filter((c) => c !== null) ?? [];
     return (
       <ArrangeScreen
         dealId={deal.id}
-        dealt={deal.dealt}
+        dealt={open ? [...fixed, ...open.now] : deal.dealt}
+        open={open ? { turn: open.turn, turns: open.turns, place: open.place, fixed, fantasy: inFantasy(run) } : undefined}
         boards={deal.boards as [Spots] | [Spots, Spots]}
         hand={deal.hand}
         deadline={null}
         isSet={false}
         me={{ name: text.common.you, face: 'you', total: totalOf(run) }}
         others={[]}
-        heading={text.solo.heading[mode](run.done.length + 1, lengthOf(mode))}
+        heading={text.solo.heading[unitOf(mode)](run.done.length + 1, lengthOf(mode))}
         run={{
           done: run.done.map((d) => d.points),
           of: lengthOf(mode),
           total: totalOf(run),
-          bestOne: mode === 'one' ? records.one.bestHand : records.two.bestRound,
-          bestRun: mode === 'one' ? records.one.bestRun : null, // not kept for rounds of two
+          bestOne: best.hand,
+          bestRun: best.run,
         }}
         onArrange={(boards) => moveCards(game, deal.id, boards)}
         onHand={(hand) => moveHand(game, deal.id, hand)}
-        onSet={(boards) => setHand(game, deal.id, boards)}
+        onSet={(boards) => (open && open.turn + 1 < open.turns ? setTurn(game, deal.id, boards[0]!) : setHand(game, deal.id, boards))}
         onMenu={onMenu}
       />
     );

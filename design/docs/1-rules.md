@@ -61,6 +61,18 @@ Round: You +40, Bia +8, Marina −1, Teo −47. Match so far: You +54, Marina +2
 ## Match
 5, 10 or 20 rounds, 10 by default. Points carry over. Highest total takes the table.
 
+## Open face
+Asked for by Igor, by the usual rules of open-face Chinese poker. Not in the pictures or the feel test. Rows, fouls, points and bonuses are the ones above; what differs is how the cards come. The code is in `packages/rules/src/open.ts`.
+
+1. **Pineapple**, up to three players: first 5 cards, all placed. Then four turns of 3 cards: place 2, discard 1 face down. 17 cards each.
+2. **Standard**, four players, because 4 times 17 is more than a deck: first 5 cards, then 1 a turn, eight times, always placed. 13 cards each.
+3. A card stays where it is once its turn is set. Within a turn the new cards move freely.
+4. **Fantasyland:** a hand without a foul and with queens or better on top (a pair of queens, kings or aces, or three of a kind) is rewarded in the next hand: 14 cards at once, 13 placed, 1 discarded. In the standard form 13.
+5. **Staying there:** three of a kind on top, or four of a kind or better at the bottom, again without a foul. Sources disagree on whether the middle row counts too, and with what. Our choice: it does not.
+6. **A clock that runs out:** the cards placed so far stay. The others go to the first free places, the bottom row first, then the middle, then the top, in the order they were dealt, and what is over is discarded. It looks at no card's worth. Our choice, and only for playing online.
+
+Alone there is no clock. A run is 10 hands, always Pineapple, with a best hand and a best run of its own. There is no "Most possible": nobody knew the cards to come. Queens on top in the tenth hand give nothing more, because no hand follows.
+
 ## Solo
 Offline, against your own records. A hand scores its bonuses. A foul scores 0.
 

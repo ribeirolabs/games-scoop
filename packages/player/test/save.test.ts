@@ -80,6 +80,11 @@ describe('two copies become one', () => {
     expect(further(at(9, run('a', 3, false)), at(1, run('a', 3))).at).toBe(1); // a hand that was dealt is not taken back
     expect(further(at(9, run('a', 3)), at(1, run('a', 3))).at).toBe(9);
   });
+  it('one hand of open face on both: the one with more turns placed goes on', () => {
+    const open = (turn: number) => ({ ...run('a', 3), deal: { ...run('a', 3).deal!, turn } });
+    expect(further(at(9, open(1)), at(1, open(2))).at).toBe(1);
+    expect(further(at(9, open(4)), at(1, run('a', 4, false))).at).toBe(1);
+  });
   it('a run that ended does not open again, however late the other copy was touched', () => {
     const ended = some({ hands: { [endKey('a')]: 0 } }), open = some({ runs: { a: at(99, run('a', 4)) } });
     expect(merge(open, ended).runs).toEqual({});

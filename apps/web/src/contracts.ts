@@ -22,6 +22,18 @@ export interface SoloRun {
 /** The cards still in the hand, left to right, and what they were last sorted by. */
 export interface HandOrder { cards: Card[]; sort: 'rank' | 'suit' | null }
 
+/** One turn of open face. */
+export interface OpenTable {
+  /** From 0. */
+  turn: number;
+  turns: number;
+  /** How many of the cards that came this turn are to be placed, exactly. */
+  place: number;
+  /** On the board for good. */
+  fixed: Card[];
+  fantasy: boolean;
+}
+
 /** src/table/ArrangeScreen.tsx: the deal, dragging, the clock, setting, waiting for others. Buttons included. */
 export interface ArrangeProps {
   /** Changes for each new deal. The same id coming back means carry on without dealing again. */
@@ -32,6 +44,11 @@ export interface ArrangeProps {
   boards: [Spots] | [Spots, Spots];
   /** A hand left earlier, even days ago: it lies as it was, and is not dealt again. Read when `dealId` changes. */
   hand?: HandOrder | undefined;
+  /**
+   * Open face. `dealt` is then what is on the board and what came this turn, and grows with each one. The same `dealId`
+   * for the whole hand: another `turn` brings the new cards in, and takes what was left over away.
+   */
+  open?: OpenTable | undefined;
   /** When the clock ends, on this device's own Date.now(). null without a clock, as in solo: nothing of it is drawn, and time never runs out. */
   deadline: number | null;
   /** Whole clock, in seconds, for how much of the rim is left. Only means something with a `deadline`. */
@@ -92,9 +109,9 @@ export interface MatchEndProps {
   onHome(): void;
 }
 
-/** src/solo/SoloGame.tsx: both solo modes, start to finish. */
+/** src/solo/SoloGame.tsx: every solo mode, start to finish. */
 export interface SoloProps {
-  mode: 'one' | 'two';
+  mode: 'one' | 'two' | 'open';
   /** For each hand on the table. */
   cards: Cards;
   onHome(): void;
