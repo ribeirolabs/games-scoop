@@ -5,11 +5,12 @@
  *   Close, Check        (7 x 7, 9 x 6)
  *   Note                sound (9 x 9)
  *   Menu                three lines (8 x 7)
+ *   Home                a house, the way to the menu (9 x 9)
  *   Suits, SuitsTwo     sort by suit, in four colours or two (16 x 13)
  *   AceToTwo            sort by rank (17 x 5)
  *   Reset               the table is emptied (11 x 11)
  *   Plus, Minus         an open seat, more and less (8 x 8)
- *   Copy, Share         the invite link (9 x 10)
+ *   Copy, Share         the invite link, a result (9 x 10)
  *   Hourglass           the clock (9 x 10)
  *   Spade, Heart, Club, Diamond            suits (11 x 11, Heart 11 x 10)
  *   SpadeSmall, HeartSmall, ClubSmall, DiamondSmall   the same at 7 x 7
@@ -58,6 +59,7 @@ export const Forward = icon('forward');
 export const Close = icon('close', 3);
 export const Reset = icon('reset', 2);
 export const Menu = icon('menu', 3);
+export const Home = icon('home', 3);
 export const Suits = icon('suits', 2);
 export const SuitsTwo = icon('suitsTwo', 2);
 export const AceToTwo = icon('aceToTwo', 3);

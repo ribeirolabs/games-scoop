@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { rankOf, suitOf, valueOf, type Card } from 'poker-hands';
 import { ROW_INDEXES, rowsFromSpots, SLEEVE, streakPays } from '@scoop/rules';
+import { Home } from '../art/icons.tsx';
 import { S, StageView, wake } from '../kit/index.ts';
 import { fitLine, Held, sideOf, sideways, upright, useHeldSize } from '../sleeve/Held.tsx';
 import { useMedia } from '../ui/hooks.ts';
@@ -61,7 +62,7 @@ export function ResultScreen({ run, records: kept, onNext, onHome, onAgain, best
     return () => clearTimeout(timer);
   }, [done]);
 
-  const { heading, line, pays } = words(run, hand, record), best = bestOf(mode, records), share = done && !gaveUp(hand.boards[0]!) && <ShareButton what={sharedHand(mode, hand)} className="btn share" />;
+  const { heading, line, pays } = words(run, hand, record), best = bestOf(mode, records), share = done && !gaveUp(hand.boards[0]!) && <ShareButton icon what={sharedHand(mode, hand)} className="share" />;
   // What the hand before this one gave shows here too, when it had to wait.
   const last = run.done.at(-2), [late] = useState(() => { const earned = run.sleeve && last ? soloEarned(last) : null; return unseen(earned) ? earned : null; });
   // In open face nobody knew the cards to come, so what they could have made says nothing.
@@ -73,8 +74,10 @@ export function ResultScreen({ run, records: kept, onNext, onHome, onAgain, best
         <header>
           <h1 ref={title} tabIndex={-1}>{done ? heading : t.heading[unit](run.done.length, lengthOf(mode))}</h1>
           <p className={done && pays ? 'pays' : ''}>{done ? line : '\u00a0'}</p>
-          <button className="btn quiet home" onClick={onHome}>{t.home}</button>
-          {low && share}
+          <div className="top-keys">
+            {share}
+            <button className="home" aria-label={t.home} onClick={onHome}><Home /></button>
+          </div>
         </header>
         <p className="sr" role="status">{done ? `${heading}. ${line}` : ''}</p>
 
@@ -90,7 +93,7 @@ export function ResultScreen({ run, records: kept, onNext, onHome, onAgain, best
         </RunBars>
 
         <XpLine earned={isPending(run) ? [] : late ? [late, soloEarned(hand)] : [soloEarned(hand)]} shown={done} />
-        {!low && <>{most}{share}{button}</>}
+        {!low && <>{most}{button}</>}
       </div>
       {run.sleeve && (
         <>
