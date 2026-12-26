@@ -53,6 +53,7 @@ const STATES: Record<string, () => ReactNode> = {
   'lobby-host': live(lobby()),
   'lobby-host-alone': live(lobby({ seats: [seat(0, 'Igor', 'you', { ready: true })] })),
   'lobby-host-ready': live(lobby({ seats: all() })),
+  'lobby-open': live(lobby({ settings: { ...DEFAULT_SETTINGS, open: true }, seats: all() })),
   'lobby-guest': live(lobby({ you: 2 })),
   'lobby-guest-ready': live(lobby({ you: 1 })),
   'lobby-three': live(lobby({ settings: { ...DEFAULT_SETTINGS, seats: 3 } })),

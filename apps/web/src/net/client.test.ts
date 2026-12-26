@@ -281,3 +281,26 @@ test('a card placed just before the page closes or reloads is still sent', () =>
   expect(last().said('arrange').map((m) => (m as { spots: Spots }).spots)).toEqual([spots(1), spots(2)]);
   vi.unstubAllGlobals();
 });
+
+test('open face: a turn is sent with its number, may leave spots empty, and is forgotten with the next one', () => {
+  const open = (turn: number, fixed = 0): Partial<TableView> => ({ open: { deal: 1, dealer: 1, turn: 0 }, hand: { dealt, spots: spots(fixed), open: { turn, turns: 5, place: turn ? 2 : 5, fixed: dealt.slice(0, fixed) } } });
+  comeIn(view(open(0)));
+  expect(last().said('hello')).toMatchObject([{ open: true }]);
+  client.send({ type: 'arrange', round: 1, spots: spots(3), turn: 0 });
+  vi.advanceTimersByTime(1_000);
+  expect(last().said('arrange').at(-1)).toMatchObject({ spots: spots(3), turn: 0 });
+  // Set without signal: it goes as soon as there is some.
+  last().die();
+  client.send({ type: 'set', round: 1, spots: spots(5), turn: 0 });
+  vi.advanceTimersByTime(400);
+  comeIn(view(open(0)));
+  expect(last().said('set')).toEqual([{ type: 'set', round: 1, spots: spots(5), turn: 0 }]);
+  expect(client.state().view!.hand!.spots).toEqual(spots(5));
+  // The next turn: what was moved in the last one is not laid over it, nor sent again.
+  last().say({ type: 'table', view: view(open(1, 7)), now: serverNow() });
+  expect(client.state().view!.hand!.spots).toEqual(spots(7));
+  last().die();
+  vi.advanceTimersByTime(400);
+  comeIn(view(open(1, 7)));
+  expect([...last().said('set'), ...last().said('arrange')]).toEqual([]);
+});

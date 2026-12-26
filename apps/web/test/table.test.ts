@@ -5,6 +5,7 @@ import { dealtIn, emptySpots, isLegalTurn, OPEN_TURNS, SPOT_COUNT, type Spots } 
 import type { Stage } from '../src/kit/index.ts';
 import { arrange, cardAt, clearBoards, emptyCount, fillRest, inOrder, isComplete, landing, moveTo, nextFree, place, sortHand, spotOf, strongestFirst, tap, together, toHand, whereIs, type Arrangement, type Place } from '../src/table/arrangement.ts';
 import { handXY, layoutTable, nameBox, spotXY, type Rect } from '../src/table/layout.ts';
+import { cellXY, gridOf } from '../src/table/openBoards.ts';
 import { HOLD, Press } from '../src/table/hold.ts';
 import { TableScene, type TableProps } from '../src/table/TableScene.ts';
 
@@ -249,6 +250,35 @@ function units(w: number, h: number) {
   const scale = Math.min(w / 390, h / 560, 1.7);
   return { W: w / scale, H: h / scale, scale };
 }
+
+describe('layout, open face with friends', () => {
+  const cases = SIZES.flatMap(([w, h]) => [1, 2, 3].flatMap((others) => [5, 14].map((cards) => [w, h, others, cards] as const)));
+  it.each(cases)('%i by %i, %i others, %i cards: every board in sight, nothing on top of anything, and ranks big enough to read', (w, h, others, cards) => {
+    const u = units(w, h), at = layoutTable({ ...u, boards: 1, cards, others, waiting: false, clock: true, turns: cards === 5, showing: true });
+    const around = (x: number, y: number, k: number): Rect => ({ x: x - 29 * k, y: y - 43 * k, w: 58 * k, h: 86 * k });
+    const hits = (a: Rect, b: Rect) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
+    const mine = Array.from({ length: 13 }, (_, s) => around(...spotXY(at, 0, s), at.boardScale)), hand = Array.from({ length: cards }, (_, i) => { const [x, y] = handXY(at, i, cards); return around(x, y, at.handScale); });
+    const fixed = [at.guide, at.bar, at.you, ...at.panels, ...(at.status ? [at.status] : [])];
+    expect(at.panels).toHaveLength(others);
+    for (const r of [...mine, ...hand, ...fixed]) {
+      expect(Math.min(r.x, r.y)).toBeGreaterThanOrEqual(-0.5);
+      expect(r.x + r.w).toBeLessThanOrEqual(u.W + 0.5);
+      expect(r.y + r.h).toBeLessThanOrEqual(u.H + 0.5);
+    }
+    for (const r of fixed) for (const q of [...mine, ...hand]) expect(hits(r, q)).toBe(false);
+    for (const r of mine) for (const q of hand) expect(hits(r, q)).toBe(false);
+    fixed.forEach((r, i) => fixed.slice(i + 1).forEach((q) => expect(hits(r, q)).toBe(false)));
+    for (const r of at.panels) {
+      const grid = gridOf(r), cells = Array.from({ length: 13 }, (_, s): Rect => { const [x, y] = cellXY(grid, s); return { x, y, w: grid.w, h: grid.h }; });
+      for (const c of cells) expect(c.x >= r.x && c.y >= r.y + grid.head - 1 && c.x + c.w <= r.x + r.w && c.y + c.h <= r.y + r.h).toBe(true);
+      cells.forEach((c, i) => cells.slice(i + 1).forEach((q) => expect(hits(c, q)).toBe(false)));
+      // In screen pixels. 320 wide is smaller than any phone we mean.
+      if (w >= 375) expect(grid.w * u.scale).toBeGreaterThan(17);
+      // Low cards have the suit beside the rank, so they are wider instead.
+      if (w >= 375 && cards === 5) expect(grid.h * u.scale).toBeGreaterThan(grid.w * u.scale > 26 ? 20 : 25);
+    }
+  });
+});
 
 describe('layout', () => {
   const cases = SIZES.flatMap(([w, h]) => [[1, 0], [1, 1], [1, 2], [1, 3], [2, 0]].flatMap(([b, o]) => [13, 15, 17].flatMap((each) => [false, true].map((waiting) => [w, h, b, each, o, waiting] as const))));
@@ -828,5 +858,33 @@ describe('open face', () => {
       }
       expect(before.every(Boolean)).toBe(true);
     }
+  });
+
+  it('with friends: waits, takes its turn, and never lets another’s clock end it', () => {
+    const plan = OPEN_TURNS.pineapple, dealt = shuffle(DECK, dice(7)), me = dealt.slice(0, 17), board: Spots = emptySpots().map((_, i) => (i < 5 ? me[i]! : null)), theirs = emptySpots().with(0, dealt[20]!);
+    const at = (turn: number, now: Card[], isSet: boolean, whose: number) => ({
+      dealt: [...me.slice(0, 5), ...now], boards: [board] as [Spots], isSet, deadline: Date.now() + 20, clock: 30,
+      open: { turn, turns: 5, place: plan[turn]!.place, fixed: me.slice(0, 5), fantasy: false, round: { deal: 1, dealer: 0, turn: whose, you: 0 } },
+    });
+    const { scene, props } = setUp(1, 1, at(1, [], true, 1));
+    expect(scene.snapshot()).toMatchObject({ phase: 'wait', cards: { hand: [] } });
+    // Their clock ends. That is nothing to do with you.
+    scene.sync({ ...props, deadline: Date.now() - 5 });
+    scene.step(1 / 60);
+    expect(scene.snapshot().phase).toBe('wait');
+    // They set a card, which is read out, and your cards come.
+    const others = [seat(1, { board: theirs, placed: 1 })];
+    scene.sync({ ...props, others });
+    expect(scene.snapshot().said.text).toMatch(/^P1: .+ to Top 1$/);
+    scene.sync({ ...props, ...at(1, me.slice(5, 8), false, 0), others, deadline: Date.now() + 30_000 });
+    expect(scene.snapshot()).toMatchObject({ phase: 'deal', toPlace: 2, cards: { hand: me.slice(5, 8) } });
+    (scene as unknown as { endDeal(): void }).endDeal();
+    scene.layout();
+    scene.press({ hand: 0 }); scene.press({ board: 0, spot: 8 });
+    scene.press({ hand: 0 }); scene.press({ board: 0, spot: 9 });
+    expect(scene.snapshot()).toMatchObject({ complete: true, toPlace: 0 });
+    scene.setHand();
+    expect(props.onSet).toHaveBeenCalledWith([board.with(8, me[5]!).with(9, me[6]!)]);
+    expect(scene.snapshot().phase).toBe('wait');
   });
 });

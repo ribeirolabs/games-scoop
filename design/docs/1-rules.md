@@ -69,7 +69,12 @@ Asked for by Igor, by the usual rules of open-face Chinese poker. Not in the pic
 3. A card stays where it is once its turn is set. Within a turn the new cards move freely.
 4. **Fantasyland:** a hand without a foul and with queens or better on top (a pair of queens, kings or aces, or three of a kind) is rewarded in the next hand: 14 cards at once, 13 placed, 1 discarded. In the standard form 13.
 5. **Staying there:** three of a kind on top, or four of a kind or better at the bottom, again without a foul. Sources disagree on whether the middle row counts too, and with what. Our choice: it does not.
-6. **A clock that runs out:** the cards placed so far stay. The others go to the first free places, the bottom row first, then the middle, then the top, in the order they were dealt, and what is over is discarded. It looks at no card's worth. Our choice, and only for playing online.
+6. **A clock that runs out:** the cards placed so far stay. The others go to the first free places, the bottom row first, then the middle, then the top, in the order they were dealt, and what is over is discarded. It looks at no card's worth. Our choice, and only for playing online. It is not a foul by itself, as it is in the closed game.
+
+7. **With friends:** one after another, left of the dealer first and the dealer last. The host deals first, then the next player each round. Everyone sees cards once a turn is set, and they cannot be taken back then. Nobody sees a discard or a hand being arranged.
+8. **Fantasyland with friends** is played next to the others' turns, and nobody sees any of it before the showdown. It has no clock until the others are done. Then three turns' time is left. Until the end it can be taken back, like a closed hand. Nobody goes there after the last round.
+9. **The turn's clock:** 0:30 by default, 0:15 to 1:30 in steps of 5 seconds.
+10. **Lost signal:** a turn runs its whole clock and is then finished as in 6. After the held minute the player is away: their turns are passed by, and they sit the round out unless all 13 were down.
 
 Alone there is no clock. A run is 10 hands, always Pineapple, with a best hand and a best run of its own. There is no "Most possible": nobody knew the cards to come. Queens on top in the tenth hand give nothing more, because no hand follows.
 

@@ -35,7 +35,7 @@ export interface Seat { shape: PanelShape; view: SeatView; hop: number; v: numbe
 
 const greys = new Map<string, HTMLCanvasElement>();
 /** Canvas filters do not work in Safari, so this is done by hand, once. */
-function greyFace(face: SeatView['face']): HTMLCanvasElement {
+export function greyFace(face: SeatView['face']): HTMLCanvasElement {
   let c = greys.get(face);
   if (!c) {
     const from = faceSprite(face), g = (c = document.createElement('canvas')).getContext('2d')!;
@@ -54,7 +54,7 @@ function greyFace(face: SeatView['face']): HTMLCanvasElement {
 }
 
 /** Text no wider than `w`. It gets smaller first, then shorter. */
-function fit(stage: Stage, t: string, x: number, y: number, size: number, w: number, colour: string): void {
+export function fit(stage: Stage, t: string, x: number, y: number, size: number, w: number, colour: string): void {
   const g = stage.g, width = () => { g.font = `${size}px 'Jersey 10', monospace`; return g.measureText(t).width; };
   while (size > 14 && width() > w) size--;
   if (width() > w) { while (t.length > 1 && width() > w - 6) t = t.slice(0, -1); t += '…'; }

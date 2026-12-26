@@ -61,6 +61,9 @@ const SCREENS: Record<string, Screen> = {
   'arranging alone': { at: 'table?others=0&state=play&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide' },
   'open face, a turn': { at: 'table?others=0&open=3&state=full&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide' },
   'open face, Fantasyland': { at: 'table?others=0&open=14&state=play&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide' },
+  ...Object.fromEntries([['two friends', 'others=2&open=4&state=full'], ['three friends', 'others=3&open=5&state=play'], ['their turn', 'others=3&open=3&state=play&wait=1'], ['Fantasyland with friends', 'others=3&open=14&state=play'], ['someone in Fantasyland', 'others=2&open=3&state=full&fantasy=1']]
+    .map(([name, at]) => [`open face, ${name}`, { at: `table?${at}&bare=1`, ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide' }])),
+  'waiting room, open face': { at: 'menus/lobby-open', ready: '.lobby', buttons: '.lobby-foot .key', upright: true },
   'arranging two hands': { at: 'table?two=1&cards=17&state=full&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide' },
   'hand set, waiting': { at: 'table?others=3&state=wait&bare=1', ready: '.tb-edit', buttons: '.tb-bar button, .tb-guide' },
   'a run that went further elsewhere': { at: 'sync/further', ready: '.overtaken', buttons: '.overtaken button, .tb-bar button, .tb-guide' },

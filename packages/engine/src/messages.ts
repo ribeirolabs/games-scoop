@@ -1,5 +1,5 @@
 import { FACES, NAME_MAX, type ClientMessage, type Face } from '@scoop/protocol';
-import { CARDS_BEFORE, CARDS_OPTIONS, isClock, ROUNDS_OPTIONS, SEATS_OPTIONS, SPOT_COUNT, type Spots, type TableSettings } from '@scoop/rules';
+import { CARDS_BEFORE, CARDS_OPTIONS, isClock, isTurnClock, DEFAULT_SETTINGS, ROUNDS_OPTIONS, SEATS_OPTIONS, SPOT_COUNT, type Spots, type TableSettings } from '@scoop/rules';
 import { isCard } from 'poker-hands';
 
 /** Far more than any real message needs. */
@@ -19,7 +19,7 @@ export function readMessage(text: unknown): ClientMessage | null {
     case 'hello': {
       if (typeof m.version !== 'number') return null;
       const token = typeof m.token === 'string' ? m.token : null;
-      return { type: 'hello', version: m.version, token, name: cleanName(m.name), face: m.face as Face };
+      return { type: 'hello', version: m.version, token, name: cleanName(m.name), face: m.face as Face, ...(m.open === true && { open: true }) };
     }
     case 'ready':
       return typeof m.ready === 'boolean' ? { type: 'ready', ready: m.ready } : null;
@@ -29,7 +29,7 @@ export function readMessage(text: unknown): ClientMessage | null {
     }
     case 'arrange':
     case 'set':
-      return isRound(m.round) && isSpots(m.spots) ? { type: m.type, round: m.round, spots: m.spots } : null;
+      return isRound(m.round) && isSpots(m.spots) && (m.turn === undefined || isRound(m.turn)) ? { type: m.type, round: m.round, spots: m.spots, ...(m.turn !== undefined && { turn: m.turn }) } : null;
     case 'edit':
       return isRound(m.round) ? { type: 'edit', round: m.round } : null;
     case 'next':
@@ -48,12 +48,12 @@ export function readMessage(text: unknown): ClientMessage | null {
   }
 }
 
-/** A client from before the choice of cards does not mention them, and means 13. */
+/** A client from before the choice of cards does not mention them, and means 13. One from before open face means the closed game. */
 export function readSettings(value: unknown): TableSettings | null {
   if (!isRecord(value)) return null;
-  const { rounds, clock, seats, bonuses, cards = CARDS_BEFORE } = value as unknown as TableSettings;
-  const ok = ROUNDS_OPTIONS.includes(rounds) && isClock(clock) && SEATS_OPTIONS.includes(seats) && typeof bonuses === 'boolean' && CARDS_OPTIONS.includes(cards);
-  return ok ? { rounds, clock, seats, bonuses, cards } : null;
+  const { rounds, clock, seats, bonuses, cards = CARDS_BEFORE, open = false, turn = DEFAULT_SETTINGS.turn } = value as unknown as TableSettings;
+  const ok = ROUNDS_OPTIONS.includes(rounds) && isClock(clock) && SEATS_OPTIONS.includes(seats) && typeof bonuses === 'boolean' && CARDS_OPTIONS.includes(cards) && typeof open === 'boolean' && isTurnClock(turn);
+  return ok ? { rounds, clock, seats, bonuses, cards, open, turn } : null;
 }
 
 export const isFace = (value: unknown): value is Face => (FACES as readonly unknown[]).includes(value);
