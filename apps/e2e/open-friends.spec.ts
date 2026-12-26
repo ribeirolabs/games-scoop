@@ -135,12 +135,10 @@ test('three play a round one after another, through a missed clock and lost sign
   });
 
   await test.step('Bia gives up when it is not her turn, and the others go on without her', async () => {
-    await bia.button(menus.game.menu).click();
     await bia.button(t.giveUp).click();
+    await bia.page.getByRole('dialog').getByRole('button', { name: t.giveUp }).click();
     await igor.sees('that Bia gave up', () => !!igor.seat('Bia').gaveUp);
-    await bia.button(menus.game.menu).click();
     await expect(bia.button(t.giveUp)).toHaveCount(0);
-    await bia.button(menus.game.goOn).click();
   });
 
   await test.step('the last turns, the showdown and the next round', async () => {

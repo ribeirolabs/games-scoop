@@ -4,6 +4,7 @@ import { S, StageView, wake } from '../kit/index.ts';
 import { useSettings } from '../settings.ts';
 import { signed, text } from '../text/index.ts';
 import { AceToTwo, Menu, Reset, Suits, SuitsTwo } from '../art/icons.tsx';
+import { Button, Dialog } from '../ui/index.ts';
 import './arrange.css';
 import { loose, placed } from './arrangement.ts';
 import { cornerSize, pointsSize, type Layout, type Rect } from './layout.ts';
@@ -19,7 +20,7 @@ const t = text.arrange;
 
 /** The canvas draws the table and moves the cards. This adds the buttons, the words and the spoken layer. */
 export function ArrangeScreen(props: ArrangeProps) {
-  const { dealId, dealt, others, me, heading, short, run, open, sleeve, onEdit, onMenu } = props;
+  const { dealId, dealt, others, me, heading, short, run, open, sleeve, onEdit, onMenu, onGiveUp } = props;
   const scene = useMemo(() => new TableScene(props), [dealId]); // the scene owns the arrangement until the next deal
   useLayoutEffect(() => scene.sync(props));
   const view = useSyncExternalStore(scene.subscribe, scene.snapshot);
@@ -42,6 +43,8 @@ export function ArrangeScreen(props: ArrangeProps) {
   const own = special && isOpenSpecial(special.use) ? special.use : null; // a card of open face that works now
   useLayoutEffect(() => scene.pickFor(special?.use === 'swap' ? swapsOf(special.card) : own ? (own === 'slip' || own === 'found' ? 1 : 0) : null, own), [scene, special?.use, special?.card]);
   const tapHeld = (at: number) => { wake(); const down = raised === at; (down ? S.drop : S.pick)(); lift(down ? null : { at, of }); };
+  // Giving up asks. The hand it was about can be gone by then.
+  const [ending, setEnding] = useState<string | null>(null);
   const { layout: at, scale, phase } = view, two = view.cards.boards.length === 2, wide = at?.kind === 'wide';
   const box = (r: Rect): CSSProperties => ({ left: r.x * scale, top: r.y * scale, width: r.w * scale, height: r.h * scale });
   const free = phase === 'play', slow = arranging(others), turns = !!open && !open.fantasy;
@@ -78,7 +81,7 @@ export function ArrangeScreen(props: ArrangeProps) {
     <button type="button" className="tb-key" style={box(r)} aria-label={label} aria-disabled={!on} onClick={act} />
   );
 
-  return (
+  return (<>
     <div ref={root} className={`tb${room === 'back-room' ? '' : ' tb-place'}`} style={at ? { '--front-from': `${(at.kind === 'wide' ? at.bar.y - 10 : at.hand.y) * scale}px` } as CSSProperties : undefined} data-sleeve={!!sleeve || undefined} onPointerDown={wake} onKeyDown={(e) => { if (e.key === 'Escape') lift(null); }}>
       <div className="tb-inner">
         <div aria-hidden="true"><StageView scene={scene} label="" /></div>
@@ -114,6 +117,8 @@ export function ArrangeScreen(props: ArrangeProps) {
               {!waiting && (['suit', 'rank'] as const).map(sort)}
               {special ? <Line words={lineOf(special, came)} width={at.status.w * scale} style={box(at.status)} />
                 : <div className="tb-status" style={box(waiting ? at.waiting : at.status)}><Status view={view} others={others} open={open} double={!!sleeve?.double} width={sleeve && at.status.w * scale} /></div>}
+              {/* Always there and always the same, whatever the cards are, so it is no hint. Lost and found shows its cards in that place. */}
+              {at.giveUp && onGiveUp && own !== 'found' && <button type="button" className="tb-sort tb-give-up" style={box(at.giveUp)} onClick={() => { if (!view.dragging) { S.over(); setEnding(dealId); } }}>{text.open.giveUp}</button>}
               {at.reset && !waiting && !own && button(at.reset, reset, scene.canReset(), scene.askReset, 'tb-reset')}
               {main}
             </div>}
@@ -123,6 +128,18 @@ export function ArrangeScreen(props: ArrangeProps) {
       </div>
       {sleeve?.dusk && <div className="sleeve-dusk" />}
     </div>
+    {ending === dealId && onGiveUp && <GiveUp onStay={() => setEnding(null)} onYes={() => { setEnding(null); onGiveUp(); }} />}
+  </>);
+}
+
+/** A panel of the browser's own, so Escape and the phone's Back mean no. The table stays in sight, with its clock. */
+function GiveUp({ onStay, onYes }: { onStay(): void; onYes(): void }) {
+  return (
+    <Dialog label={text.open.askGiveUp} className="give-up" onClose={onStay}>
+      <h2 className="title">{text.open.askGiveUp}</h2>
+      <p>{text.open.giveUpSay}</p>
+      <div className="buttons"><Button data-first onClick={onStay}>{text.open.playOn}</Button><Button onClick={onYes}>{text.open.giveUp}</Button></div>
+    </Dialog>
   );
 }
 
@@ -209,7 +226,7 @@ function Status({ view, others, open, double, width }: { view: TableView; others
   const empty = view.toPlace;
   if (open && width !== undefined) {
     const what = empty > 0 ? toDo(view, open, empty) : empty < 0 ? text.open.tooMany(-empty) : text.open.ready(view.cards.hand.length), long = `${open.fantasy ? `${text.open.fantasyland}.` : text.open.turn(open.turn + 1, open.turns)} ${what}`;
-    const words = open.fantasy || fitLine(long, width, 20) >= 18 ? long : `${text.open.turnShort(open.turn + 1, open.turns)} ${what}`;
+    const words = open.fantasy || fitLine(long, width, 20) >= 18 ? long : `${text.open.turnShort(open.turn + 1, open.turns)} ${what}`.trim();
     return <span data-warn={empty < 0 || undefined} style={{ fontSize: fitLine(words, width, 20) }}>{words}</span>;
   }
   if (open) return <><span>{open.fantasy ? text.open.fantasyland : `${round ? `${text.open.you} ` : ''}${text.open.turn(open.turn + 1, open.turns)}`}</span> <span data-warn={empty < 0 || undefined}>{empty > 0 ? toDo(view, open, empty) : empty < 0 ? text.open.tooMany(-empty) : text.open.ready(view.cards.hand.length)}</span></>;

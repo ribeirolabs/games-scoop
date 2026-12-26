@@ -51,7 +51,8 @@ export interface SeatView {
 export interface OpenHand {
   /** From 0. While you wait for your next one it is already that one. */
   turn: number;
-  turns: number;
+  /** null while it is open whether there will be an extra turn. */
+  turns: number | null;
   /** How many of the cards that came this turn are to be placed: `least` at least, `place` at most. */
   place: number;
   least: number;

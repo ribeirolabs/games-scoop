@@ -43,6 +43,8 @@ export interface Layout {
   guide: Rect;
   /** Between the table and the hand: how the hand is sorted. */
   sorts: Record<'suit' | 'rank', Rect>;
+  /** Open face: giving up. Far from the main button, because a slip would cost the hand. */
+  giveUp: Rect | null;
   /** The row of the buttons. In `wide` the sort keys are in it. */
   bar: Rect;
   /** The one button: "Fill the rest", then "Set hand". Upright it is the whole bar. */
@@ -64,7 +66,7 @@ export const WIDE_FROM = 730;
 /** Screen pixels. A phone on its side is lower than this. */
 const DESK_FROM = 500;
 /** The sort keys, in screen pixels. */
-export const SORT = { suit: 60, rank: 66, h: 44, gap: 8 };
+export const SORT = { suit: 60, rank: 66, h: 44, gap: 8, giveUp: 84 };
 /** The three lines beside the top row, in sizes of the small letters: the points, all three together, and one letter across, with some to spare. */
 export const CORNER = { big: 46 / 18, high: 80 / 18, letter: 0.36 };
 /** The small letters there: smaller for a long line, so that nothing touches the first card. */
@@ -84,7 +86,7 @@ export function layoutTable(input: LayoutInput): Layout {
 /** Friends' boards on a phone: this much of the room, in stage units at least and at most. With the 14 cards of Fantasyland there is less, and a touch shows one large. */
 const SHOWN = { of: 0.31, least: 112, most: 224 };
 
-function tall({ W, H, scale, boards, cards, others, waiting, clock, showing = false, barFrom }: LayoutInput): Layout {
+function tall({ W, H, scale, boards, cards, others, waiting, clock, turns = false, showing = false, barFrom }: LayoutInput): Layout {
   const touch = 44 / scale, two = boards === 2, away = waiting && others > 0 && !showing;
   // No header: the table begins at the top, or under friends or the tabs. 4 is for their edge.
   const head = 4, foot = 68 / scale, line = Math.max(20, 18 / scale), bottom = H - foot - line;
@@ -134,6 +136,8 @@ function tall({ W, H, scale, boards, cards, others, waiting, clock, showing = fa
   const cornerY = start + Math.min(8, gap), letters = Math.min(usual, below(cornerY, needs) / CORNER.high), cornerW = five < needs ? beside - 17 : Math.min(beside - 17, five - 16);
   const menu = Math.max(46 / scale, 34), menuY = start + Math.min(12, gap), menuEnd = menuY + menu, clockRoom = Math.min(60, below(menuEnd + 5, 20 + menu)), clockSize = Math.min(38, clockRoom / DIGIT);
   const keyY = handY - (CH / 2) * hs * s - lift * hs * s - (SORT.h + 2) / scale;
+  // The row of the sort keys, at its other end.
+  const giveUp = turns ? { x: W - 12 - SORT.giveUp / scale, y: keyY, w: SORT.giveUp / scale, h: SORT.h / scale } : null, thingX = giveUp ? (12 + (SORT.suit + SORT.gap + SORT.rank) / scale + giveUp.x) / 2 : W - 12 - THING / 2;
   return {
     kind: 'tall', tabs, oval: false, tray: null, panels, status, waiting: status, bar, main: bar, reset: null, letters,
     tables: [{ x: 0, y: top, w: W, h: bottom - top }],
@@ -147,8 +151,9 @@ function tall({ W, H, scale, boards, cards, others, waiting, clock, showing = fa
     you: { x: 12, y: cornerY, w: cornerW, h: letters * CORNER.high },
     guide: { x: W - 12 - menu, y: menuY, w: menu, h: menu },
     sorts: { suit: { x: 12, y: keyY, w: SORT.suit / scale, h: SORT.h / scale }, rank: { x: 12 + (SORT.suit + SORT.gap) / scale, y: keyY, w: SORT.rank / scale, h: SORT.h / scale } },
+    giveUp,
     // Between the rows and the hand, right of the sort keys. The points and the menu have the places beside the top row.
-    thing: !away && handY - (CH / 2) * hs * s - under > THING ? { x: W - 12 - THING / 2, y: (under + handY - (CH / 2) * hs * s) / 2 } : null,
+    thing: !away && handY - (CH / 2) * hs * s - under > THING && (!giveUp || giveUp.x - thingX > THING / 2) ? { x: thingX, y: (under + handY - (CH / 2) * hs * s) / 2 } : null,
     lamp: null, shelf: null,
   };
 }
@@ -198,6 +203,8 @@ function wide({ W, H, scale, boards, cards, others, clock, turns = false, showin
     you: two ? { x: 14, y: 8, w: W - menu - 54, h: 34 } : others ? { x: 11, y: 11, w: 190, h: 60 } : chalk,
     thing: null, lamp: alone ? table.x + table.w / 2 : null, shelf,
     guide: { x: W - 14 - menu, y: menuY, w: menu, h: menu },
+    // In the tray, left of the few cards a turn has. The main button is at the other end.
+    giveUp: turns ? { x: tray.x + 14, y: tray.y + (tray.h - SORT.h / scale) / 2, w: SORT.giveUp / scale, h: SORT.h / scale } : null,
   };
 }
 

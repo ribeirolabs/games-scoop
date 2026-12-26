@@ -1,4 +1,4 @@
-import { CARDS_OPTIONS, dealtIn, earnsFantasyFrom, hasSpecials, isLegalPlacement, planAfter, SLEEVE, SOLO_RUN, SPECIALS, SPOT_COUNT, turnNow, turnsOf, withMore, type Move, type Special, type Spots, type Turn } from '@scoop/rules';
+import { CARDS_OPTIONS, dealtIn, earnsFantasyFrom, hasSpecials, isLegalPlacement, placedCount, planAfter, SLEEVE, SOLO_RUN, SPECIALS, SPOT_COUNT, sureCards, turnNow, turnsOf, withMore, type Move, type Special, type Spots, type Turn } from '@scoop/rules';
 import { isCard, type Card } from 'poker-hands';
 import { isOpen, OPEN_CARDS, type BoardResult, type Deal, type Done, type Mode, type Run, type Sleeve } from './run.ts';
 import type { OpenRun, Save, Solo, Stamped } from './save.ts';
@@ -46,7 +46,7 @@ export function readRun(value: unknown): Run | null {
   const boards = mode === 'two' ? 2 : 1, hands: Done[] = [], special = hasSpecials(mode) ? readSleeve(sleeve) : null;
   if (hasSpecials(mode) && !special) return null;
   // One after another: in open face a hand decides how the next one is dealt.
-  const planNow = () => (isOpen(mode) ? openPlans(hands).at(-1)! : null), each = (dealt: unknown) => { const plan = planNow(); return plan ? dealtIn(plan) : special && Array.isArray(dealt) && dealt.length === withMore(cards) ? dealt.length : boards * cards; };
+  const planNow = () => (isOpen(mode) ? openPlans(hands).at(-1)! : null), each = (dealt: unknown) => { const plan = planNow(); return plan ? (Array.isArray(dealt) && dealt.length === dealtIn(plan) ? dealt.length : sureCards(plan)) : special && Array.isArray(dealt) && dealt.length === withMore(cards) ? dealt.length : boards * cards; };
   for (const d of done) {
     const plan = planNow(), hand = readDone(d, boards, each(d?.dealt), mode, plan);
     if (!hand || (plan && !gaveUp(hand.boards[0]!) && !isOpenBoard(hand.boards[0]!.spots, hand.dealt, planAfter(plan, hand.moves ?? []), plan.length))) return null;
@@ -91,15 +91,17 @@ function isOpenBoard(spots: Spots, dealt: readonly Card[], plan: readonly Turn[]
   const seen = new Set(dealt.slice(0, dealtIn(plan, 0, turns)));
   let placed = 0;
   return spots.every((c) => c === null || seen.has(c)) && plan.slice(0, turns).every((_, i) => {
-    const own = dealt.slice(dealtIn(plan, 0, i), dealtIn(plan, 0, i + 1)), { place, least } = turnNow(plan, i, placed, own), down = own.filter((c) => spots.includes(c)).length;
+    const own = dealt.slice(dealtIn(plan, 0, i), dealtIn(plan, 0, i + 1)), { least } = turnNow(plan, i, placed, own), down = own.filter((c) => spots.includes(c)).length;
     placed += down;
-    return down >= least && down <= place;
+    // Hands from before the extra turn made up for early discards by placing every card of a turn. They are as good as ever.
+    return down >= least;
   });
 }
 function isOpenDeal(dealt: readonly Card[], spots: Spots, turn: unknown, plan: readonly Turn[]): turn is number {
   if (!whole(turn, plan.length - 1)) return false;
   const now = dealt.slice(dealtIn(plan, 0, turn), dealtIn(plan, 0, turn + 1));
-  return isOpenBoard(spots.map((c) => (c && now.includes(c) ? null : c)), dealt, plan, turn);
+  const before = spots.map((c) => (c && now.includes(c) ? null : c));
+  return now.length > 0 && placedCount(before) < SPOT_COUNT && isOpenBoard(before, dealt, plan, turn);
 }
 function readDeal(value: unknown, boards: number, cards: number, plan: readonly Turn[] | null, special: boolean): Deal | null {
   if (!isRecord(value)) return null;

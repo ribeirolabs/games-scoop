@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { DECK, parseCards, type Card } from 'poker-hands';
-import { emptySpots, type Special, type Spots } from '@scoop/rules';
+import { sureTurns, emptySpots, type Special, type Spots } from '@scoop/rules';
 import { changeSettings, useSettings } from '../settings.ts';
 import { ResultScreen } from '../solo/ResultScreen.tsx';
 import { RunEndScreen } from '../solo/RunEndScreen.tsx';
@@ -41,10 +41,10 @@ function opened(hands: string[], start: Records): { run: Run; records: Records }
   let run = newRun({ mode: 'open', cards: OPEN_CARDS }, `demo-${Math.random()}`), records = start;
   for (const hand of hands) {
     const board = cards(hand), to = [...board.keys()], out = DECK.filter((c) => !board.includes(c));
-    const dealt = planOf(run)!.flatMap(({ deal, place }) => [...to.splice(-place).map((i) => board[i]!), ...out.splice(0, deal - place)]);
+    const dealt = planOf(run)!.slice(0, sureTurns(planOf(run)!)).flatMap(({ deal, place }) => [...to.splice(-place).map((i) => board[i]!), ...out.splice(0, deal - place)]);
     run = deal(run, dealt);
     const full = (): Spots => board.map((c) => (dealt.indexOf(c) < dealt.indexOf(openTurn(run)!.now[0]!) + openTurn(run)!.now.length ? c : null));
-    while (openTurn(run)!.turn + 1 < openTurn(run)!.turns) run = endTurn(run, run.deal!.id, full());
+    while (!openTurn(run)!.last) run = endTurn(run, run.deal!.id, full());
     ({ run, records } = finish(run, records, [board]));
   }
   return { run, records };

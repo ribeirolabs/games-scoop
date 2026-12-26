@@ -1,6 +1,6 @@
 import type { ClientMessage, OpenHand, SeatIndex } from '@scoop/protocol';
 import {
-  dealtIn, earnsFantasy, emptySpots, FANTASY_TURNS, finishTurn, isLegalTurn, openForm, placedCount, turnNow, turnsOf, type Entry, type OpenForm, type Spots, type Turn, type TurnNow,
+  dealtIn, earnsFantasy, emptySpots, FANTASY_TURNS, finishTurn, isLegalTurn, openForm, placedCount, SPOT_COUNT, turnNow, turnsIn, turnsOf, type Entry, type OpenForm, type Spots, type Turn, type TurnNow,
 } from '@scoop/rules';
 import type { Card } from 'poker-hands';
 import type { Hand, Seat, Table } from './table.ts';
@@ -15,7 +15,7 @@ import type { Hand, Seat, Table } from './table.ts';
 export interface OpenPart {
   form: OpenForm;
   fantasy: boolean;
-  /** All of this round, in the order they come. Never sent. */
+  /** All of this round, in the order they come, with those of an extra turn that may not be needed. Never sent. */
   cards: Card[];
   /** Turns behind them. */
   turn: number;
@@ -85,7 +85,7 @@ function endTurn(hand: Hand): void {
   open.before = [...hand.spots];
   open.turn++;
   hand.dealt = onBoard(open.before);
-  hand.set = open.turn >= planOf(open).length;
+  hand.set = placedCount(open.before) === SPOT_COUNT;
 }
 
 /** Over, as a foul. What was set stays in sight, and the rest is gone. */
@@ -120,6 +120,7 @@ export function nextHands(t: Table, dealt: readonly Seat[], entries: readonly En
 export const openBoard = (open: OpenPart): Spots => [...open.before];
 /** For its owner. */
 export function openHand(open: OpenPart): OpenHand {
-  const plan = planOf(open), turn = Math.min(open.turn, plan.length - 1), { place, least } = turnNow(plan, turn, placedCount(open.before), []);
-  return { turn, turns: plan.length, place, least, fixed: onBoard(open.before) };
+  // Once all 13 are down it stays at the last turn there was.
+  const plan = planOf(open), placed = placedCount(open.before), turn = placed === SPOT_COUNT ? open.turn - 1 : open.turn, { place, least } = turnNow(plan, turn, placed, []);
+  return { turn, turns: placed === SPOT_COUNT ? open.turn : turnsIn(plan, turn, placed), place, least, fixed: onBoard(open.before) };
 }
