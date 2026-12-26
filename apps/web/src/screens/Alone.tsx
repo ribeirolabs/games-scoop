@@ -133,7 +133,7 @@ function Asks({ kind, onClose }: { kind: Kind; onClose(): void }) {
         {kind !== 'two' && <Ask say={special ? t.specialSay : t.plainSay}><Choice label={t.kind} value={special} options={[{ value: false, label: t.plain, mark: isOpenWith({ mode: plain }) }, { value: true, label: t.special, mark: isOpenWith({ mode: withThem! }) }]} onPick={(on) => chooseSpecial(kind, on)} /></Ask>}
       </div>
       <div className="asks-end">
-        <dl className="records">{best.map(([label, value, quiet]) => <div key={label}><dt>{label}</dt><dd className={value === null || quiet ? 'plain' : ''}>{value ?? t.none}</dd></div>)}</dl>
+        <dl className="records">{best.map(([label, value, quiet]) => <div key={label}><dt>{label}</dt><dd className={value === null || quiet ? 'plain' : ''}>{value ?? <><span aria-hidden>–</span><span className="unseen">{t.none}</span></>}</dd></div>)}</dl>
         <ButtonLink to={pathOf(game)} onStep={() => goFromStep(pathOf(game))} look="gold" height={60}>{at ? t.carryOnAt(at) : t.start}</ButtonLink>
       </div>
     </Dialog>

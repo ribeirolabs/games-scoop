@@ -152,5 +152,5 @@ test('whoever played before this was kept finds everything, and a reset still as
   await page.getByRole('button', { name: t.resetYes, exact: true }).click();
   await expect(page.getByRole('button', { name: t.reset })).toHaveCount(0);
   await game(page, 'one').click();
-  await expect(page.locator('dialog dd')).toHaveText([t.none, t.none]);
+  await expect(page.locator('dialog dd')).toHaveText([`–${t.none}`, `–${t.none}`]);
 });

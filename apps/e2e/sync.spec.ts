@@ -6,6 +6,8 @@ import { wire, type Wire } from './wire.ts';
 
 /** One player, two browsers that share nothing but a code, on the built game and the real worker. */
 const t = en.sync, alone = en.menus.alone;
+/** No record yet: a dash for the eye, words for a screen reader. */
+const none = `–${alone.none}`;
 const server = createTestHarness({ workers: [{ configPath: fileURLToPath(new URL('../server/wrangler.jsonc', import.meta.url)), vars: { ALLOWED_ORIGINS: '*' } }] });
 const wires: Wire[] = [], asked: string[] = [], problems: string[] = [];
 let port = 0;
@@ -53,7 +55,7 @@ class Device {
   }
   records = async () => {
     await this.asks();
-    const all = await this.page.locator('dialog dd').allInnerTexts();
+    const all = await this.page.locator('dialog dd').allTextContents();
     await this.page.keyboard.press('Escape');
     await expect(this.page.locator('dialog')).toHaveCount(0);
     return all;
@@ -141,7 +143,7 @@ test('one player on a computer and a phone', async ({ browser }) => {
     await expect(phone.page.locator('.game[data-game=one]')).toContainText(alone.open(13, false, 'hand 1/10'));
     await desk.to('#/alone');
     expect(await phone.records()).toEqual(await desk.records());
-    expect(await phone.records()).not.toContain(alone.none);
+    expect(await phone.records()).not.toContain(none);
   });
 
   await test.step('a reset on the phone reaches the computer', async () => {
@@ -150,7 +152,7 @@ test('one player on a computer and a phone', async ({ browser }) => {
     await phone.to('#/settings/you');
     await phone.says(t.line.ok);
     await desk.again('#/alone');
-    await expect.poll(desk.records).toEqual([alone.none, alone.none]);
+    await expect.poll(desk.records).toEqual([none, none]);
   });
 
   await test.step('without a connection it plays on, and catches up afterwards', async () => {
@@ -165,7 +167,7 @@ test('one player on a computer and a phone', async ({ browser }) => {
     await desk.again('#/settings/you');
     await expect.poll(desk.level).toBe(await phone.level());
     await desk.to('#/alone');
-    await expect.poll(async () => (await desk.records())[0]).not.toBe(alone.none);
+    await expect.poll(async () => (await desk.records())[0]).not.toBe(none);
   });
 
   await test.step('the link: out of the address at once, and it asks. Then the copy is deleted', async () => {

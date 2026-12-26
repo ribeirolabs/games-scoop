@@ -53,6 +53,7 @@ Nothing scrolls in any of them, also with an open run.
 - Whoever played before that was kept gets "Carry on" for an open run, and otherwise "Same again" for a game that has a record, the last choice first.
 - Opening a game with an open run also makes that run's cards and kind the last choice.
 - Back from a game started in the sheet is the first page, not the sheet. Back from "How it works" is the sheet, as it was. A reload keeps it open.
+- No record yet is a dash, as on the result page. A screen reader hears "None yet".
 - Two hands counts rounds: "17 cards: round 4/5".
 - From 900 to 1239 wide the arrows go, and the boards of Two hands lie closer together.
 - Rules, records and the addresses of the games stay as they are.

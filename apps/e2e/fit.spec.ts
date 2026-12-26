@@ -44,7 +44,7 @@ const runOf = (mode: string, cards: number, hands: number) => {
     ...(mode.endsWith('sleeve') && { sleeve: { step: hands, held: [], passed: 0, more: false, win: null } }),
   };
 };
-const best = { one: { bestHand: 47, bestRun: 129 }, two: { bestRound: 88, lastRun: 212 }, open: { bestHand: 38, bestRun: 184 } }, bestWith = { bestHand: 138, bestRun: 1284 };
+const best = { one: { bestHand: 47, bestRun: 129 }, two: { bestRound: 188, lastRun: 1212 }, open: { bestHand: 38, bestRun: 184 } }, bestWith = { bestHand: 138, bestRun: 1284 };
 const PLAYED = { 'scoop.solo.played': { 'one.15': 1 }, 'scoop.solo.records': best, 'scoop.solo.records.15': best, 'scoop.solo.records.17': best, 'scoop.solo.records.sleeve.17': bestWith, 'scoop.solo.records.opensleeve.17': bestWith, 'scoop.xp': { version: 1, hands: {}, told: 99, toldRooms: 99 } };
 const OPEN_RUNS = { 'scoop.solo.played': { 'one.17': 1, 'opensleeve.17': 2 }, 'scoop.solo.run.one.17': runOf('one', 17, 2), 'scoop.solo.run.opensleeve.17': runOf('opensleeve', 17, 5) };
 const MANY_RUNS = {
@@ -121,7 +121,7 @@ const SCREENS: Record<string, Screen> = {
   'play alone, never played': { ...games, ready: '.game', buttons: '.back, .game' },
   'play alone, open runs': { ...games, kept: { ...PLAYED, ...OPEN_RUNS } },
   'play alone, many open runs and the longest words': { ...games, kept: { ...PLAYED, ...MANY_RUNS } },
-  ...Object.fromEntries(['one', 'two', 'open'].flatMap((kind) => [['', PLAYED], [', open runs', { ...PLAYED, ...OPEN_RUNS }], [', the longest words', { ...PLAYED, ...MANY_RUNS }]].map(([more, kept]) => [`play alone, ${kind}${more}`, { ...asks(kind), kept: kept as Record<string, unknown> }]))),
+  ...Object.fromEntries(['one', 'two', 'open'].flatMap((kind) => [['', PLAYED], [', no records', {}], [', open runs', { ...PLAYED, ...OPEN_RUNS }], [', the longest words', { ...PLAYED, ...MANY_RUNS }]].map(([more, kept]) => [`play alone, ${kind}${more}`, { ...asks(kind), kept: kept as Record<string, unknown> }]))),
   home: { at: 'menus/home-no-server', ready: '.front nav', buttons: '.front nav a, .home-me' },
   'how to play': { at: 'menus', then: '#/how', ready: '.how', buttons: '.how .foot button, .how-foot .key', upright: true },
   'how to play, open face': { at: 'menus', then: '#/how/open', ready: '.how', buttons: '.how .foot button, .how-foot .key', upright: true },
@@ -231,6 +231,16 @@ async function faults(page: Page, { buttons, still, whole, scrolls, share = fals
       for (const e of seen.querySelectorAll('h1, h2, p, .pic, dt, dd, .key, .choice span')) {
         const r = e.getBoundingClientRect(), box = e.parentElement!.getBoundingClientRect();
         if (r.left < box.left - 0.5 || r.right > box.right + 0.5 || r.top < safe.top - 0.5 || r.bottom > safe.bottom + 0.5) wrong.push(`${e.textContent || e.className} sticks out: ${[r.left, r.top, r.right, r.bottom].map(Math.round)} in ${Math.round(box.left)} to ${Math.round(box.right)}`);
+      }
+      // The records: words and number apart, and both between the edges of the button under them. The letters, not the boxes, which can be too small for them.
+      const under = document.querySelector('.asks-end .key')?.getBoundingClientRect(), rows = [...seen.querySelectorAll('.records > div')];
+      if (under && rows.length !== 2) wrong.push(`${rows.length} records`);
+      const letters = (e: Element) => { const range = document.createRange(); range.selectNodeContents(e.querySelector('[aria-hidden]') ?? e); return range.getBoundingClientRect(); };
+      const side = matchMedia('(max-height: 499px)').matches; // there the button is beside them
+      for (const row of under ? rows : []) {
+        const label = letters(row.querySelector('dt')!), value = letters(row.querySelector('dd')!);
+        if (value.left - label.right < 8) wrong.push(`${row.textContent}: ${Math.round(value.left - label.right)} between them`);
+        if (side ? value.right > under!.left - 8 : label.left < under!.left || value.right > under!.right) wrong.push(`${row.textContent}: ${Math.round(label.left)} to ${Math.round(value.right)}, the button is ${Math.round(under!.left)} to ${Math.round(under!.right)}`);
       }
       const inside = [...seen.querySelectorAll('.game > *, .records > div > *')].map((e) => [e, e.getBoundingClientRect()] as const);
       inside.forEach(([a, p], i) => inside.slice(i + 1).forEach(([b, q]) => { if (p.left < q.right - 0.5 && q.left < p.right - 0.5 && p.top < q.bottom - 0.5 && q.top < p.bottom - 0.5) wrong.push(`${a.textContent || a.className} is over ${b.textContent || b.className}`); }));
