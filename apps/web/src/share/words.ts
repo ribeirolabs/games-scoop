@@ -5,7 +5,7 @@ import { rowsFromSpots, type RowIndex } from '@scoop/rules';
 import { roundTitle } from '../show/standings/words.ts';
 import { beats, unitOf, type Mode } from '../solo/run.ts';
 import type { Done } from '../solo/run.ts';
-import { handName, signed, text } from '../text/index.ts';
+import { handName, plain, signed, text } from '../text/index.ts';
 
 export interface SharedRow {
   /** null for a spot that was never filled. */
@@ -30,11 +30,12 @@ export interface Shared {
 const t = text.solo;
 
 /** A hand played alone, or a round of two. */
-export function sharedHand(mode: Mode, { boards, points, bestBefore }: Done): Shared {
+export function sharedHand(mode: Mode, { boards, points, bestBefore, double }: Done): Shared {
   const marks = boards.map((b) => (b.status === 'foul' ? t.foul : b.status === 'out-of-time' ? t.timeUp : null));
   const label = beats(points, bestBefore) ? t.newBest[unitOf(mode)] : marks.includes(null) ? text.share.unit(points) : marks.includes(t.timeUp) ? t.timeUp : t.foul;
   return {
-    label, points: String(points),
+    // Otherwise the rows would not add up.
+    label: double && points > 0 ? text.share.doubled(label) : label, points: plain(points),
     boards: boards.map((b, i) => ({
       mark: marks[i]!, points: String(b.points),
       rows: ([0, 1, 2] as const).map((r) => {

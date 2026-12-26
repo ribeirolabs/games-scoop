@@ -29,8 +29,8 @@ export class WinScene implements Scene {
   private phase: WinPhase = 'meter';
   private away: number | null = null;
   private picked: number | null;
-  /** Stage time the title fell, or -1. */
-  private titleAt = -1;
+  /** Stage time the title fell, once it did. */
+  private titleAt: number | null = null;
   private rays = 0;
   private raysTo = 0;
   private title = '';
@@ -38,6 +38,8 @@ export class WinScene implements Scene {
   private passed: true | [number, number] | null = null;
   /** Goes up when a wait under way no longer matters. */
   private round = 0;
+  /** Stage time the picked card began to turn. */
+  private turnedAt = -9;
 
   constructor(private readonly win: Win, private readonly on: { pick(at: number): void; keep(away: number | null): void; tell(view: WinView): void }, private readonly begun: boolean) {
     this.picked = win.picked;
@@ -54,7 +56,7 @@ export class WinScene implements Scene {
   }
   /** The points passed the mark, there on the screen. In CSS pixels. */
   burst(x: number, y: number): void {
-    if (this.passed || this.titleAt >= 0) return;
+    if (this.passed || this.titleAt !== null) return;
     if (!this.stage) { this.passed = [x, y]; return; }
     this.passed = true;
     const s = this.stage, k = s.W / s.canvas.getBoundingClientRect().width;
@@ -66,7 +68,7 @@ export class WinScene implements Scene {
   /** Without waiting for the meter any longer. */
   async start(): Promise<void> {
     const s = this.stage;
-    if (this.titleAt >= 0) return;
+    if (this.titleAt !== null) return;
     this.phase = 'pick';
     this.title = text.sleeve.past(this.win.mark);
     s.darkTo = 0.8;
@@ -101,6 +103,7 @@ export class WinScene implements Scene {
     this.on.pick(at); // kept before anyone sees what it is
     this.picked = at;
     this.phase = 'open';
+    this.turnedAt = this.stage.T;
     this.spread();
     S.flip();
     buzz(10);
@@ -147,9 +150,12 @@ export class WinScene implements Scene {
     const round = ++this.round;
     void s.wait(READ).then(() => { if (this.round === round) this.goOn(); });
   }
-  /** Any tap while it lies open, or enough time. */
-  goOn(): void {
-    if (this.phase === 'meter') return void this.start();
+  /** Any tap while it lies open. Not the second half of a double tap, or nobody would see what it was. */
+  skip(): void {
+    if (this.phase === 'meter') void this.start();
+    else if (this.stage.T - this.turnedAt > 0.3) this.goOn();
+  }
+  private goOn(): void {
     if (this.phase !== 'open') return;
     this.round++;
     if (this.card && this.win.held.length >= SLEEVE.held) return this.askWhich();
@@ -232,7 +238,7 @@ export class WinScene implements Scene {
     s.drawDark();
     if (!quiet) drawRays(s, cx, cy, Math.hypot(s.W, s.H) * 0.62, this.rays);
     const third = this.phase === 'third' || (this.phase === 'gone' && this.mine.length > 0), open = this.phase === 'open' || (this.phase === 'gone' && !third);
-    if (this.titleAt >= 0) this.drawTitle(cx, Math.max(56, cy - (open ? 249 : 215)));
+    if (this.titleAt !== null) this.drawTitle(this.titleAt, cx, Math.max(56, cy - (open ? 249 : 215)));
     const others = third ? this.mine : this.cards.filter((_, i) => i !== this.picked);
     others.forEach((c, i) => {
       const card = third ? this.win.held[i]! : this.win.offered.filter((_, k) => k !== this.picked)[i]!;
@@ -265,8 +271,8 @@ export class WinScene implements Scene {
     }
     rows.forEach((row, i) => s.text(row, x, y + i * size * 1.1, size, colour));
   }
-  private drawTitle(x: number, y: number): void {
-    const s = this.stage, g = s.g, t = s.T - this.titleAt, fall = Math.min(1, t / 0.16), after = t - 0.16;
+  private drawTitle(since: number, x: number, y: number): void {
+    const s = this.stage, g = s.g, t = s.T - since, fall = Math.min(1, t / 0.16), after = t - 0.16;
     const bounce = after > 0 && !calm() ? Math.exp(-after * 9) * Math.cos(after * 26) * 0.12 : 0;
     g.save();
     g.globalAlpha = calm() ? 1 : fall;

@@ -39,7 +39,7 @@ export function WinScreen({ win, begun, onPick, onKeep, onThird, ref }: WinProps
   return (
     <div ref={root} className="sleeve-win" tabIndex={-1} onPointerDown={wake} role="dialog" aria-label={phase === 'third' ? t.keepTwo : t.past(win.mark)}>
       <div aria-hidden="true"><StageView scene={scene} label="" /></div>
-      {(phase === 'meter' || phase === 'open') && <button type="button" className="sleeve-any" aria-label={t.goOn} onClick={() => scene.goOn()} />}
+      {(phase === 'meter' || phase === 'open') && <button type="button" className="sleeve-any" aria-label={t.goOn} onClick={() => scene.skip()} />}
       {phase === 'pick' && boxes.map((box, i) => <button key={i} type="button" style={box} aria-label={t.aloud.picked(i + 1, boxes.length)} onClick={() => scene.pick(i)} />)}
       {phase === 'third' && names.map((name, i) => <button key={i} type="button" style={boxes[i]} aria-label={say(name)} aria-pressed={i === away} onClick={() => scene.choose(i)} />)}
       {phase === 'third' && away !== null && <button type="button" className="sleeve-throw" onClick={() => void scene.throwAway()}>{t.throwAway}</button>}

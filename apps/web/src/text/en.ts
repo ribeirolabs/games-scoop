@@ -578,6 +578,7 @@ export const en = {
     share: 'Share', aloud: 'Share a picture of this result',
     /** In the picture, above the number. */
     unit: (n: number) => (n === 1 ? 'point' : 'points'),
+    doubled: (label: string) => `${label}, doubled`,
     bonus: (points: string, each: boolean) => `${points}${each ? ' each' : ''}`,
     copied: 'Picture copied. Paste it in a chat.', saved: 'Picture downloaded.', again: 'The picture is ready. Tap Share again.', failed: 'Could not make the picture.',
   },

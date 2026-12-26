@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { DECK, parseCards, type Card } from 'poker-hands';
-import { emptySpots, type Spots } from '@scoop/rules';
+import { emptySpots, type Special, type Spots } from '@scoop/rules';
 import { changeSettings, useSettings } from '../settings.ts';
 import { ResultScreen } from '../solo/ResultScreen.tsx';
 import { RunEndScreen } from '../solo/RunEndScreen.tsx';
@@ -72,6 +72,24 @@ const RESULTS: Record<string, () => { run: Run; records: Records }> = {
   'two-foul': () => made('two', [[cards(H.foul), cards(H.other)]], two(27)),
   'two-time': () => made('two', [[cards(H.record), short(H.other)]], two(27)),
 };
+/** With special cards in the corner, after a hand. */
+const SLEEVES: Record<string, () => { run: Run; records: Records }> = {
+  sleeve: () => special([H.six, H.foul], ['doubt', 'change']),
+  'sleeve-look': () => special([H.six, H.fourteen, H.foul, H.record], ['look', 'double']),
+  'sleeve-none': () => special([H.six, H.fourteen, H.royal], []),
+  'sleeve-double': () => special([H.six, H.royal], ['look'], true),
+  'sleeve-foul': () => special([H.foul, H.foul], ['sweep'], true),
+  'sleeve-last': () => special(Array.from({ length: 10 }, (_, i) => [H.six, H.record][i % 2]!), ['look', 'more']),
+};
+function special(hands: string[], held: Special[], double = false): { run: Run; records: Records } {
+  let run = newRun({ mode: 'sleeve', cards: 13 }, `demo-${Math.random()}`), records: Records = { ...NO_RECORDS, sleeve: { bestHand: 230, bestRun: 484 } };
+  for (const [i, hand] of hands.entries()) {
+    run = deal(run, cards(hand));
+    if (double && i === hands.length - 1) run = { ...run, deal: { ...run.deal!, double } };
+    ({ run, records } = finish(run, records, [cards(hand)]));
+  }
+  return { run: { ...run, sleeve: { ...run.sleeve!, held } }, records };
+}
 const ENDS: Record<string, () => { run: Run; records: Records }> = {
   end: () => made('one', full([H.six, H.record, H.fourteen, H.foul]), best(30, 184)),
   'end-record': () => made('one', full([H.six, H.record, H.royal]), best(100, 84)),
@@ -88,6 +106,7 @@ export default function SoloDemo() {
   const home = () => go('');
   if (at === 'play-one' || at === 'play-two' || at === 'play-open') return <SoloGame key={turn} mode={at.slice(5) as Mode} cards={at === 'play-open' ? OPEN_CARDS : readCards()} onHome={home} onMenu={() => alert('Menu')} />;
   if (RESULTS[at]) return <Fixed key={turn} make={RESULTS[at]}>{(s) => <ResultScreen {...s} onNext={home} onHome={home} />}</Fixed>;
+  if (SLEEVES[at]) return <Fixed key={turn} make={SLEEVES[at]}>{(s) => <ResultScreen {...s} onNext={home} onHome={home} onAgain={home} />}</Fixed>;
   if (at === 'unsure' || at === 'two-unsure') {
     const make = RESULTS[at === 'unsure' ? 'plain' : 'two']!;
     return <Fixed key={turn} make={make}>{(s) => <ResultScreen {...s} best={{ points: 118, exact: false }} onNext={home} onHome={home} />}</Fixed>;
@@ -95,7 +114,7 @@ export default function SoloDemo() {
   if (ENDS[at]) return <Fixed key={turn} make={ENDS[at]}>{(s) => <RunEndScreen {...s} onAgain={home} onHome={home} />}</Fixed>;
   return (
     <main style={{ padding: 24, display: 'flex', flexWrap: 'wrap', gap: 16 }}>
-      {['play-one', 'play-two', 'play-open', ...Object.keys(RESULTS), 'unsure', 'two-unsure', ...Object.keys(ENDS)].map((n) => <button key={n} style={{ padding: 12, background: 'var(--panel)' }} onClick={() => go(n)}>{n}</button>)}
+      {['play-one', 'play-two', 'play-open', ...Object.keys(RESULTS), ...Object.keys(SLEEVES), 'unsure', 'two-unsure', ...Object.keys(ENDS)].map((n) => <button key={n} style={{ padding: 12, background: 'var(--panel)' }} onClick={() => go(n)}>{n}</button>)}
       <label style={{ padding: 12 }}><input type="checkbox" checked={lessMotion} onChange={(e) => changeSettings({ lessMotion: e.target.checked })} /> Less motion</label>
     </main>
   );

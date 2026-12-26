@@ -245,6 +245,8 @@
   .result.sleeve .sum .most b { color: var(--cream); font-size: 30px; line-height: 28px; }
   .result.sleeve .sum .most b.pays { color: var(--gold-lit); }
 }
+@media (max-width: 599px) and (max-height: 600px) { .result.sleeve .bars { --tall: 36px; } }
+@media (max-width: 599px) { .result.sleeve .page:has(.xp-news) .bars { --tall: 30px; } }
 /* Otherwise the button stays at the top right. The cards have the corner, and what was there stands beside them. */
 @media (min-width: 900px) {
   .held-bar { left: 14px; right: auto; width: 200px; bottom: 166px; }
