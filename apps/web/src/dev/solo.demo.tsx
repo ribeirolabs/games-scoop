@@ -71,7 +71,7 @@ export default function SoloDemo() {
   if (RESULTS[at]) return <Fixed key={turn} make={RESULTS[at]}>{(s) => <ResultScreen {...s} onNext={home} onHome={home} />}</Fixed>;
   if (at === 'unsure' || at === 'two-unsure') {
     const make = RESULTS[at === 'unsure' ? 'plain' : 'two']!;
-    return <Fixed key={turn} make={make}>{(s) => <ResultScreen {...s} best={{ points: 18, exact: false, boards: s.run.done.at(-1)!.boards.map((b) => [b.spots.slice(0, 3), b.spots.slice(3, 8), b.spots.slice(8)] as [Card[], Card[], Card[]]) }} onNext={home} onHome={home} />}</Fixed>;
+    return <Fixed key={turn} make={make}>{(s) => <ResultScreen {...s} best={{ points: 118, exact: false }} onNext={home} onHome={home} />}</Fixed>;
   }
   if (ENDS[at]) return <Fixed key={turn} make={ENDS[at]}>{(s) => <RunEndScreen {...s} onAgain={home} onHome={home} />}</Fixed>;
   return (

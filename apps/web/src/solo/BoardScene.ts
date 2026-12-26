@@ -13,7 +13,6 @@ export interface Progress {
   rows: number;
   stage: 'reading' | 'record' | 'done';
 }
-export interface Place { id: Card; board: number; spot: number; grey: boolean }
 
 /**
  * The boards after a hand. The page lays out empty spots and words; this draws the table and the cards into those spots,
@@ -101,34 +100,6 @@ export class BoardScene implements Scene {
     this.banner = null;
   }
 
-  /**
-   * Sends every card to a new place, or back. The same cards travel. A card asked for twice gets a copy, for showing two
-   * arrangements next to each other. Cards with no place leave the table.
-   */
-  place(places: readonly Place[]): void {
-    if (!this.stage) return;
-    const left = [...this.cards];
-    let moved = 0;
-    const next = places.map((p) => {
-      const at = left.findIndex((c) => c.id === p.id);
-      let c = left.splice(at < 0 ? left.length : at, 1)[0];
-      if (!c) {
-        const twin = this.cards.find((x) => x.id === p.id);
-        c = Object.assign(newCard(p.id, twin?.x ?? this.stage.ox, twin?.y ?? this.stage.H + 90), { board: -1, spot: 0 });
-        c.f = c.tf = 1;
-        c.s = twin?.s ?? 0.6;
-      }
-      if (c.board !== p.board || c.spot !== p.spot) {
-        c.vy -= (110 + (moved % 5) * 20) * feel().tilt;
-        c.z = 20 + moved++;
-      }
-      return Object.assign(c, { board: p.board, spot: p.spot, tgrey: p.grey ? 1 : 0, tr: 0 });
-    });
-    for (const c of left) Object.assign(c, { board: -1, tx: this.stage.ox, ty: this.stage.H + 160, z: 0 });
-    this.cards = [...left, ...next];
-    if (moved) S.sweep();
-  }
-
   private making(board: number, row: RowIndex): CardBody[] {
     const mine = this.cards.filter((c) => c.board === board && rowOfSpot(c.spot) === row).sort((a, b) => a.spot - b.spot);
     const ids = mine.map((c) => c.id!);
@@ -153,7 +124,6 @@ export class BoardScene implements Scene {
   private aim(): void {
     const rows = new Map<string, ReturnType<typeof this.rowBox>>();
     for (const c of this.cards) {
-      if (c.board < 0) continue;
       const row = rowOfSpot(c.spot), key = `${c.board}-${row}`;
       if (!rows.has(key)) rows.set(key, this.rowBox(c.board, row));
       const at = rows.get(key);

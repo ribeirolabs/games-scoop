@@ -438,19 +438,9 @@ export const en = {
     seeRun: 'End of the run',
     home: 'Home',
 
-    // The best those cards could do
-    showBest: 'Show the best these cards could do',
-    showBestShort: 'Show the best',
-    showYours: 'Show yours',
-    looking: 'Working it out',
-    noBest: 'Could not work it out',
-    best: 'Best',
-    bestPoints: (n: number) => `The best was ${n}`,
-    bestMissed: (by: number) => (by === 1 ? 'One point was left on the table' : `${by} points were left on the table`),
-    bestSame: 'You found it. Nothing beats that.',
-    /** When a better one could not be ruled out. */
-    bestAtLeast: (n: number) => `At least ${n}`,
-    bestUnsure: 'The best we found. There may be better.',
+    /** The most points those cards could have made. `exact` is false when more could not be ruled out. */
+    most: 'Most possible',
+    mostAloud: (n: number, exact: boolean) => (exact ? `The most possible was ${n}` : `At least ${n} was possible`),
 
     // Numbers
     records: 'Records',

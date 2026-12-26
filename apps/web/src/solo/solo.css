@@ -26,7 +26,11 @@
 .solo .btn:disabled { color: var(--quiet); cursor: default; }
 .solo .btn.gold { background: var(--gold); color: var(--ink); box-shadow: 4px 0 0 var(--gold), -4px 0 0 var(--gold), 0 -4px 0 var(--gold), 0 4px 0 var(--gold-shade); }
 .solo .btn.quiet { background: none; box-shadow: 0 4px 0 -1px var(--panel-edge); padding: 0 8px; }
-.solo .best { grid-area: best; }
+.solo .most { grid-area: best; align-self: center; }
+.solo .most.waits { visibility: hidden; }
+.solo .most > p:first-child { display: grid; font-size: 20px; line-height: 20px; color: var(--quiet); }
+.solo .most b { font-size: 30px; line-height: 28px; color: var(--cream); }
+.solo .most b.pays { color: var(--gold-lit); }
 .solo .share { grid-area: share; position: relative; z-index: 1; } /* The same. */
 .solo .next { grid-area: next; position: relative; z-index: 1; } /* Above the title, which can share its place. */
 
@@ -101,8 +105,11 @@
   .result .boards { grid-template-columns: 1fr 1fr; gap: 32px; }
   .result .board { padding: 14px 4px 14px 14px; }
   .result.one .numbers { grid-area: boards; justify-self: end; width: calc(50% - 24px); margin: 8px; padding: 32px 40px; gap: 28px; align-content: start; }
-  .result.one .best { grid-area: boards; place-self: end; width: calc(50% - 112px); margin: 0 48px 44px; }
-  .result.two .best { grid-area: run; place-self: end start; width: 200px; }
+  /* Among the other numbers. */
+  .result.one .most { grid-area: boards; place-self: end; width: calc(50% - 24px); margin: 8px; padding: 0 40px 32px; }
+  .result.one .most > p:first-child { font-size: 22px; color: #a9c0b4; }
+  .result.one .most b { font-size: 54px; line-height: 50px; }
+  .result.two .most { grid-area: run; place-self: end start; width: 200px; padding-left: 8px; }
   .result.two .run .sum { padding-bottom: 64px; }
   .result .run { grid-template-columns: 200px 1fr; gap: 40px; align-items: end; padding: 0 8px; }
   .result .run .sum { display: grid; gap: 6px; font-size: 22px; align-self: center; }
@@ -160,7 +167,7 @@
   .solo .page > .btn { position: sticky; bottom: 0; }
   /* Three side by side, the way on the widest. Share has its place before it is there, so nothing moves. */
   .result .page, .result.two .page { grid-template-columns: 127px 64px 1fr; column-gap: 4px; }
-  .result .best, .result .share { padding: 0 6px; font-size: 20px; }
+  .result .share { padding: 0 6px; font-size: 20px; }
   .result .next { padding: 0 4px; }
 }
 @media (max-width: 374px) { .result .next { font-size: 20px; } }
@@ -185,7 +192,10 @@
   .result.one .bars { --tall: 8px; }
   .result .xp { margin: 0 8px; min-height: 20px; }
   .result .page:has(.xp-news) .bars { display: none; } /* a new card back needs the room, once */
-  .result.one .best, .result.two .best { grid-area: best; place-self: auto; width: auto; margin: 4px; min-height: 40px; }
+  .result.one .most, .result.two .most { grid-area: best; place-self: center stretch; width: auto; margin: 0 8px; padding: 0; }
+  .result.one .most > p:first-child, .result.two .most > p:first-child { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 20px; color: var(--quiet); }
+  .result.one .most b, .result.two .most b { font-size: 32px; line-height: 28px; }
+  .result.two .most { align-self: start; }
   .result .board { padding: 6px 4px 6px 12px; }
   .result .board .tally { font-size: 18px; left: 10px; top: 10px; }
   .result .board .tally b { font-size: 32px; line-height: 28px; }
@@ -195,11 +205,10 @@
   .result.one .numbers { grid-area: numbers; justify-self: stretch; width: auto; margin: 8px; padding: 4px 14px; gap: 0 12px; font-size: 20px; }
   .result.one .numbers > div { white-space: nowrap; }
 
-  .result.two .page, .result.one .page:has(.board + .board) { grid-template: "title title" auto "boards boards" auto "run best" auto "xp best" auto / 1fr 180px; --row: max(50px, (100dvh - 220px - var(--top) - var(--end)) / 3); }
-  .result.two .best { align-self: center; }
+  .result.two .page { grid-template: "title title" auto "boards boards" auto "run best" auto "xp best" auto / 1fr 180px; --row: max(50px, (100dvh - 220px - var(--top) - var(--end)) / 3); }
   .result.two .board .name { line-height: 18px; }
   .result.two .board .name b { line-height: 18px; }
-  .result.two .boards, .result.one .page:has(.board + .board) .boards { grid-template-columns: 1fr 1fr; gap: 24px; }
+  .result.two .boards { grid-template-columns: 1fr 1fr; gap: 24px; }
   .result .page:has(.board + .board) .board { padding-left: 54px; }
   .result .page:has(.board + .board) .board .name { width: 112px; font-size: 20px; }
 
