@@ -16,6 +16,13 @@ test.beforeAll(async () => {
   url = vite.resolvedUrls!.local[0]!;
 });
 test.afterAll(() => vite?.close());
+/** What happened on the page of a test, for when it fails: the pictures are not always at hand. */
+let story: string[] = [], last: Page | null = null;
+test.beforeEach(() => { story = []; last = null; });
+test.afterEach(async ({}, info) => {
+  if (info.status === info.expectedStatus) return;
+  console.log(story.join('\n'), '\nOn the page:', await last?.locator('body').innerText().catch(String));
+});
 
 /** One picture's worth of what there was to see. */
 interface Look { at: number; class: string; says: string; bar: number; /** Where everything on the page is. */ places: string; heard: number; told: string }
@@ -23,7 +30,11 @@ type Watched = Window & { looks: Look[]; oscillators: number };
 
 /** The game with these things on the device, and someone who writes down every picture. */
 async function open(browser: Browser, kept: Record<string, unknown>, size = PHONE): Promise<Page> {
-  const page = await (await browser.newContext({ viewport: size })).newPage();
+  const page = (last = await (await browser.newContext({ viewport: size })).newPage());
+  page.on('framenavigated', (f) => story.push(`went to ${f.url()}`));
+  page.on('pageerror', (e) => story.push(`error: ${e.stack ?? e}`));
+  page.on('console', (m) => story.push(`${m.type()}: ${m.text()}`));
+  page.on('response', (r) => { if (r.status() >= 400) story.push(`${r.status()} for ${r.url()}`); });
   await page.addInitScript((all) => {
     if (!sessionStorage.getItem('begun')) for (const [key, value] of Object.entries(all)) localStorage.setItem(key, JSON.stringify(value));
     sessionStorage.setItem('begun', '1');
@@ -125,7 +136,7 @@ test('the end of a run says what it gave, and does not play it again', async ({ 
 });
 
 for (const wins of [true, false]) test(`with friends: the last round, then a match ${wins ? 'won' : 'lost'}`, async ({ browser }) => {
-  const film: FilmTable = { seed: 26, settings: { rounds: 5, clock: 60, seats: 2, bonuses: true, cards: 13 }, round: 5, totals: wins ? [200, -200] : [-200, 200], me: { name: 'Igor', face: 'you' }, friends: [{ name: 'Rafa', face: 'rafa', pace: 1 }] };
+  const film: FilmTable = { seed: 26, settings: { rounds: 5, clock: 60, seats: 2, bonuses: true, cards: 13, open: false, turn: 30 }, round: 5, totals: wins ? [200, -200] : [-200, 200], me: { name: 'Igor', face: 'you' }, friends: [{ name: 'Rafa', face: 'rafa', pace: 1 }] };
   const page = await open(browser, { video: film, 'scoop.player': { name: 'Igor', face: 'you' }, 'scoop.tables': ['K7Q2'], 'scoop.xp': xp(20) }, SIZES['a computer']);
   await page.goto(`${url}#/dev/video`);
   await page.locator('.home-title').waitFor();

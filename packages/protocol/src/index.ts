@@ -1,6 +1,6 @@
 /**
  * Everything that crosses the wire. The client draws what it is told; the server decides.
- * Other players' cards appear in one place only: `Showdown`.
+ * Other players' cards appear in one place only: `Showdown`. Open face has a second: `SeatView.board`, the cards they have set for good.
  */
 import type { Card } from 'poker-hands';
 import type { RoundResult, Rows, Spots, TableSettings } from '@scoop/rules';
@@ -39,6 +39,29 @@ export interface SeatView {
   placed: number;
   /** Match points, up to and including the last settled round. */
   total: number;
+  /** Open face, while it is played: the cards they have set, in their places. All empty for someone in Fantasyland, whose hand is a secret. Not there at any other time. */
+  board?: Spots;
+  /** Plays this hand of open face in Fantasyland. */
+  fantasy?: boolean;
+}
+
+/** Your hand of open face. `dealt` in `MyHand` is then what is on your board for good and, in your turn, the cards that came with it. */
+export interface OpenHand {
+  /** From 0. While you wait for your next one it is already that one. */
+  turn: number;
+  turns: number;
+  /** How many cards of this turn are to be placed, exactly. */
+  place: number;
+  /** On the board for good. */
+  fixed: Card[];
+}
+/** The round of open face everyone is in. */
+export interface OpenRound {
+  /** Another number for every deal at this table: a round that is called off is dealt again under its old number. */
+  deal: number;
+  dealer: SeatIndex;
+  /** Whose turn it is. null when only players in Fantasyland are still busy. The deadline is theirs. */
+  turn: SeatIndex | null;
 }
 
 /** What you know that nobody else does. */
@@ -47,6 +70,8 @@ export interface MyHand {
   dealt: Card[];
   /** Your last arrangement the server has, so you can come back to it. */
   spots: Spots;
+  /** Open face only. */
+  open?: OpenHand;
 }
 
 /** The end of a round, sent when nobody can change anything any more. */
@@ -58,6 +83,8 @@ export interface Showdown {
   result: RoundResult;
   /** Match points before this round, same order. */
   before: number[];
+  /** Open face: whose next hand is in Fantasyland. */
+  fantasy?: SeatIndex[];
 }
 
 /** Who did something most. More than one seat when they are level. */
@@ -85,6 +112,8 @@ export interface TableView {
   seats: SeatView[];
   /** When this phase ends by itself. Server time, ms. null in `standings`: stopped, with too few players to go on. */
   deadline: number | null;
+  /** During `arranging` in open face. */
+  open?: OpenRound;
   /** During `arranging`, if you were dealt in. */
   hand: MyHand | null;
   /** From `showdown` until the next deal. null in `standings` when the round was called off; `round` is then the last one that counted. */
@@ -95,14 +124,15 @@ export interface TableView {
 
 export type ClientMessage =
   /** Always first. A token you got before gives you the same seat back. */
-  | { type: 'hello'; version: number; token: string | null; name: string; face: Face }
+  | { type: 'hello'; version: number; token: string | null; name: string; face: Face; /** Knows open face. A game from before it cannot sit at such a table. */ open?: boolean }
   | { type: 'ready'; ready: boolean }
   /** Waiting room, host only. */
   | { type: 'settings'; settings: TableSettings }
   | { type: 'start' }
   /** Sent lightly throttled while you arrange. */
-  | { type: 'arrange'; round: number; spots: Spots }
-  | { type: 'set'; round: number; spots: Spots }
+  | { type: 'arrange'; round: number; spots: Spots; /** Open face: which of your turns, so that a late one is not taken for the next. */ turn?: number }
+  /** In open face, the end of your turn. It cannot be taken back, except in Fantasyland. */
+  | { type: 'set'; round: number; spots: Spots; turn?: number }
   /** Take a set hand back, while someone is still arranging. */
   | { type: 'edit'; round: number }
   /**

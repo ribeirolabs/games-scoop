@@ -11,6 +11,7 @@ import { drawLamp, drawShelf } from './corner.ts';
 import { Press } from './hold.ts';
 import { handXY, inside, layoutTable, nameBox, spotXY, zoneAt, type Layout } from './layout.ts';
 import { boardNames } from './names.ts';
+import { drawLook, drawOpenSeat, newCards, type OpenSeat } from './openBoards.ts';
 import { drawOval, makeOval, type Oval } from './oval.ts';
 import { blend, clockText, drawPanel, frame, panelShape, type Seat } from './panel.ts';
 
@@ -96,6 +97,10 @@ export class TableScene implements Scene {
   private table = { y: 0, h: 0 };
   private oval: Oval | null = null;
   private seats: Seat[] = [];
+  /** Open face: the same people, with their cards. */
+  private open = new Map<number, OpenSeat>();
+  /** Whose board is shown large, by place in `others`. */
+  private shown: number | null = null;
   /** Seconds. null without a clock. */
   private left: number | null;
   private beat = 0;
@@ -113,7 +118,8 @@ export class TableScene implements Scene {
     this.sort = back?.sort ?? props.hand?.sort ?? null;
     this.isSet = props.isSet;
     this.left = this.timeLeft();
-    this.over = this.left === 0;
+    this.over = this.left === 0 && !this.watches;
+    for (const view of props.others) if (props.open) this.meet(view);
     // Coming back in the middle of a round, even after a reload: no second deal.
     this.begun = !!back || !!props.hand || this.isSet || this.cards.boards.flat().some(Boolean) || (this.left !== null && props.clock! - this.left > 6);
     this.dealing = !this.begun && !this.over;
@@ -180,7 +186,7 @@ export class TableScene implements Scene {
     const was = this.props;
     if (props === was) return;
     this.props = props;
-    if (props.open?.turn !== was.open?.turn) this.nextTurn();
+    if (props.open && (props.open.turn !== was.open?.turn || props.dealt.join() !== was.dealt.join())) this.nextTurn();
     let changed = false;
     if (props.deadline !== was.deadline) {
       this.left = this.timeLeft();
@@ -191,6 +197,7 @@ export class TableScene implements Scene {
       changed ||= this.isSet !== props.isSet;
       this.become(props.isSet);
     }
+    if (props.open && props.others !== was.others) this.theirCards();
     if (props.others !== was.others) {
       for (const o of props.others) {
         const old = was.others.find((q) => q.seat === o.seat), seat = this.seats.find((q) => q.view.seat === o.seat);
@@ -212,6 +219,29 @@ export class TableScene implements Scene {
     if (this.stage) this.layout();
     else this.tell();
   }
+  /** Open face with friends, and it is someone else's turn: their clock is not yours. */
+  private get watches(): boolean {
+    return !!this.props.open?.round && this.props.isSet;
+  }
+  private meet(view: TableProps['others'][number]): OpenSeat {
+    let seat = this.open.get(view.seat);
+    if (!seat) {
+      this.open.set(view.seat, (seat = { view, came: new Map(), hop: 0, v: 0 }));
+      newCards(seat, view.board, -9);
+    }
+    return seat;
+  }
+  /** Friends set cards: they land on their boards one after another. */
+  private theirCards(): void {
+    for (const view of this.props.others) {
+      const seat = this.meet(view), n = newCards(seat, view.board, this.stage?.T ?? -9);
+      seat.view = view;
+      if (!n || !this.stage) continue;
+      seat.v -= 150;
+      for (let i = 0; i < n; i++) void this.stage.wait(i * 90).then(() => S.drop());
+      this.speak(text.open.hasSet(view.name, view.board!.flatMap((c, spot) => (c && [...seat.came.keys()].slice(-n).includes(c) ? [say.nowAt(cardName(c), spotName(spot))] : [])).join(', ')));
+    }
+  }
   /** Open face: what was placed stays, what was left over goes, and new cards come. */
   private nextTurn(): void {
     const { props, stage } = this, gone = [...this.bodies].filter(([card]) => !props.dealt.includes(card));
@@ -219,6 +249,7 @@ export class TableScene implements Scene {
     this.selected = [];
     this.queue.clear();
     this.asking = this.over = false;
+    if (!props.isSet) this.shown = null;
     this.doubtAt = 0;
     this.isSet = props.isSet;
     this.left = this.timeLeft();
@@ -264,7 +295,7 @@ export class TableScene implements Scene {
     if (!stage) return;
     const { props } = this, boards = props.boards.length === 2 ? 2 : 1, first = !this.at || !this.seats.length;
     const was = this.at, scale = this.pixels();
-    const at = (this.at = layoutTable({ W: stage.W, H: stage.H, scale, boards, cards: this.fills ? props.dealt.length : 5, others: props.others.length, waiting: this.isSet, clock: props.deadline !== null, turns: !this.fills }));
+    const at = (this.at = layoutTable({ W: stage.W, H: stage.H, scale, boards, cards: this.fills ? props.dealt.length : 5, others: props.others.length, waiting: this.isSet, clock: props.deadline !== null || !!props.open?.round, turns: !this.fills, showing: !!props.open?.round }));
     const target = at.tables[0]!, resized = first || !was || was.kind !== at.kind || was.bar.y !== at.bar.y || was.tables[0]!.w !== target.w;
     if (this.seats.length !== props.others.length) this.seats = props.others.map((view, i) => ({ view, shape: panelShape(at.panels[i]!), hop: 0, v: 0, setAt: -9 }));
     if (resized || still) {
@@ -562,6 +593,7 @@ export class TableScene implements Scene {
   // ---------- fingers
   down(x: number, y: number, e: PointerEvent): boolean {
     wake();
+    if (this.lookAt(x, y)) return true;
     if (this.phase !== 'play' || e.button > 0 || e.ctrlKey) return false; // on a Mac, control and click is a right click
     if (this.pressed && !e.isPrimary && this.pressed.at.isQuick) this.finishTap(this.pressed); // two thumbs: the next tap began before this one ended
     if ((this.drag || this.pressed) && !e.isPrimary) { this.pressed?.at.giveUp(); return false; }
@@ -576,6 +608,15 @@ export class TableScene implements Scene {
     }
     const card = hit && !isFixed(this.cards, hit[0]) ? hit[0] : null, zone = !card ? zoneAt(this.at!, x, y) : spotOf(this.cards, card) ? 'table' : 'hand';
     this.pressed = { at: new Press(e.pointerId, x, y, e.isPrimary && this.canHold(zone)), card, zone, ring: e.pointerType === 'mouse' ? RING.mouse : RING.finger };
+    return true;
+  }
+  /** A touch on a friend's board shows it large, and the next one, anywhere, puts it away. */
+  private lookAt(x: number, y: number): boolean {
+    if (!this.props.open?.round || this.drag || this.pressed || this.asking) return false;
+    const was = this.shown, hit = this.at!.panels.findIndex((r) => inside(r, x, y));
+    this.shown = was === null && hit >= 0 && !this.props.others[hit]!.fantasy ? hit : null;
+    if (was === this.shown) return false;
+    S.over();
     return true;
   }
   move(x: number, y: number, e: PointerEvent): void {
@@ -718,6 +759,7 @@ export class TableScene implements Scene {
     this.leaving = this.leaving.filter((c) => c.y < this.stage!.H + CH);
     const at = this.at!, part = 1 - Math.exp(-dt * 13);
     blend(this.table, { y: at.tables[0]!.y, h: at.tables[0]!.h }, part);
+    for (const s of this.open.values()) { s.v += (-s.hop * 420 - s.v * 15) * dt; s.hop += s.v * dt; }
     this.seats.forEach((s, i) => {
       blend(s.shape, panelShape(at.panels[i]!), part);
       s.v += (-s.hop * 420 - s.v * 15) * dt;
@@ -732,7 +774,7 @@ export class TableScene implements Scene {
     }
     if (this.over || left === null || was === null) return;
     const k = Math.ceil(left);
-    if (!left) return this.timeUp();
+    if (!left) return this.watches ? undefined : this.timeUp();
     if (was > 10 !== left > 10) this.tell();
     if (this.phase !== 'play') return;
     if (k <= 10 && k !== Math.ceil(was)) {
@@ -783,7 +825,9 @@ export class TableScene implements Scene {
     this.drawHints();
     const now = Date.now(), totals = [props.me.total, ...props.others.map((o) => o.total)], ranked = new Set(totals).size > 1, best = Math.max(...totals);
     const alone = totals.filter((t) => t === best).length === 1;
-    for (const s of this.seats) drawPanel(stage, s, ranked ? placeOf(s.view.total, totals) : null, wide && ranked && alone && s.view.total === best, now);
+    const round = props.open?.round;
+    if (round) props.others.forEach((o, i) => { const s = this.open.get(o.seat); if (s && at.panels[i]) drawOpenSeat(stage, at.panels[i]!, s, { turn: round.turn === o.seat, dealer: round.dealer === o.seat, now }); });
+    else for (const s of this.seats) drawPanel(stage, s, ranked ? placeOf(s.view.total, totals) : null, wide && ranked && alone && s.view.total === best, now);
     if (wide && props.others.length) {
       stage.face(props.me.face, at.you.x + 3, at.you.y + 3, 2, COL.gold);
       const place = ranked ? placeOf(props.me.total, totals) : null;
@@ -798,8 +842,17 @@ export class TableScene implements Scene {
     cards.filter((c) => c.z > 5).forEach(show);
     this.drawDread();
     this.drawRing();
+    this.drawWait();
+    if (this.shown !== null && props.others[this.shown]) drawLook(stage, at, props.others[this.shown]!);
     stage.drawPops();
     stage.drawBits();
+  }
+  /** Open face, between your turns: where your cards will come, whose turn it is. */
+  private drawWait(): void {
+    const { open, others } = this.props, at = this.at!;
+    if (!open?.round || !this.isSet) return;
+    const who = others.find((o) => o.seat === open.round!.turn), says = who ? text.open.turnOf(who.name) : open.round.turn === null ? text.open.waitFantasy : '';
+    this.stage!.text(says, at.hand.x, at.tray ? at.tray.y + at.tray.h / 2 : at.hand.y, 24, COL.lilac);
   }
   /** Anywhere but in the back room: what is around the table, then the table. */
   private drawPlace(part: number, hot: boolean): void {
@@ -825,10 +878,10 @@ export class TableScene implements Scene {
       // Without row names the table can be narrower, so that more of the room shows beside the players.
       const half = Math.min(t!.w / 2, clamp(W * 0.335, at.labels ? 292 : 160 * k + 80, 400));
       // Side by side with the score there may be no room on the right. Then the table takes it all.
-      const all = !seated && t!.x + t!.w - (x + half) < 96, top = seated ? 58 : t!.y, r = { x: all ? t!.x : x - half, y: top, w: all ? t!.w : half * 2, h: t!.y + t!.h - top - 4 };
+      const all = !seated && t!.x + t!.w - (x + half) < 96, top = seated && !this.props.open?.round ? 58 : t!.y, r = { x: all ? t!.x : x - half, y: top, w: all ? t!.w : half * 2, h: t!.y + t!.h - top - 4 };
       drawRoom(stage, { kind: 'wide', table: r, bar: under, open: seated < 2, alone: all }, under);
       const end = drawTable(stage, r, part, hot);
-      drawThing(stage, x + Math.min(205 * Math.max(1, k), r.w / 2 - 78), spotXY(at, 0, 0)[1] + 4);
+      if (!this.props.open?.round) drawThing(stage, x + Math.min(205 * Math.max(1, k), r.w / 2 - 78), spotXY(at, 0, 0)[1] + 4);
       this.flame(...end, hot, part);
     } else for (const t of at.tables) drawBoard(stage, t.x + 3, t.y + 2, t.w - 6, t.h - 10);
     stage.box(-40, under, W + 80, H - under + 40, front);
@@ -931,7 +984,10 @@ export class TableScene implements Scene {
       // Under the cards left over, or beside them in the tray.
       const say = !picked ? (!this.fills ? text.open.hintReset : text.arrange.hintReset) : (whereIs(this.cards, picked) === 'hand' ? text.arrange.hintSwap : text.arrange.hintBack)[how], [x, y] = length ? handXY(at, 0, length) : [at.hand.x, at.tray ? at.tray.y + at.tray.h / 2 : at.hand.y];
       if (length && at.tray) return stage.text(say, x - (CW / 2) * at.handScale - 24, y, 20, COL.lilac, { align: 'right' });
-      return stage.text(say, at.hand.x, length ? y + (CH / 2) * at.handScale + 26 : y, 20, COL.lilac);
+      const under = length ? y + (CH / 2) * at.handScale + 26 : y;
+      // On a short phone friends' boards leave no room for it.
+      if (at.status && under + 12 > at.status.y) return;
+      return stage.text(say, at.hand.x, under, 20, COL.lilac);
     }
     if (!at.keys && this.fills && length === this.props.dealt.length && !picked) stage.text(text.arrange.hintFill, at.boardX[at.tabs ? this.board : 0]!, spotXY(at, 0, 10)[1], 20 * Math.min(1, at.boardScale), room().tone.label);
   }

@@ -466,6 +466,7 @@
 
 /* How many cards. Its line of words has room for two, so nothing jumps when they change. */
 .choice-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+.choice-pair:has(> .quiet) > fieldset:only-of-type { grid-column: 1 / -1; }
 .choice-pair .quiet, .alone-cards .quiet { font-size: 20px; line-height: 22px; min-height: 44px; }
 .choice-pair .quiet { grid-column: 1 / -1; }
 .lobby-head .side { text-align: right; line-height: 22px; }

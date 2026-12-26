@@ -32,6 +32,8 @@ export interface OpenTable {
   /** On the board for good. */
   fixed: Card[];
   fantasy: boolean;
+  /** With friends: everyone's set cards are on the table, in `others`. */
+  round?: { deal: number; dealer: SeatIndex; /** Whose turn it is. null when only Fantasyland is left. */ turn: SeatIndex | null; you: SeatIndex };
 }
 
 /** src/table/ArrangeScreen.tsx: the deal, dragging, the clock, setting, waiting for others. Buttons included. */
