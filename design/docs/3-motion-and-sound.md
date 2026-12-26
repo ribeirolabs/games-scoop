@@ -36,7 +36,9 @@ Physics runs in fixed steps of 1/120 s, so it feels the same at any frame rate. 
 | Scooped | Your cards are swept away. "Scooped!" lands, then sags |
 | Standings | Points count up, players pass one place at a time, the crown moves last |
 | Match end | Podium from 4th to 1st, a drumroll in the dark before the winner, crown, confetti, cat |
-| A new card back or place | It turns over in the line under the result, with the sound of one card. With less motion it is just there. Nothing waits for it |
+| Experience | After the points, a short pause, then the bar fills in steps while +XP counts up: about 0.6 s with the pause for 10, about 1.2 s for 60. The new part is cream, and turns gold when it lands. With less motion only the end shows, with one short sound |
+| A new level | The bar fills to the end and blinks, the number jumps out, squares fly off. Then the bar empties and goes on. Several levels in one go each get this, a little shorter |
+| A new card back or place | About a second after the bar has landed, it turns over in the line under the result, with the sound of one card. With less motion it is just there. Nothing waits for it |
 | The place around the table | Slow: hills go by, snow falls, a drum turns, the sea rises and falls. Painted 15 times a second, however fast the cards move. Still with less motion |
 | Hold | Holding anywhere on the table runs showdowns 2.6 times faster |
 
@@ -45,6 +47,7 @@ Online, everyone watches the same showdown but may hold to speed it up. Run it l
 ## Sound
 All sounds are generated with Web Audio, with no files. Notes come from a C minor pentatonic scale. Igor makes beats, so expect him to replace some of these with his own samples: keep each sound behind a named function, as in `S`.
 
+- Experience has three sounds: `gain`, round drops that glide up as the bar fills, `gained`, a small bell with more notes for a bigger gain, and `level`. All are quieter than the points, and nothing like their ticks. A small gain starts higher and is over sooner, but all end on the same note.
 - Browsers block sound until the first touch. Start audio on a tap, before the first deal.
 - On iPhone, sound plays in silent mode and follows the volume buttons, like a video. That stops music from other apps, so the game only holds the phone's audio while Card sounds or Music is on and the page is in sight. With both off there is no audio at all.
 - Phones may vibrate on key moments. iPhones ignore it, so never rely on it.
@@ -55,7 +58,7 @@ The promo's tune, asked for by Igor: plucked bass, brushes, soft drum, a few cho
 - **The loop** is 32 bars, 64 seconds: eight verses of four bars. The first is the promo's. In the others the line walks elsewhere, or the drum, the brushes or the chords sit out. What rings past the end goes on at the start, so there is no seam.
 - **When:** from the deal to the last result, alone and online, and on between hands. Silent in the menus, the waiting room and when a match stops for lack of players. It comes and goes in about a second.
 - **How loud:** the player chooses Off, Low, Medium or High in Settings, asked for by Igor, because a phone's buttons turn music and sounds up and down together. `LEVEL` in `kit/music.ts` has the numbers. Medium is the default, about 5 dB lower against the sounds than in the promo. High is as in the promo, Low 5 dB below Medium. At Medium, a typical beat is 7 dB under a card put down and 11 under a card turning over. The brushes are softer than in the promo, and the bass has a few more overtones, because a phone's speaker gives nothing of its low notes.
-- **It makes room** for the clock's last 10 seconds, the showdown, fouls, big bonuses and most of all the scoop, where it nearly stops. Each sound in `S` that wants room says so with `room(how far down, how long)`. With Card sounds off it does not step back.
+- **It makes room** for the clock's last 10 seconds, the showdown, fouls, big bonuses, a little for experience and more for a new level, and most of all the scoop, where it nearly stops. Each sound in `S` that wants room says so with `room(how far down, how long)`. With Card sounds off it does not step back.
 - **Music and Card sounds** are separate. Music on its own works, and turning it on again goes on where it was.
 - **After a lock, a call or another app** an iPhone waits for the first touch, because the player may have put on music of their own. Other devices go on when the page is seen again.
 - **Two windows:** only the one touched last plays.

@@ -121,6 +121,10 @@ export const S = {
   roll: () => { room(.12, 1.6); for (let i = 0; i < 26; i++) hiss(1100 + i * 40, .035, .1 + i * .013, 700, .9, i * .042) },
   pass: (i: number) => { hiss(1200, .16, .3, 4200, .8); tone(note(i + 3), .12, .14, 'triangle', note(i + 5)) },
   up: () => { room(.2, 1.6); [233, 220, 156].forEach(f => tone(f, .8, .16, 'sawtooth', f * .97)); tone(110, .5, .6, 'sine', 40) },
+  // experience: drops that glide up an octave as the bar fills, then a small bell. Quieter than any points, and rounder
+  gain: (i: number) => { room(.6, .6); const f = note(i); tone(f / 2, .075, .1, 'sine', f); hiss(900 + i * 120, .03, .03, 1800 + i * 160, 2) },
+  gained: (n: number) => { room(.6, .8); [10, ...(n > 20 ? [13] : []), ...(n > 45 ? [15] : [])].forEach((i, k) => { tone(note(i), .34, .1, 'sine', note(i), k * .06); tone(note(i) * 2, .12, .02, 'sine', note(i) * 2, k * .06) }) },
+  level: (short: boolean) => { room(short ? .6 : .25, short ? .8 : 1.4); (short ? [10, 13] : [5, 8, 10, 13, 15]).forEach((i, k) => { tone(note(i), .3, .08, 'triangle', note(i), k * .06); tone(note(i) * 2, .5, .03, 'sine', note(i) * 2, k * .06) }); if (!short) { tone(131, .3, .12, 'sine', 65); hiss(3000, .3, .05, 8000, 1.2, .1) } },
   foul: () => { room(.2, 1.6); tone(180, .5, .5, 'sawtooth', 55); hiss(700, .3, .5, 120) },
 };
 
