@@ -1,0 +1,10 @@
+/* ---------- winning one, over the table */
+.sleeve-win { position: absolute; inset: 0; z-index: 6; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; outline: none; }
+.sleeve-win > button { position: absolute; padding: 0; background: none; }
+.sleeve-win > .sleeve-any { inset: 0; width: 100%; height: 100%; outline: none; }
+.sleeve-win > .sleeve-throw {
+  left: calc(var(--safe-left) + 12px); right: calc(var(--safe-right) + 12px); bottom: calc(var(--safe-bottom) + 14px); height: 50px; max-width: 420px; margin: 0 auto; font-size: 25px;
+  background: var(--gold); color: var(--ink); box-shadow: 0 -4px 0 var(--gold), 0 4px 0 var(--gold-shade);
+}
+.sleeve-win > .sleeve-throw:active { transform: translateY(4px); box-shadow: 0 -4px 0 var(--gold); }
+.sleeve-win .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
