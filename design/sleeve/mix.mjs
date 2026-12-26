@@ -1,14 +1,15 @@
 /** The mix Igor asked for, on a phone held upright: node design/sleeve/mix.mjs <folder from cards.py> [names]. Needs the game's dev server. */
 import { dirname, join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { at, browser, button, card, menu, meter, plate, rays, shot, sheet, SORT, sorts, sparks, words } from './kit.mjs';
+import { at, browser, button, card, menu, meter, plate, rays, shot, sheet, SORT, sorts, sparks, src, words } from './kit.mjs';
 const here = dirname(fileURLToPath(import.meta.url)), only = process.argv.slice(3), wants = (n) => !only.length || only.includes(n);
 /** No header: the table begins at the top. The room that gives goes to the hand first, whose back cards show their whole suit. */
 const TOP = [['head = Math.max(50, touch + 8)', 'head = 0'], ['two ? 84 : 72', 'two ? 84 : 82']];
 export const HAND = [...TOP, ['air = 12;', 'air = 62;'], ['y: handY', 'y: (window.handBox = { y: (handY - CH / 2 * hs * s) * scale, h: handSize(rowPitch) * s * scale }, handY)']];
 export const HIDE = '.tb-you,.tb-guide,.tb-bar,.tb-status{visibility:hidden}';
 /** On the table, either side of the top row: how the run stands, and the menu. Then the meter over the edge. */
-export const head = (b, w, points, hand, best = 84) => at(12, b.top + (b.top ? 24 : 18), 90, 90, 'color:#e6c6cc;font-size:18px;line-height:20px', `<b style="display:block;font-weight:400;font-size:46px;line-height:${b.top ? 40 : 34}px;color:#ffd070">${points}</b>Hand ${hand}/10<br>Best ${best}`) + menu(w - 12 - 46, b.top + 28) + meter(b.top, w, points);
+export const head = (b, w, points, hand, best = 84, streak = 0) => at(12, b.top + (b.top ? 24 : 18), 90, 90, 'color:#e6c6cc;font-size:18px;line-height:20px', `<b style="display:block;font-weight:400;font-size:46px;line-height:${b.top ? 40 : 34}px;color:#ffd070">${points}</b>Hand ${hand}/10<br>${streak ? `<span style="color:#ffd070">${streak} in a row</span>` : `Best ${best}`}`) + menu(w - 12 - 46, b.top + 28) + meter(b.top, w, points);
 /** Between the table and the hand, from the left. */
 export const keys = (b, on, x = 12) => sorts(x, b.hand.y - SORT.h - 6, on);
 /** Special cards at the bottom left, down to the end of the screen. Leaning a little, the second over the first. */
@@ -139,5 +140,67 @@ if (wants('friends')) {
   const page = (hash, big, one, two, line) => { let t; return shot({ hash, layout, css: HIDE, act: async (p) => { t = await table_(p); }, over: (b, w) => { const y = b.top + t.tables[0].y * t.s; return at(12, y + 24, 90, 90, 'color:#e6c6cc;font-size:18px;line-height:20px', `<b style="display:block;font-weight:400;font-size:46px;line-height:40px;color:#ffd070">${big}</b>${one}<br>${two}`) + menu(w - 58, y + 28) + keys(b, null) + bar(b, w, line, 'Fill the rest', 'plain', 12); } }); };
   const [a, b] = await Promise.all([page('dev/table?others=3&state=play&bare=1&cards=13', '+14', 'Round 4/10', '2nd', '5 cards to place'), page('dev/table?others=0&two=1&state=deal&bare=1&cards=13', '19', 'Round 2/5', 'Best 27', '26 cards to place')]);
   await sheet(join(here, 'mix-friends.png'), 'The other games', 'The same top, the same sort keys. No special cards here.', [{ t: 'With friends', l: 'Friends above the table. The clock goes under the menu, and the edge still burns down.', img: a }, { t: 'Two hands', l: 'The tabs stay on top.', img: b }]);
+}
+/** A playing card from the game's own sheet. */
+const SHEET = `data:image/png;base64,${readFileSync(join(here, '../art/sprites/cards.png')).toString('base64')}`;
+const playing = (c, x, y, w, more = '') => at(x, y, w, (w * 62) / 42, `image-rendering:pixelated;background:url(${SHEET}) -${('23456789TJQKA'.indexOf(c[0]) * w)}px -${('shdc'.indexOf(c[1]) * w * 62) / 42}px / ${w * SHEET_W}px auto;${more}`);
+const SHEET_W = 13;
+const GLOW = 'box-shadow:0 0 0 4px #f2b63c,0 0 22px 4px rgba(255,208,112,.5);';
+/** Open face at a turn. `change` is put in the demo before the cards are dealt, `more` gets where a spot is. */
+const openFace = (turn, names, up, line, label, kind, { change = [], more = () => '', streak = 0, points = 52, hand = 6 } = {}) => { let t; return shot({
+  hash: `dev/table?others=0&open=${turn}&state=play&bare=1`, layout: [...ALL, ...HAND], css: HIDE, deal: change, act: async (page) => { t = await table_(page); },
+  over: (b, w, h) => { const col = (i) => (i < 3 ? i - 1 : ((i - 3) % 5) - 2), row = (i) => (i < 3 ? 0 : i < 8 ? 1 : 2), s = t.s, spot = (i, more) => at((t.boardX[0] + col(i) * 64 * t.boardScale - 29 * t.boardScale) * s, b.top + (t.boardY + row(i) * 93 * t.boardScale - 43 * t.boardScale) * s, 58 * t.boardScale * s, 86 * t.boardScale * s, more);
+    return head(b, w, points, hand, 84, streak) + keys(b, null) + bar(b, w, line, label, kind, SIDE[names.length]) + held(b, h, names, up) + more({ b, w, h, spot }); } }); };
+const NOW = (cards) => [['.slice(-deal);', `.slice(0, 0).concat(${JSON.stringify(cards)});`]];
+
+if (wants('open-play')) {
+  const [a, b, c, d] = await Promise.all([
+    openFace(4, ['slip', 'rewind'], 0, 'Slip: a card, then a spot', 'Move it', 'gold', { more: ({ spot }) => spot(0, GLOW) + spot(6, 'box-shadow:inset 0 0 0 4px #ffd070;background:rgba(255,208,112,.18)') }),
+    openFace(4, ['rewind'], -1, 'Turn 4 of 5. 2 to place', 'Set cards', 'dark', { change: [['const fixed = spots.filter', 'spots[6] = spots[0]; spots[0] = null; const fixed = spots.filter']], more: ({ spot, b }) => sparks(275, 260, 50, 84, 26) }),
+    openFace(4, ['found', 'fresh'], 0, 'Lost and found: tap 1', 'Take it back', 'gold', { more: ({ b, w }) => { const y = b.hand.y - 104; return words(170, y - 26, w - 182, 'You left these out', 'color:#e6c6cc') + playing('Ks', 206, y, 62, GLOW) + playing('2h', 284, y + 2, 62); } }),
+    openFace(4, ['fresh'], -1, 'Turn 4 of 5. 2 to place', 'Set cards', 'dark', { change: NOW(['9c', '5d', '4s', 'Ks']), more: () => sparks(296, 520, 50, 84, 28) }),
+  ]);
+  await sheet(join(here, 'open-play-1.png'), 'Slip, and Lost and found', 'Open face. The same taps as in the normal game.', [{ t: '1. Slip', l: 'Tap a card you set before, then the free spot it should go to.', img: a }, { t: '2. Move it', l: 'It hops over. Slip is gone, and your turn goes on.', img: b }, { t: '1. Lost and found', l: 'The cards you left out come up beside the sort keys. Tap one.', img: c }, { t: '2. Take it back', l: 'It joins your hand. You still place 2, and leave the rest.', img: d }]);
+  const [e, f, g, i] = await Promise.all([
+    openFace(4, ['fresh', 'rewind'], 0, 'Fresh deal: all 3', 'Swap 3', 'gold', {}),
+    openFace(4, ['rewind'], -1, 'Turn 4 of 5. 2 to place', 'Set cards', 'dark', { change: NOW(['Ks', 'Tc', '2d']), more: ({ b }) => [0, 1, 2].map((k) => at(102 + k * 66, b.hand.y - 92, 56, 88, 'transform:rotate(4deg);background:linear-gradient(rgba(255,208,112,0),rgba(255,208,112,.5))')).join('') + sparks(196, 530, 90, 160, 40) }),
+    openFace(4, ['slip', 'rewind'], 1, 'Rewind: your last turn', 'Go back', 'gold', { more: ({ spot }) => spot(11, GLOW) + spot(1, GLOW) }),
+    openFace(3, ['slip'], -1, 'Turn 3 of 5. 2 to place', 'Set cards', 'dark', { change: NOW(['6h', '6d', '2h']), more: () => sparks(196, 530, 90, 160, 40) }),
+  ]);
+  await sheet(join(here, 'open-play-2.png'), 'Fresh deal, and Rewind', 'Open face. The same taps as in the normal game.', [{ t: '1. Fresh deal', l: 'Nothing to choose: all the cards of this turn go.', img: e }, { t: '2. Swap 3', l: 'They burn, and three new ones slam in.', img: f }, { t: '1. Rewind', l: 'The cards of your last turn light up.', img: g }, { t: '2. Go back', l: 'That turn starts again, with the same cards. Then the ones you just saw come back.', img: i }]);
+}
+
+if (wants('streak')) {
+  const css = '.result .page{padding-top:62px!important;align-content:start!important}.next,.most,.share{visibility:hidden!important}';
+  const result = (hands, line, gold, more, bars) => shot({ hash: 'dev/solo/open', css, wait: 8500, texts: [], act: async (page) => { await page.evaluate(([line, gold, bars, total]) => {
+    const p = document.querySelector('.result header p'); p.innerHTML = line; if (gold) p.style.color = '#ffd070';
+    document.querySelectorAll('.bars .value').forEach((v, i) => { if (bars[i] === undefined) return; v.textContent = bars[i]; const li = v.parentElement; li.style.setProperty('--part', bars[i] / 24); });
+    document.querySelector('.run .sum b').textContent = total; }, [line, gold, bars, bars.reduce((x, y) => x + y, 0)]); },
+    solo: [[/H\.six,\s*H\.foul,\s*H\.nothing/, hands]], over: (b, w, h) => { const Y = { status: { y: 731 }, bar: { y: 757, h: 49 } }; return button(238, 64, 62, 40, 'Share', 'plain', 20) + bar(Y, w, '&nbsp;', 'Next hand', 'gold', SIDE[1]) + held(Y, h, ['rewind']) + more; } });
+  const [a, b, c] = await Promise.all([
+    openFace(3, ['rewind'], -1, 'Turn 3 of 5. 2 to place', 'Set cards', 'dark', { streak: 2, points: 21, hand: 3 }),
+    result('H.six, H.fourteen, H.record', '3 in a row without a foul: +3', true, sparks(150, 120, 60, 130, 22), [6, 15, 21]),
+    result('H.six, H.fourteen, H.foul', 'A row beats the one below it. Streak over.', false, '', [6, 15, 0]),
+  ]);
+  await sheet(join(here, 'open-streak.png'), 'The streak', 'Open face. Every hand in a row without a foul pays more: +2, +3, +4, then +5 each.', [{ t: 'While you play', l: 'It stands top left, from two in a row on.', img: a }, { t: 'It pays', l: '18 for the hand and 3 for the streak, so the run gets 21.', img: b }, { t: 'A foul ends it', l: 'Giving up does too. The next streak starts from nothing.', img: c }]);
+}
+
+if (wants('choice')) {
+  const page = (w, h, special) => shot({ w, h, safe: [0, 0], frame: false, hash: 'alone', wait: 2500, css: w < 900 ? '.sheet{padding-top:64px!important}' : '', over: () => (w < 900 ? words(34, 21, 70, '14:06', 'font:600 17px Helvetica,Arial,sans-serif') + at(w / 2 - 63, 11, 126, 37, 'border-radius:20px;background:#000') : ''),
+    act: (p) => p.evaluate(([special, wide, one, two]) => {
+      const pick = (on) => `<fieldset class="choice" style="grid-column:1/-1;margin:0;padding:0;border:0;min-width:0"><div>${['Plain', 'Special cards'].map((t, i) => `<label style="flex:${i ? 1.5 : 1}"><input type="radio" ${i === +on ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div></fieldset>`;
+      const modes = [...document.querySelectorAll('.mode')];
+      for (const [i, on] of [[0, special], [2, special]]) {
+        const m = modes[i], pics = m.querySelector('.mode-cards'), rows = pics.querySelectorAll('.card-row');
+        if (wide) { rows[0].remove(); pics.style.height = '116px'; pics.style.flexDirection = 'row'; }
+        if (on) { const row = pics.querySelector('.card-row'), cards = [...row.children]; if (cards.length > 3) cards.slice(3).forEach((c) => c.remove());
+          pics.insertAdjacentHTML('beforeend', (i ? two : one).map((src, k) => `<img src="${src}" style="width:63px;height:93px;image-rendering:pixelated;rotate:${k ? 5 : -5}deg;margin-left:${k ? -16 : wide ? 10 : 14}px">`).join('')); }
+        m.querySelector('.records').insertAdjacentHTML(wide ? 'beforebegin' : 'afterend', pick(on));
+        const best = m.querySelectorAll('.records dd'); best.forEach((d, k) => { d.className = ''; d.textContent = (on ? (i ? [24, 88] : [38, 131]) : (i ? [21, 57] : [30, 84]))[wide ? k : 1]; });
+      }
+    }, [special, w >= 900, [src('look'), src('change')], [src('slip'), src('rewind')]]) });
+  const [a, b, c] = await Promise.all([page(393, 852, false), page(393, 852, true), page(1280, 800, true)]);
+  await sheet(join(here, 'mix-choice.png'), 'Starting a run', 'In Play alone. One hand and Open face each have the choice. The last one you picked stays.', [{ t: 'Plain', l: 'As it is today.', img: a }, { t: 'Special cards', l: 'Its own records, so the two never mix.', img: b }]);
+  await sheet(join(here, 'mix-choice-computer.png'), 'Starting a run, on a computer', 'Two hands stays as it is.', [{ t: 'Special cards', l: '', img: c, w: 1280 }], { columns: '1280px', scale: 1 });
 }
 await browser.close();
