@@ -50,7 +50,7 @@ const SCREENS: Record<string, Screen> = {
   'two hands, many new things': { at: 'solo/two-record', ...result, unlock: 'many', room: 'mountain-hut' },
   'end of a run, in the cabin': { at: 'solo/end', ...end, unlock: 'many', room: 'ships-cabin' },
   'end of a match, on the roof': { at: 'menus/finished', ...live, unlock: 'many', room: 'rooftop' },
-  ...Object.fromEntries(['night-train', 'laundromat', 'mountain-hut', 'aquarium', 'ships-cabin', 'projection-booth', 'rooftop'].map((room) => [`arranging, ${room}`, { at: 'menus/arranging', ready: '.tb-place .tb-bar', buttons: '.tb-bar button, .tb-guide', room }])),
+  ...Object.fromEntries(['night-train', 'laundromat', 'mountain-hut', 'aquarium', 'ships-cabin', 'projection-booth', 'rooftop'].map((room) => [`arranging, ${room}`, { at: 'menus/arranging', ready: '.tb-place .tb-bar', buttons: '.tb-bar button, .tb-guide, .tb-tab', room }])),
   standings: { at: 'menus/standings', ...live, share: true },
   'standings, many points': { at: 'standings/22/clean', ...live, share: true },
   'standings, many new things': { at: 'menus/standings', ...live, share: true, unlock: 'many' },
@@ -59,16 +59,21 @@ const SCREENS: Record<string, Screen> = {
   'standings while away': { at: 'menus/away-standings', ...live },
   'end of a match': { at: 'menus/finished', ...live },
   'showdown while away': { at: 'menus/away-showdown', ready: '.away-bar', buttons: '.menu-key, .away-bar .key' },
-  arranging: { at: 'menus/arranging', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide' },
-  'arranging alone': { at: 'table?others=0&state=play&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide' },
-  'open face, a turn': { at: 'table?others=0&open=3&state=full&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide' },
-  'open face, Fantasyland': { at: 'table?others=0&open=14&state=play&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide' },
+  arranging: { at: 'menus/arranging', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide, .tb-tab' },
+  // Everything beside the top row at its widest, and 17 cards.
+  ...Object.fromEntries([['many points lost', 'others=3&state=play&total=-128'], ['one friend, the last seconds', 'others=1&state=last10&cards=17&total=-128'], ['one special card', 'others=0&state=deal&cards=17&from=110'], ['two special cards', 'others=0&state=full&cards=17&from=178'], ['two hands, 34 cards', 'two=1&state=play&cards=17'], ['a first run', 'others=0&state=play&first=1&from=12']]
+    .map(([name, at]) => [`arranging, ${name}`, { at: `table?${at}&bare=1`, ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide, .tb-tab' }])),
+  'arranging alone': { at: 'table?others=0&state=play&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide, .tb-tab' },
+  'open face, a turn': { at: 'table?others=0&open=3&state=full&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide, .tb-tab' },
+  'open face, a turn on a streak': { at: 'table?others=0&open=2&state=play&bare=1&streak=9', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide' },
+  'open face, Fantasyland': { at: 'table?others=0&open=14&state=play&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide, .tb-tab' },
+  'open face, the first cards': { at: 'table?others=0&open=1&state=deal&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide' },
   ...Object.fromEntries([['two friends', 'others=2&open=4&state=full'], ['two thrown away', 'others=2&open=3&state=play&out=2'], ['three friends', 'others=3&open=5&state=play'], ['their turn', 'others=3&open=3&state=play&wait=1'], ['Fantasyland with friends', 'others=3&open=14&state=play'], ['someone in Fantasyland', 'others=2&open=3&state=full&fantasy=1']]
-    .map(([name, at]) => [`open face, ${name}`, { at: `table?${at}&bare=1`, ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide' }])),
+    .map(([name, at]) => [`open face, ${name}`, { at: `table?${at}&bare=1`, ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide, .tb-tab' }])),
   'waiting room, open face': { at: 'menus/lobby-open', ready: '.lobby', buttons: '.lobby-foot .key', upright: true },
-  'arranging two hands': { at: 'table?two=1&cards=17&state=full&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide' },
-  'hand set, waiting': { at: 'table?others=3&state=wait&bare=1', ready: '.tb-edit', buttons: '.tb-bar button, .tb-guide' },
-  'a run that went further elsewhere': { at: 'sync/further', ready: '.overtaken', buttons: '.overtaken button, .tb-bar button, .tb-guide' },
+  'arranging two hands': { at: 'table?two=1&cards=17&state=full&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide, .tb-tab' },
+  'hand set, waiting': { at: 'table?others=3&state=wait&bare=1', ready: '.tb-edit', buttons: '.tb-bar button, .tb-guide, .tb-tab' },
+  'a run that went further elsewhere': { at: 'sync/further', ready: '.overtaken', buttons: '.overtaken button, .tb-bar button, .tb-guide, .tb-tab' },
   menu: { at: 'menus/menu-over-game', ready: 'dialog[open]', buttons: 'dialog .key' },
   'menu, open face': { at: 'menus/menu-open-face', ready: 'dialog[open]', buttons: 'dialog .key' },
   settings: { at: 'menus', then: '#/settings', ready: '.set-list', buttons: '.back, .set-line', scrolls: '.sheet' },
@@ -128,7 +133,7 @@ async function open(browser: Browser, screen: Screen, icon = false): Promise<Pag
 
 /** What is wrong with the buttons, in words. */
 async function faults(page: Page, { buttons, still, scrolls, share = false }: Screen, { width, height, top = 0, bottom = 0, side = 0 }: Size): Promise<string[]> {
-  return page.evaluate(({ buttons, still, scrolls, share, roomy, safe, phone }) => {
+  return page.evaluate(({ buttons, still, scrolls, share, roomy, safe, phone, tall }) => {
     const wrong: string[] = [], all = [...document.querySelectorAll<HTMLButtonElement>(buttons)];
     if (!all.length) wrong.push('no buttons');
     if (share) {
@@ -154,6 +159,15 @@ async function faults(page: Page, { buttons, still, scrolls, share = false }: Sc
       if (r.top < safe.top - 0.5 || r.bottom + 4 > safe.bottom + 0.5 || r.left < safe.left - 0.5 || r.right > safe.right + 0.5) wrong.push(`${says}: ${[r.left, r.top, r.right, r.bottom].map(Math.round)} is outside ${Object.values(safe)}`);
       if (!e.disabled && !e.contains(hit)) wrong.push(`${says}: covered`);
     }
+    // On the table: the points and the lines under them end before the first card, and every line has room for its words.
+    const written = (e: Element) => { const range = document.createRange(); range.selectNodeContents(e); return range.getBoundingClientRect(); };
+    const corner = document.querySelector('.tb-corner'), first = document.querySelector('.tb-key[data-id="b0-0"], .tb-key[data-id="b1-0"]')?.getBoundingClientRect();
+    if (corner && !first) wrong.push('no top row');
+    if (corner && first) for (const e of corner.children) if (written(e).right > first.left - 2) wrong.push(`${e.textContent} ends at ${written(e).right}, the first card begins at ${first.left}`);
+    for (const e of document.querySelectorAll<HTMLElement>('.tb-status')) if (e.scrollWidth > e.clientWidth || e.scrollHeight > e.clientHeight + 6) wrong.push(`${e.textContent}: no room for the line`);
+    // Buttons on the table and in the bar cover no card, in the hand or on the board.
+    const cards = [...document.querySelectorAll('.tb-key[data-id]')].map((e) => e.getBoundingClientRect());
+    for (const e of all.filter((e) => e.closest('.tb') || (tall && e.closest('.overtaken')))) { const r = e.getBoundingClientRect(); if (cards.some((c) => c.left < r.right - 1 && r.left < c.right - 1 && c.top < r.bottom - 1 && r.top < c.bottom - 1)) wrong.push(`${e.textContent || e.getAttribute('aria-label')} covers a card`); }
     const list = scrolls && document.querySelector(scrolls);
     if (scrolls && !list) wrong.push('nothing to scroll');
     if (list && roomy && list.scrollHeight > list.clientHeight) wrong.push(`scrolls, ${list.scrollHeight} in ${list.clientHeight}`);
@@ -165,7 +179,7 @@ async function faults(page: Page, { buttons, still, scrolls, share = false }: Sc
     const words = boxes('.bars li, .sum, .numbers, .board');
     if (phone && boxes('.btn').some((b) => words.some((w) => w.left < b.right && b.left < w.right && w.top < b.bottom && b.top < w.bottom))) wrong.push('a button covers something');
     return wrong;
-  }, { buttons, still, scrolls, share, roomy: width >= 393 && height >= 768, safe: { left: side, top, right: width - side, bottom: height - bottom }, phone: width < 600 });
+  }, { buttons, still, scrolls, share, roomy: width >= 393 && height >= 768, safe: { left: side, top, right: width - side, bottom: height - bottom }, phone: width < 600, tall: width < height });
 }
 
 for (const [name, screen] of Object.entries(SCREENS)) {

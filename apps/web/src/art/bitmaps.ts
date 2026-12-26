@@ -526,6 +526,68 @@ export const BITMAPS = art({
     ],
   },
   /** New: everything back to the hand. */
+  /** Three lines: the menu. */
+  menu: {
+    ink: { '#': '#f6ead0' },
+    rows: [
+      '########',
+      '........',
+      '........',
+      '########',
+      '........',
+      '........',
+      '########',
+    ],
+  },
+  /** The four suits, in the colours of the cards. */
+  suits: {
+    ink: { s: '#1c1226', h: '#c42f3a', d: '#2f62c0', c: '#1f8a4c' },
+    rows: [
+      '...s......hh.hh.',
+      '..sss....hhhhhhh',
+      '.sssss...hhhhhhh',
+      'sssssss...hhhhh.',
+      'ss.s.ss....hhh..',
+      '..sss.......h...',
+      '................',
+      '...d.......ccc..',
+      '..ddd......ccc..',
+      '.ddddd...ccccccc',
+      '.ddddd...ccccccc',
+      '..ddd.......c...',
+      '...d.......ccc..',
+    ],
+  },
+  /** The same with two colours. */
+  suitsTwo: {
+    ink: { s: '#1c1226', h: '#c42f3a', d: '#c42f3a', c: '#1c1226' },
+    rows: [
+      '...s......hh.hh.',
+      '..sss....hhhhhhh',
+      '.sssss...hhhhhhh',
+      'sssssss...hhhhh.',
+      'ss.s.ss....hhh..',
+      '..sss.......h...',
+      '................',
+      '...d.......ccc..',
+      '..ddd......ccc..',
+      '.ddddd...ccccccc',
+      '.ddddd...ccccccc',
+      '..ddd.......c...',
+      '...d.......ccc..',
+    ],
+  },
+  /** Ace to two. */
+  aceToTwo: {
+    ink: { '#': '#1c1226' },
+    rows: [
+      '.###....#...####.',
+      '#...#....#.....#.',
+      '#####.#####.####.',
+      '#...#....#..#....',
+      '#...#...#...####.',
+    ],
+  },
   reset: {
     ink: { '#': '#f6ead0' },
     rows: [

@@ -4,6 +4,9 @@
  *   Back, Forward       arrows (5 x 7)
  *   Close, Check        (7 x 7, 9 x 6)
  *   Note                sound (9 x 9)
+ *   Menu                three lines (8 x 7)
+ *   Suits, SuitsTwo     sort by suit, in four colours or two (16 x 13)
+ *   AceToTwo            sort by rank (17 x 5)
  *   Reset               the table is emptied (11 x 11)
  *   Plus, Minus         an open seat, more and less (8 x 8)
  *   Copy, Share         the invite link (9 x 10)
@@ -54,6 +57,10 @@ export const Back = icon('back');
 export const Forward = icon('forward');
 export const Close = icon('close', 3);
 export const Reset = icon('reset', 2);
+export const Menu = icon('menu', 3);
+export const Suits = icon('suits', 2);
+export const SuitsTwo = icon('suitsTwo', 2);
+export const AceToTwo = icon('aceToTwo', 3);
 export const Note = icon('note');
 export const Check = icon('check', 3);
 export const Plus = icon('plus');
