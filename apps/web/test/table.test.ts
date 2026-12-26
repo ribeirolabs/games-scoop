@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DECK, shuffle, valueOf, type Card } from 'poker-hands';
 import type { SeatView } from '@scoop/protocol';
-import { dealtIn, emptySpots, isLegalTurn, OPEN_TURNS, placedCount, SPOT_COUNT, toPlace, turnNow, type Spots, type TurnNow } from '@scoop/rules';
+import { dealtIn, emptySpots, isLegalTurn, OPEN_TURNS, placedCount, SPOT_COUNT, toPlace, turnNow, turnsIn, type Spots, type TurnNow } from '@scoop/rules';
 import type { Stage } from '../src/kit/index.ts';
 import { arrange, cardAt, clearBoards, emptyCount, fillRest, inOrder, isComplete, landing, moveTo, nextFree, place, sortHand, spotOf, strongestFirst, tap, together, toHand, whereIs, type Arrangement, type Place } from '../src/table/arrangement.ts';
 import { CORNER, cornerSize, handXY, layoutTable, nameBox, pointsSize, spotXY, type Rect } from '../src/table/layout.ts';
@@ -908,18 +908,18 @@ describe('the table', () => {
 
 // Last: `setUp` counts its deals, and the tests above know theirs.
 describe('open face', () => {
-  it('placed cards never move, through random fingers and all five turns', () => {
+  it('placed cards never move, through random fingers and every turn, the extra one too', () => {
     let fewer = 0;
     for (let game = 0; game < 12; game++) {
-      const roll = dice(game + 90), dealt = shuffle(DECK, roll).slice(0, 17), plan = OPEN_TURNS.pineapple;
+      const roll = dice(game + 90), dealt = shuffle(DECK, roll).slice(0, 20), plan = OPEN_TURNS.pineapple;
       let set: Spots | null = null, before = emptySpots();
       const turnAt = (turn: number): TurnNow => turnNow(plan, turn, placedCount(before), dealt.slice(dealtIn(plan, 0, turn), dealtIn(plan, 0, turn + 1)));
       const propsAt = (turn: number, board: Spots) => {
         const fixed = board.filter((c) => c !== null), { now, place, least } = turnAt(turn);
-        return { dealt: [...fixed, ...now], boards: [board] as [Spots], open: { turn, turns: 5, place, least, fixed, fantasy: false } };
+        return { dealt: [...fixed, ...now], boards: [board] as [Spots], open: { turn, turns: turnsIn(plan, turn, placedCount(board)), place, least, fixed, fantasy: false } };
       };
       const { scene, props, u } = setUp(1, 0, { deadline: null, ...propsAt(0, before), hand: { cards: dealt.slice(0, 5), sort: null }, onSet: ([b]) => { set = b!; } }, game % 2 ? [390, 664] : [1280, 800]);
-      for (let turn = 0; turn < 5; turn++) {
+      for (let turn = 0; placedCount(before) < SPOT_COUNT; turn++) {
         const now = propsAt(turn, before);
         if (turn) scene.sync({ ...props, ...now, hand: undefined });
         // The deal waits for a clock that this stage does not have.
@@ -955,7 +955,7 @@ describe('open face', () => {
   it('the button fills where nothing is chosen for you, and not where it would pick the discard', () => {
     const dealt = shuffle(DECK, dice(3)), at = (turn: number, n: number) => {
       const board = emptySpots().map((_, i) => (i < n ? dealt[i]! : null)), now = dealt.slice(20, turn ? 23 : 25), { place, least } = turnNow(OPEN_TURNS.pineapple, turn, n, now);
-      return setUp(1, 0, { dealt: [...dealt.slice(0, n), ...now], boards: [board], deadline: null, hand: { cards: now, sort: null }, open: { turn, turns: 5, place, least, fixed: dealt.slice(0, n), fantasy: false } }).scene;
+      return setUp(1, 0, { dealt: [...dealt.slice(0, n), ...now], boards: [board], deadline: null, hand: { cards: now, sort: null }, open: { turn, turns: turnsIn(OPEN_TURNS.pineapple, turn, n), place, least, fixed: dealt.slice(0, n), fantasy: false } }).scene;
     };
     const first = at(0, 0);
     first.fill();
@@ -966,9 +966,8 @@ describe('open face', () => {
     expect([two.fills, two.canFill()]).toEqual([false, false]);
     two.fill();
     expect(two.snapshot().cards).toBe(was);
-    const all = at(4, 10); // all three have to go down
-    all.fill();
-    expect(all.snapshot()).toMatchObject({ complete: true, cards: { hand: [] } });
+    const one = at(5, 12); // a single spot, and still which one is the question
+    expect([one.fills, one.canFill(), one.snapshot().toPlace]).toEqual([false, false, 1]);
   });
 
   it('with friends: waits, takes its turn, and never lets another’s clock end it', () => {

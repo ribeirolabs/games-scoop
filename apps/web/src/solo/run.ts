@@ -1,7 +1,7 @@
 import type { Card } from 'poker-hands';
 import { isOpen, OPEN_CARDS, openPlans, type BoardResult, type Done, type HandStatus, type Mode, type Run } from '@scoop/player';
 import type { HandOrder } from '../contracts.ts';
-import { CARDS_OPTIONS, dealtIn, emptySpots, hasSpecials, isFoul, isLegalTurn, isLegalPlacement, placedCount, rowBonuses, rowsFromSpots, SLEEVE, SOLO_RUN, SPOT_COUNT, streakPays, turnOf, type Cards, type OpenHandNow, type Spots, type Turn, type TurnNow, withMore } from '@scoop/rules';
+import { CARDS_OPTIONS, dealtIn, drawNew, emptySpots, hasSpecials, isFoul, isLegalTurn, isLegalPlacement, placedCount, planAfter, rowBonuses, rowsFromSpots, SLEEVE, SOLO_RUN, SPOT_COUNT, streakPays, sureCards, turnOf, turnsIn, type Cards, type OpenHandNow, type Spots, type Turn, type TurnNow, withMore } from '@scoop/rules';
 
 /**
  * A solo run, with no screen or storage of its own. Everything returns a new run.
@@ -56,7 +56,7 @@ export const newRun = ({ mode, cards }: Game, id: string): Run => ({ version: 1,
 export function deal(run: Run, shuffled: readonly Card[]): Run {
   const { sleeve } = run;
   if (run.deal || sleeve?.win || isLast(run)) return run;
-  const plan = planOf(run), dealt = shuffled.slice(0, plan ? dealtIn(plan) : sleeve?.more ? withMore(run.cards) : cardsIn(run));
+  const plan = planOf(run), dealt = shuffled.slice(0, plan ? sureCards(plan) : sleeve?.more ? withMore(run.cards) : cardsIn(run));
   return {
     ...run,
     deal: {
@@ -78,7 +78,8 @@ export const inFantasy = (run: Run): boolean => !isLast(run) && planOf(run)?.len
 export interface OpenTurn extends TurnNow {
   /** From 0. */
   turn: number;
-  turns: number;
+  /** null in the first turn, while it is open whether there will be an extra one. */
+  turns: number | null;
   last: boolean;
   /** The board as it was when the turn began. */
   before: Spots;
@@ -87,17 +88,21 @@ export interface OpenTurn extends TurnNow {
 export function openTurn(run: Run): OpenTurn | null {
   const plan = planOf(run), at = openHand(run);
   if (!plan || !at) return null;
-  const { turn } = at, asks = turnOf(at, plan);
-  return { ...asks, turn, turns: plan.length, last: turn + 1 === plan.length, before: at.spots.map((c) => (c && asks.now.includes(c) ? null : c)) };
+  const { turn } = at, asks = turnOf(at, plan), before = at.spots.map((c) => (c && asks.now.includes(c) ? null : c)), turns = turnsIn(plan, turn, placedCount(before));
+  return { ...asks, turn, turns, last: turn + 1 === turns, before };
 }
 /** The hand on the table as the rules of the special cards take it. null in the closed games. */
 export const openHand = ({ mode, deal: at }: Run): OpenHandNow | null => (isOpen(mode) && at ? { dealt: at.dealt, spots: at.boards[0]!, turn: at.turn ?? 0, moves: at.moves ?? [] } : null);
-/** The end of a turn that is not the last: the placed cards stay for good and the next ones come. */
-export function endTurn(run: Run, dealId: string, spots: Spots): Run {
+/**
+ * The end of a turn that is not the last: the placed cards stay for good and the next ones come. Those of an extra turn are
+ * drawn here, from the cards nobody has seen in this hand. A hand saved before there was such a turn gets them the same way.
+ */
+export function endTurn(run: Run, dealId: string, spots: Spots, draw: (n: number, seen: readonly Card[]) => Card[] = drawNew): Run {
   const at = run.deal, open = openTurn(run);
   if (!at || at.id !== dealId || !open || open.last || !isLegalTurn(spots, open.before, open, true)) return run;
-  const { hand: _, ...deal } = at;
-  return { ...run, deal: { ...deal, boards: [spots], turn: open.turn + 1 }, ...(run.sleeve && { sleeve: { ...run.sleeve, step: run.sleeve.step + 1 } }) };
+  const { hand: _, ...deal } = at, missing = dealtIn(planAfter(planOf(run)!, at.moves ?? []), 0, open.turn + 2) - at.dealt.length;
+  const dealt = missing > 0 ? [...at.dealt, ...draw(missing, [...at.dealt, ...(at.out ?? [])])] : at.dealt;
+  return { ...run, deal: { ...deal, dealt, boards: [spots], turn: open.turn + 1 }, ...(run.sleeve && { sleeve: { ...run.sleeve, step: run.sleeve.step + 1 } }) };
 }
 /** The player ends a hand of open face that will not work out. A foul, with what was set for good. */
 export function giveUp(run: Run, records: Records, dealId: string): { run: Run; records: Records } {

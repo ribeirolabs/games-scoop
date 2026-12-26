@@ -209,7 +209,7 @@ function Fantasyland({ names }: { names: string[] }) {
 function NewDeal({ view: { phase, round, hand, seats, open } }: { view: TableView }) {
   // In open face the cards come in turns, and what can change is how many at a time.
   const t = text.menus.game, players = seats.filter((s) => (open ? s.board : !s.away)).length;
-  const deal = phase === 'arranging' && hand ? (open ? `open ${open.deal}` : hand.dealt.join('')) : null, each = open ? (openForm(players) === 'pineapple' ? -3 : -1) : hand?.dealt.length ?? 0;
+  const deal = phase === 'arranging' && hand ? (open ? `open ${open.deal}` : hand.dealt.join('')) : null, each = open ? (openForm(players) === 'standard' ? -1 : -3) : hand?.dealt.length ?? 0;
   const last = useRef<{ round: number; deal: string | null; each: number } | null>(deal ? { round, deal, each } : null);
   const [says, setSays] = useState('');
   useEffect(() => {
