@@ -68,20 +68,28 @@ export class Host {
     this.sent++;
     const text = JSON.stringify(message), t = this.table;
     for (const other of t.seats) if (other.seat !== seat && text.includes(other.token)) throw new Error(`Seat ${seat} was sent the token of seat ${other.seat}`);
-    if (t.phase !== 'arranging') return;
+    const words = [...text.matchAll(/\b[2-9TJQKA][shdc]\b/g)].map(([word]) => word).filter(isCard);
+    if (t.phase !== 'arranging') {
+      // Only what was placed is ever shown: not what was left over, discarded or still to come.
+      const placed = new Set(t.showdown?.rows.flatMap((rows) => rows?.flat() ?? []));
+      for (const word of words) if (!placed.has(word)) throw new Error(`Seat ${seat} was sent ${word}, which nobody placed`);
+      return;
+    }
     const mine = new Set(this.seat(seat).hand?.dealt);
-    for (const [word] of text.matchAll(/\b[2-9TJQKA][shdc]\b/g)) if (isCard(word) && !mine.has(word)) throw new Error(`Seat ${seat} was sent ${word}, which is not theirs`);
+    // Open face: also the cards others have set for good. Nothing of anyone in Fantasyland.
+    for (const s of t.seats) if (s.hand?.open && !s.hand.open.fantasy) for (const c of s.hand.open.before) if (c) mine.add(c);
+    for (const word of words) if (!mine.has(word)) throw new Error(`Seat ${seat} was sent ${word}, which is not theirs`);
     expect(message.type === 'table' && message.view.showdown).toBeFalsy();
   }
 
   join(name = 'Bia', token: string | null = null): Step {
-    return this.run({ type: 'message', seat: null, message: { type: 'hello', version: PROTOCOL_VERSION, token, name, face: 'bia' } });
+    return this.run({ type: 'message', seat: null, message: { type: 'hello', version: PROTOCOL_VERSION, token, name, face: 'bia', open: true } });
   }
   back(seat: SeatIndex): Step {
     return this.join(`P${seat}`, this.tokens[seat]!);
   }
   say(seat: SeatIndex, message: ClientMessage): Step {
-    return this.run({ type: 'message', seat, message: readMessage(JSON.stringify(message)) });
+    return this.run({ type: 'message', seat, message: readMessage(JSON.stringify(message), true) });
   }
   drop(seat: SeatIndex): Step {
     this.online.delete(seat);
@@ -120,5 +128,14 @@ export class Host {
     expect(this.table.phase).toBe('standings');
   }
 }
+
+/** Open face: as many as this turn takes into the first free places, or into the ones given. */
+export function placeTurn(h: Host, seat: SeatIndex, at?: number[], most = 13): (Card | null)[] {
+  const { dealt } = h.seat(seat).hand!, { place, fixed } = h.view(seat).hand!.open!, spots = [...h.seat(seat).hand!.open!.before], now = dealt.filter((c) => !fixed.includes(c)).slice(0, Math.min(place, most));
+  const free = at ?? spots.flatMap((c, i) => (c ? [] : [i]));
+  free.slice(0, now.length).forEach((i, k) => { spots[i] = now[k]!; });
+  return spots;
+}
+export const setTurn = (h: Host, seat: SeatIndex, spots = placeTurn(h, seat)): Step => h.say(seat, { type: 'set', round: h.table.round, spots, turn: h.view(seat).hand!.open!.turn });
 
 export const cardsOf = (t: Table): Card[] => t.seats.flatMap((s) => s.hand?.dealt ?? []);

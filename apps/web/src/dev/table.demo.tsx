@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { DECK, shuffle, type Card } from 'poker-hands';
 import type { SeatView } from '@scoop/protocol';
-import { emptySpots, OPEN_TURNS, type Spots } from '@scoop/rules';
+import { emptySpots, OPEN_TURNS, turnNow, type Spots } from '@scoop/rules';
 import { changeSettings, useSettings } from '../settings.ts';
 import { ArrangeScreen } from '../table/ArrangeScreen.tsx';
 
@@ -9,6 +9,7 @@ import { ArrangeScreen } from '../table/ArrangeScreen.tsx';
  * `#/dev/table?others=3&two=1&state=last10&bare=1`. States: deal, play, full, wait, last10, last5, lost, away, waiting-for-you.
  * `cards=15` or 17 deals more than are placed.
  * `open=1` to 5 is that turn of open face, `open=14` Fantasyland. `state=full` has that turn's cards down.
+ * `out=2`: two of the first five were thrown away.
  * Alone there is no clock, so no last10 or last5. `first` is a first run, without records. `bare` hides the strip of switches, for screenshots.
  */
 const query = new URLSearchParams(location.hash.split('?')[1]);
@@ -41,12 +42,25 @@ function start(others: number, two: boolean, state: State) {
 /** Open face: turns before this one are on the board. */
 function openAt(turn: number, full: boolean) {
   const spots = emptySpots(), order = [8, 9, 3, 4, 0, 10, 5, 11, 1, 12, 6, 7, 2], rest = [...EXAMPLE, ...SECOND];
-  if (turn > 5) return { boards: [spots] as [Spots], dealt: rest.slice(0, 14), open: { turn: 0, turns: 1, place: 13, fixed: [], fantasy: true } };
-  const { deal, place } = OPEN_TURNS.pineapple[turn - 1]!, before = turn === 1 ? 0 : 5 + (turn - 2) * 2;
+  if (turn > 5) return { boards: [spots] as [Spots], dealt: rest.slice(0, 14), open: { turn: 0, turns: 1, place: 13, least: 13, fixed: [], fantasy: true } };
+  const plan = OPEN_TURNS.pineapple, { deal } = plan[turn - 1]!, before = turn === 1 ? 0 : 5 + (turn - 2) * 2 - Number(query.get('out') ?? 0);
   for (const i of order.slice(0, before)) spots[i] = EXAMPLE[(i + 5) % 13]!;
-  const fixed = spots.filter((c) => c !== null), now = rest.filter((c) => !fixed.includes(c)).slice(-deal);
+  const fixed = spots.filter((c) => c !== null), now = rest.filter((c) => !fixed.includes(c)).slice(-deal), { place, least } = turnNow(plan, turn - 1, before, now);
   if (full) order.slice(before, before + place).forEach((i, k) => { spots[i] = now[k]!; });
-  return { boards: [spots] as [Spots], dealt: [...fixed, ...now], open: { turn: turn - 1, turns: 5, place, fixed, fantasy: false } };
+  return { boards: [spots] as [Spots], dealt: [...fixed, ...now], open: { turn: turn - 1, turns: 5, place, least, fixed, fantasy: false } };
+}
+
+/** Friends' boards for that turn. The last one is in Fantasyland with `&fantasy=1`. `wait=1` makes it the first friend's turn. */
+function openWith(others: SeatView[], turn: number, mine: Card[]): { others: SeatView[]; round: { deal: number; dealer: number; turn: number; you: number } } {
+  const rest = shuffle(DECK.filter((c) => !mine.includes(c)), (n) => (turn * 7919) % n), after = turn > 5 ? 9 : 3 + turn * 2;
+  return {
+    round: { deal: 1, dealer: others.at(-1)?.seat ?? 0, turn: query.has('wait') ? others[0]!.seat : 0, you: 0 },
+    others: others.map((o, i) => {
+      const cards = rest.splice(0, 13), order = [8, 3, 9, 0, 4, 10, 5, 11, 1, 12, 6, 7, 2], board = emptySpots(), fantasy = query.has('fantasy') && i === others.length - 1;
+      if (!fantasy) order.slice(0, after).forEach((spot, k) => { board[spot] = cards[k]!; });
+      return { ...o, set: false, placed: fantasy ? 6 : after, board, fantasy };
+    }),
+  };
 }
 
 export default function TableDemo() {
@@ -57,12 +71,19 @@ export default function TableDemo() {
   if (was !== first) { setWas(first); change(first); }
   const everyone = (c: (o: SeatView) => Partial<SeatView>) => change((q) => ({ ...q, others: q.others.map((o) => ({ ...o, ...c(o) })) }));
   const next = () => change((q) => { const i = q.others.findIndex((o) => !o.set); return { ...q, others: q.others.map((o, k) => (k === i ? { ...o, set: true, placed: 13 } : o)) }; });
+  const openProps = useMemo(() => {
+    if (!query.has('open')) return {};
+    const turn = Number(query.get('open')), at = openAt(turn, state === 'full'), waits = query.has('wait');
+    if (!n) return at;
+    const { others, round } = openWith(people(n, state), turn, at.dealt);
+    return { ...at, others, isSet: waits, ...(waits && { dealt: at.open.fixed, boards: [at.boards[0].map((c) => (c && (at.open.fixed as Card[]).includes(c) ? c : null))] as [Spots] }), open: { ...at.open, round }, clock: 30, deadline: Date.now() + 22_000 };
+  }, [n, state]);
   Object.assign(window, { table: { next, everyone, now, change } });
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       <div style={{ position: 'relative', flex: 1, minHeight: 0 }}>
         <ArrangeScreen
-          {...now} {...(query.has('open') && openAt(Number(query.get('open')), state === 'full'))} me={{ name: 'Igor', face: 'you', total: 14 }}
+          {...now} {...openProps} me={{ name: 'Igor', face: 'you', total: 14 }}
           heading={two ? 'Round 2 of 5' : n ? 'Round 4 of 10' : 'Hand 4 of 10'} {...(two ? { run: { done: [19], of: 5, total: 19, bestOne: 27, bestRun: null } } : n ? {} : { run: query.has('first') ? { done: [], of: 10, total: 0, bestOne: null, bestRun: null } : { done: [6, 14, 0], of: 10, total: 20, bestOne: 16, bestRun: 84 } })}
           onArrange={() => {}} onSet={() => setTimeout(() => change((q) => ({ ...q, isSet: true })), 120)} onMenu={() => {}}
           {...(two || !n ? {} : { onEdit: () => setTimeout(() => change((q) => ({ ...q, isSet: false })), 120) })}

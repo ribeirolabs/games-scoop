@@ -90,7 +90,7 @@ export function Spoken({ scene, view, others }: { scene: TableScene; view: Table
         {scene.seconds() !== null && <TimeLeft scene={scene} />}
         {others.length > 0 && (
           <ul aria-label={say.others}>
-            {others.map((o) => <li key={o.seat}>{say.player(o.name, signed(o.total), o.away ? text.arrange.away : !o.connected ? say.noSignal : o.set ? text.arrange.setTag : text.arrange.placed(o.placed))}</li>)}
+            {others.map((o) => <li key={o.seat}>{say.player(o.name, signed(o.total), o.away ? text.arrange.away : !o.connected ? say.noSignal : o.set ? text.arrange.setTag : text.arrange.placed(o.placed))}{o.gaveUp && `, ${text.open.theyGaveUp}`}{o.fantasy ? `, ${text.open.fantasyland}` : o.board && ROW_INDEXES.map((row) => `. ${text.open.board(text.cards.rows[row]!, o.board!.flatMap((c, spot) => (c && rowOfSpot(spot) === row ? [cardName(c)] : [])).join(', ') || text.open.noCards)}`).join('')}</li>)}
           </ul>
         )}
         <p aria-live="polite" key="said"><span key={view.said.n}>{view.said.text}</span></p>

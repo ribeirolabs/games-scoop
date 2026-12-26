@@ -36,7 +36,6 @@ export const en = {
     askReset: 'Reset the table?',
     askResetBoth: 'Reset both hands?',
     keep: 'Keep',
-    hintFill: 'Hold your hand to fill the rest',
     /** Cards from the hand are selected, with every spot filled. */
     hintSwap: { tap: 'Tap a card or a row to swap', click: 'Click a card or a row to swap' },
     /** Cards on the table are selected. This is where the hand is. */
@@ -120,12 +119,31 @@ export const en = {
     turn: (n: number, of: number) => `Turn ${n} of ${of}.`,
     fantasyland: 'Fantasyland',
     tooMany: (n: number) => (n === 1 ? 'One too many' : `${n} too many`),
-    ready: (leftOut: number) => (leftOut === 0 ? 'Ready' : `Ready, ${leftOut} goes out`),
+    /** Place this many of the cards that came: "Place 2, 1 goes out", "Place 2 or all 3", "Place 3, 4 or all 5", "Place all 3". */
+    asks: (least: number, most: number, came: number) => {
+      if (came === 1) return 'Place it';
+      if (least === most) return most === came ? `Place all ${came}` : `Place ${most}, ${came - most} ${came - most === 1 ? 'goes' : 'go'} out`;
+      const some = Array.from({ length: most - least }, (_, i) => least + i).join(', ');
+      return `Place ${some} or ${most === came ? 'all ' : ''}${most}`;
+    },
+    atLeast: (n: number) => (n === 1 ? 'At least 1 more' : `Place at least ${n}`),
+    ready: (leftOut: number) => (leftOut === 0 ? 'Ready' : `Ready, ${leftOut} ${leftOut === 1 ? 'goes' : 'go'} out`),
+    giveUp: 'Give up this hand', giveUpSay: 'It counts as a foul.', theyGaveUp: 'gave up', gaveUp: 'You gave up', gaveUpWhy: 'You gave up. No points.',
     takeBack: 'Take back', askReset: 'Take them back?',
     hintReset: 'Hold the table to take them back',
     /** Under a hand that opens it. */
     next: 'Next hand',
+    /** On the dealer's name. */
+    dealer: 'D',
+    turnOf: (name: string) => `${name}’s turn`, waitFantasy: 'Waiting for Fantasyland',
+    you: 'Your turn.',
+    /** In the table settings and the waiting room: which form is played. */
+    form: (players: number) => (players > 3 ? '1 card a turn' : '3 cards a turn'),
+    formSay: (seats: number) => (seats > 3 ? 'Four players: 5 cards, then 1 at a time, all placed. With two or three: 3 at a time, place 2, leave 1 out.' : '5 cards, then 3 at a time: place 2 and leave 1 out. One player after the other.'),
+    formNow: { pineapple: 'Three cards a turn now: place 2, leave 1 out.', standard: 'Four players now, so one card a turn.' },
+    toFantasy: (names: string) => `Fantasyland next: ${names}`,
     // Read aloud
+    hasSet: (name: string, cards: string) => `${name}: ${cards}`, board: (row: string, cards: string) => `${row}: ${cards}`, noCards: 'empty',
     areSet: 'Cards set', stays: (card: string) => `set, ${card}`, nextAloud: 'The next hand is in Fantasyland',
   },
 
@@ -249,7 +267,7 @@ export const en = {
     },
     table: {
       fresh: 'New table', yours: 'Your table', open: 'Open',
-      rounds: 'Rounds', clock: 'Clock for each hand', seats: 'Seats', bonuses: 'Bonus points', cards: 'Cards each',
+      rounds: 'Rounds', clock: 'Clock for each hand', turn: 'Clock for each turn', game: 'The game', atOnce: 'All at once', openFace: 'Open face', seats: 'Seats', bonuses: 'Bonus points', cards: 'Cards each',
       less: 'Less time', more: 'More time',
       clockAloud: (minutes: number, seconds: number) => [minutes && `${minutes} minute${minutes === 1 ? '' : 's'}`, seconds && `${seconds} seconds`].filter(Boolean).join(' '),
       on: 'On', off: 'Off',
@@ -275,7 +293,7 @@ export const en = {
       title: 'Waiting room', leave: 'Leave', code: 'Table code', copy: 'Copy invite link', copied: 'Link copied', copyFailed: 'Copy it by hand', share: 'Share',
       shareText: 'Thirteen cards, three rows. Sit down.',
       ready: 'Ready', getting: 'Getting ready', hostReady: 'Ready, your table', host: 'Ready, the host', openSeat: 'Open seat', lost: 'Lost signal',
-      rounds: (rounds: number, clock: string) => `${rounds} rounds, ${clock} a hand`, roundsShort: (rounds: number, clock: string) => `${rounds} rounds, ${clock}`,
+      rounds: (rounds: number, clock: string) => `${rounds} rounds, ${clock} a hand`, roundsShort: (rounds: number, clock: string) => `${rounds} rounds, ${clock}`, turns: (rounds: number, clock: string) => `${rounds} rounds, ${clock} a turn`,
       cards: (each: number) => `${each} cards each`,
       /** The deck is short of the setting: with everyone here now, or once the last seats fill. */
       cardsNow: (each: number, players: number) => `${each} cards with ${players} players`,
@@ -308,9 +326,9 @@ export const en = {
       ],
       which: 'The game', closed: 'All at once', open: 'Open face',
       openSteps: [
-        { title: 'Five cards first', say: 'Place all five, in any row: 3 on top, 5 in the middle, 5 at the bottom. A card you have set stays where it is.' },
-        { title: 'Then three at a time', say: 'Place two and leave one out, four times. Then all 13 are down. Rows, fouls, points and bonuses are the same as ever.' },
-        { title: 'Fantasyland', say: 'Queens or better on top, and no foul: your next hand comes all at once, 14 cards for 13 spots. Three of a kind on top or four at the bottom, and you stay.' },
+        { title: 'Five cards first', say: 'Place at least three, in any row: 3 on top, 5 in the middle, 5 at the bottom. The rest is thrown away. A card you have set stays where it is.' },
+        { title: 'Then three at a time', say: 'Place two and leave one out, four times. For each card you threw away at the start, one turn takes all three.' },
+        { title: 'Fantasyland', say: 'Queens or better on top, and no foul: your next hand comes all at once, 14 cards for 13 spots. Three of a kind on top or four at the bottom, and you stay. The points are the same as ever.' },
       ],
       comes: 'Three come', placed: 'two go down', out: 'one goes out',
       pair: 'Pair', straight: 'beaten by a straight', flush: 'beaten by a flush',

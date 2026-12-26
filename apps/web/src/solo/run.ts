@@ -1,7 +1,7 @@
 import type { Card } from 'poker-hands';
 import { OPEN_CARDS, openPlans, type BoardResult, type HandStatus, type Mode, type Run } from '@scoop/player';
 import type { HandOrder } from '../contracts.ts';
-import { CARDS_OPTIONS, dealtIn, emptySpots, isFoul, isLegalTurn, isLegalPlacement, placedCount, rowBonuses, rowsFromSpots, SOLO_RUN, SPOT_COUNT, type Cards, type Spots, type Turn } from '@scoop/rules';
+import { CARDS_OPTIONS, dealtIn, emptySpots, isFoul, isLegalTurn, isLegalPlacement, placedCount, rowBonuses, rowsFromSpots, SOLO_RUN, SPOT_COUNT, turnNow, type Cards, type Spots, type Turn, type TurnNow } from '@scoop/rules';
 
 /**
  * A solo run, with no screen or storage of its own. Everything returns a new run.
@@ -58,13 +58,11 @@ export const planOf = (run: Run): readonly Turn[] | null => (run.mode === 'open'
 /** Whether the next hand, or the one on the table, is played in Fantasyland. There is none after the last. */
 export const inFantasy = (run: Run): boolean => !isLast(run) && planOf(run)?.length === 1;
 
-export interface OpenTurn {
+export interface OpenTurn extends TurnNow {
   /** From 0. */
   turn: number;
   turns: number;
-  /** The cards that came this turn, and how many of them are to be placed. */
-  now: Card[];
-  place: number;
+  last: boolean;
   /** The board as it was when the turn began. */
   before: Spots;
 }
@@ -73,15 +71,23 @@ export function openTurn(run: Run): OpenTurn | null {
   const plan = planOf(run), at = run.deal;
   if (!plan || !at) return null;
   const turn = at.turn ?? 0, now = at.dealt.slice(dealtIn(plan, 0, turn), dealtIn(plan, 0, turn + 1));
-  return { turn, turns: plan.length, now, place: plan[turn]!.place, before: at.boards[0]!.map((c) => (c && now.includes(c) ? null : c)) };
+  const before = at.boards[0]!.map((c) => (c && now.includes(c) ? null : c));
+  return { ...turnNow(plan, turn, placedCount(before), now), turn, turns: plan.length, last: turn + 1 === plan.length, before };
 }
 /** The end of a turn that is not the last: the placed cards stay for good and the next ones come. */
 export function endTurn(run: Run, dealId: string, spots: Spots): Run {
   const at = run.deal, open = openTurn(run);
-  if (!at || at.id !== dealId || !open || open.turn + 1 >= open.turns || !isLegalTurn(spots, open.before, open.now, open.place)) return run;
+  if (!at || at.id !== dealId || !open || open.last || !isLegalTurn(spots, open.before, open, true)) return run;
   const { hand: _, ...deal } = at;
   return { ...run, deal: { ...deal, boards: [spots], turn: open.turn + 1 } };
 }
+/** The player ends a hand of open face that will not work out. A foul, with what was set for good. */
+export function giveUp(run: Run, records: Records, dealId: string): { run: Run; records: Records } {
+  const open = openTurn(run);
+  if (!open || run.deal!.id !== dealId) return { run, records };
+  return score(run, records, [{ spots: open.before, status: 'foul', bonuses: [0, 0, 0], points: 0 }]);
+}
+export const gaveUp = ({ status, spots }: BoardResult): boolean => status === 'foul' && spots.includes(null);
 
 /** Remembers where the cards are. Ignores anything that is not these cards. */
 export function arrange(run: Run, dealId: string, boards: Spots[]): Run {
@@ -94,10 +100,11 @@ export const keepHand = (run: Run, dealId: string, hand: HandOrder): Run => (run
 
 /** The player set the hand, which ends it. Needs every spot filled. */
 export function finish(run: Run, records: Records, boards: Spots[]): { run: Run; records: Records } {
-  const at = run.deal;
-  if (!at || !areLegal(boards, run) || boards.some((b) => placedCount(b) < SPOT_COUNT)) return { run, records };
-
-  const results = boards.map(scoreBoard);
+  if (!run.deal || !areLegal(boards, run) || boards.some((b) => placedCount(b) < SPOT_COUNT)) return { run, records };
+  return score(run, records, boards.map(scoreBoard));
+}
+function score(run: Run, records: Records, results: BoardResult[]): { run: Run; records: Records } {
+  const at = run.deal!;
   const points = results.reduce((sum, b) => sum + b.points, 0);
   const { hand: before, run: bestRun } = bestOf(run.mode, records);
   const next: Run = { ...run, deal: null, done: [...run.done, { id: at.id, dealt: at.dealt, boards: results, points, bestBefore: before }] };
@@ -125,7 +132,7 @@ function scoreBoard(spots: Spots): BoardResult {
 function areLegal(boards: Spots[], run: Run): boolean {
   const { dealt, boards: now } = run.deal!, open = openTurn(run);
   // A full board can only be the end of the last turn. While arranging one card too many may be down.
-  if (open) return boards.length === 1 && isLegalTurn(boards[0], open.before, open.now, boards[0]!.includes(null) || open.turn + 1 < open.turns ? undefined : open.place);
+  if (open) return boards.length === 1 && isLegalTurn(boards[0], open.before, open, open.last && !boards[0]!.includes(null));
   const placed = boards.flat().filter(Boolean);
   return boards.length === now.length && boards.every((b) => isLegalPlacement(b, dealt)) && new Set(placed).size === placed.length;
 }

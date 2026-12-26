@@ -55,8 +55,8 @@ const share = (points: number): number => Math.ceil(Math.max(0, points) * XP.poi
 
 /** A finished solo hand, or a round of two hands. */
 export function soloEarned(done: Done): Earned | null {
-  // Hands from when solo had a clock can have run out of time. Those were never finished.
-  const hands = done.boards.filter((b) => b.status !== 'out-of-time'), clean = hands.filter((b) => b.status === 'played');
+  // Hands from when solo had a clock can have run out of time, and open face can be given up. Those were never finished.
+  const hands = done.boards.filter((b) => b.status !== 'out-of-time' && !b.spots.includes(null)), clean = hands.filter((b) => b.status === 'played');
   if (!hands.length) return null;
   return { key: `solo ${done.id}`, xp: hands.length * XP.hand + clean.length * XP.clean + share(done.points) };
 }

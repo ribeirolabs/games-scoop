@@ -1,6 +1,7 @@
 import type { SeatIndex, SeatView, TablePeek, TableView } from '@scoop/protocol';
 import { placedCount } from '@scoop/rules';
 import { factsOf } from './facts.ts';
+import { openBoard, openHand } from './open.ts';
 import { hostOf, seatAt, type Seat, type Table } from './table.ts';
 
 /** The table as one player may see it. Built field by field, so nothing gets out by accident. */
@@ -17,7 +18,8 @@ export function viewFor(t: Table, you: SeatIndex): TableView {
     host: hostOf(t) ?? you,
     seats: t.seats.map((s) => seatView(t, s)),
     deadline: t.deadline,
-    hand: hand ? { dealt: hand.dealt, spots: hand.spots } : null,
+    ...(t.phase === 'arranging' && t.settings.open && { open: { deal: t.deals ?? 0, dealer: t.dealer!, turn: t.turn ?? null } }),
+    hand: hand ? { dealt: hand.dealt, spots: hand.spots, ...(hand.open && { open: openHand(hand.open) }) } : null,
     showdown: t.showdown,
     facts: t.phase === 'finished' ? factsOf(t.seats) : null,
   };
@@ -35,8 +37,10 @@ function seatView(t: Table, s: Seat): SeatView {
     // The host is always ready to start: they have the button.
     ready: s.connected && (s.ready || (t.phase === 'waiting' && s.seat === hostOf(t) && !s.away)),
     set: s.hand?.set ?? false,
-    placed: s.hand ? placedCount(s.hand.spots) : 0,
+    // In open face only what is set for good counts. What they are thinking of is theirs.
+    placed: s.hand ? placedCount(s.hand.open && !s.hand.open.fantasy ? s.hand.open.before : s.hand.spots) : 0,
     total: s.total,
+    ...(s.hand?.open && { board: openBoard(s.hand.open), fantasy: s.hand.open.fantasy, ...(s.hand.open.gaveUp && { gaveUp: true }) }),
   };
 }
 

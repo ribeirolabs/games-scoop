@@ -73,7 +73,7 @@ test('four players finish a match, through lost signal, a missed clock and a rel
     await igor.setClock(60);
     await igor.button(menus.table.create).click();
     const code = await igor.page.locator('.code-big').innerText();
-    expect(igor.view.settings).toEqual({ rounds: 5, clock: 60, seats: 4, bonuses: true, cards: 15 });
+    expect(igor.view.settings).toEqual({ rounds: 5, clock: 60, seats: 4, bonuses: true, cards: 15, open: false, turn: 30 });
 
     await marina.page.goto(`${marina.wire.url}#/t/${code}`);
     await expect(marina.page.getByRole('heading', { name: menus.join.invited('Igor') })).toBeVisible();

@@ -14,6 +14,7 @@ export function seatsAround(view: TableView): (SeatView | null)[] {
 }
 /** What a round would deal with the people here, and what it comes to if the other seats fill. Never more than anyone will get. */
 export function cardsLine(settings: TableSettings, players: number): string {
+  if (settings.open) return `${text.menus.table.openFace}, ${text.open.form(Math.max(players, 1))}`;
   const t = text.menus.lobby, now = cardsEach(settings, Math.max(MIN_PLAYERS, players)), full = cardsEach(settings, settings.seats);
   return now < settings.cards ? t.cardsNow(now, players) : full < now ? t.cardsLater(now, full, settings.seats) : t.cards(now);
 }
@@ -47,8 +48,8 @@ export function Lobby({ view, onSend, onLeave }: { view: TableView; onSend(messa
       <header className="sheet-head lobby-head">
         <button type="button" className="back" onClick={onLeave}><Back />{t.leave}</button>
         <div className="side quiet">
-          {wide ? <>{t.rounds(settings.rounds, clockText(settings.clock))}<br />{cards}<br />{t.bonuses(settings.bonuses)}</>
-            : <>{t.roundsShort(settings.rounds, clockText(settings.clock))}<br />{cards}</>}
+          {wide ? <>{(settings.open ? t.turns : t.rounds)(settings.rounds, clockText(settings.open ? settings.turn : settings.clock))}<br />{cards}<br />{t.bonuses(settings.bonuses)}</>
+            : <>{(settings.open ? t.turns : t.roundsShort)(settings.rounds, clockText(settings.open ? settings.turn : settings.clock))}<br />{cards}</>}
         </div>
       </header>
       <div className="lobby-table">

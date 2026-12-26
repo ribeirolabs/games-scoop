@@ -1,11 +1,12 @@
 import { CODE_ALPHABET, PROTOCOL_VERSION, type ClientMessage, type ErrorCode, type Face, type Phase, type SeatIndex, type Showdown } from '@scoop/protocol';
 import {
-  CARDS_BEFORE, cardsEach, emptySpots, isLegalPlacement, MIN_PLAYERS, placedCount, rowsFromSpots, SEAT_HELD_SECONDS, settle, SHOWDOWN_SECONDS, SPOT_COUNT,
+  CARDS_BEFORE, cardsEach, DEFAULT_SETTINGS, emptySpots, isLegalPlacement, MIN_PLAYERS, placedCount, rowsFromSpots, SEAT_HELD_SECONDS, settle, SHOWDOWN_SECONDS, SPOT_COUNT,
   STANDINGS_SECONDS, type Entry, type Spots, type TableSettings,
 } from '@scoop/rules';
 import { DECK, shuffle, type Card, type RandomInt } from 'poker-hands';
 import { count, newTally, type Tally } from './facts.ts';
 import { isFace } from './messages.ts';
+import { arrangeOpen, dealOpen, giveUp, nextHands, nextTurn, runOut, type OpenPart } from './open.ts';
 
 const SECOND = 1000, MINUTE = 60 * SECOND;
 /** A hand sent just before the clock ends still counts when it lands this much later. */
@@ -17,7 +18,8 @@ export const QUIET_TABLE_MS = 6 * 60 * MINUTE;
 const TABLE_VERSION = 1;
 const SEATS_MAX = 4;
 
-export interface Hand { dealt: Card[]; spots: Spots; set: boolean }
+/** `open` is there in open face. `dealt` is then only what its owner may know: see `open.ts`. */
+export interface Hand { dealt: Card[]; spots: Spots; set: boolean; open?: OpenPart }
 
 export interface Seat {
   seat: SeatIndex;
@@ -38,6 +40,10 @@ export interface Seat {
   tally?: Tally;
   /** Cards this round. null when not dealt in. The ones not placed never leave the server, except to their owner. */
   hand: Hand | null;
+  /** Their game knows open face. */
+  knowsOpen?: boolean;
+  /** The next hand of open face they are dealt is in Fantasyland. */
+  fantasy?: boolean;
 }
 
 /** Everything about one table. Plain JSON, so a host can store it anywhere. Holds every card: never send it to anyone. */
@@ -55,6 +61,11 @@ export interface Table {
   seats: Seat[];
   /** null in `standings` when the match stopped in a round that was called off. */
   showdown: Showdown | null;
+  /** Open face: who deals, and whose turn it is. The dealer stays when the round is over, so that the next one is after them. */
+  dealer?: SeatIndex;
+  turn?: SeatIndex | null;
+  /** How many times cards were dealt, over all matches. */
+  deals?: number;
   expiresAt: number;
 }
 
@@ -94,7 +105,7 @@ export function createTable(code: string, settings: TableSettings, { now }: Pick
 export function restoreTable(stored: unknown): Table | null {
   const t = stored as Table | null;
   if (t?.v !== TABLE_VERSION) return null;
-  return t.settings.cards ? t : { ...t, settings: { ...t.settings, cards: CARDS_BEFORE } };
+  return t.settings.cards && t.settings.turn ? t : { ...t, settings: { ...t.settings, cards: t.settings.cards ?? CARDS_BEFORE, open: false, turn: DEFAULT_SETTINGS.turn } };
 }
 
 /** When to send the next `wake`. */
@@ -146,7 +157,7 @@ function receive(t: Table, from: SeatIndex | null, m: ClientMessage | null, env:
       break;
 
     case 'settings':
-      if (!isHost || t.phase !== 'waiting' || m.settings.seats < t.seats.length) return refuse(out, 'not-allowed');
+      if (!isHost || t.phase !== 'waiting' || m.settings.seats < t.seats.length || (m.settings.open && t.seats.some((s) => !s.knowsOpen))) return refuse(out, 'not-allowed');
       t.settings = m.settings;
       break;
 
@@ -161,6 +172,13 @@ function receive(t: Table, from: SeatIndex | null, m: ClientMessage | null, env:
     case 'set': {
       // Late ones are normal when the clock ends. Nothing to complain about.
       if (t.phase !== 'arranging' || m.round !== t.round || !me.hand || me.away) return;
+      if (me.hand.open) {
+        const did = arrangeOpen(t, me, m);
+        if (did === 'refused') return refuse(out, 'bad-message');
+        if (did === 'quiet') return;
+        if (did === 'turn') nextTurn(t, env.now);
+        break;
+      }
       if (!isLegalPlacement(m.spots, me.hand.dealt)) return refuse(out, 'bad-message');
       const placed = placedCount(m.spots);
       if (m.type === 'arrange' ? me.hand.set : placed < SPOT_COUNT) return refuse(out, 'not-allowed');
@@ -170,8 +188,14 @@ function receive(t: Table, from: SeatIndex | null, m: ClientMessage | null, env:
       break;
     }
 
+    case 'give-up':
+      if (t.phase !== 'arranging' || m.round !== t.round || !me.hand?.open || me.hand.set || me.away) return;
+      giveUp(me.hand);
+      if (t.turn === from) nextTurn(t, env.now);
+      break;
+
     case 'edit':
-      if (t.phase !== 'arranging' || m.round !== t.round || !me.hand || me.away) return;
+      if (t.phase !== 'arranging' || m.round !== t.round || !me.hand || me.away || (me.hand.open && (!me.hand.open.fantasy || me.hand.open.gaveUp))) return;
       me.hand.set = false;
       break;
 
@@ -206,6 +230,7 @@ function receive(t: Table, from: SeatIndex | null, m: ClientMessage | null, env:
 function hello(t: Table, m: Extract<ClientMessage, { type: 'hello' }>, env: Env, out: Step): void {
   if (m.version !== PROTOCOL_VERSION) return refuse(out, 'old-version');
   if (!m.name || !isFace(m.face)) return refuse(out, 'bad-message');
+  if (t.settings.open && !m.open) return refuse(out, 'old-version');
   let me = m.token ? t.seats.find((s) => s.token === m.token) : undefined;
   if (!me) {
     if (t.phase !== 'waiting') return refuse(out, 'started');
@@ -219,7 +244,7 @@ function hello(t: Table, m: Extract<ClientMessage, { type: 'hello' }>, env: Env,
     t.seats.sort((a, b) => a.seat - b.seat);
     t.owner ??= me.seat;
   }
-  Object.assign(me, { name: m.name, face: m.face, connected: true, heldUntil: null });
+  Object.assign(me, { name: m.name, face: m.face, connected: true, heldUntil: null, knowsOpen: !!m.open });
   out.welcome = { seat: me.seat, token: me.token };
   out.tell = true;
   advance(t, env);
@@ -271,8 +296,9 @@ function canStart(t: Table): boolean {
 }
 
 function startMatch(t: Table, env: Env): void {
-  for (const s of t.seats) Object.assign(s, { total: 0, tally: newTally() });
+  for (const s of t.seats) Object.assign(s, { total: 0, tally: newTally(), fantasy: false });
   t.round = 0;
+  delete t.dealer;
   deal(t, env);
 }
 
@@ -285,6 +311,11 @@ function deal(t: Table, { now, randomInt }: Env): void {
   for (const s of t.seats) {
     s.ready = false;
     if (s.returning) Object.assign(s, { away: false, returning: false });
+  }
+  if (t.settings.open) {
+    dealOpen(t, deck);
+    nextTurn(t, now);
+    return checkHost(t);
   }
   const each = cardsEach(t.settings, t.seats.filter((s) => !s.away).length);
   for (const s of t.seats) {
@@ -301,6 +332,8 @@ function advance(t: Table, env: Env): void {
     // Nobody plays on alone. A dropped player is still here while their seat is held.
     if (dealt.filter((s) => !s.away).length < MIN_PLAYERS) cutShort(t, env.now);
     else if (dealt.every((s) => s.hand!.set || s.away)) reveal(t, env.now);
+    // Whoever's turn it was has gone, or nobody else is left before Fantasyland.
+    else if (t.settings.open && t.turn != null && seatAt(t, t.turn)?.away !== false) nextTurn(t, env.now);
   }
   // After the last round there is nothing left to play, so that one runs on to the podium.
   if ((t.phase === 'showdown' || t.phase === 'standings') && t.round < t.settings.rounds && ableToPlay(t).length < MIN_PLAYERS) stop(t);
@@ -353,6 +386,7 @@ const isDone = ({ hand, away }: Seat): boolean => !!hand && (hand.set || (away &
 function cutShort(t: Table, now: number): void {
   if (t.seats.filter(isDone).length >= MIN_PLAYERS) return reveal(t, now, true);
   t.round--;
+  t.turn = null;
   for (const s of t.seats) Object.assign(s, { hand: null, ready: false });
   stop(t);
 }
@@ -360,6 +394,7 @@ function cutShort(t: Table, now: number): void {
 function reveal(t: Table, now: number, short = false): void {
   const dealt = t.seats.filter((s) => s.hand);
   const entries = dealt.map((s): Entry => {
+    if (s.hand!.open?.gaveUp) return { status: 'gave-up' };
     const rows = short && !isDone(s) ? null : rowsFromSpots(s.hand!.spots);
     return rows ? { status: 'played', rows } : { status: s.connected && !s.away && !short ? 'out-of-time' : 'sat-out' };
   });
@@ -369,7 +404,9 @@ function reveal(t: Table, now: number, short = false): void {
     rows: entries.map((e) => (e.status === 'played' ? e.rows : null)),
     result,
     before: dealt.map((s) => s.total),
+    ...(t.settings.open && { fantasy: nextHands(t, dealt, entries) }),
   };
+  t.turn = null;
   dealt.forEach((s, i) => {
     s.total += result.players[i]!.points;
     if (s.tally) count(s.tally, result.players[i]!);
@@ -389,7 +426,7 @@ function finish(t: Table): void {
 /** Play again: back in the waiting room, points at zero. Someone looking on while away stays away until they say they are back. */
 function backToWaiting(t: Table): void {
   t.seats = t.seats.filter((s) => s.connected || !s.away);
-  for (const s of t.seats) Object.assign(s, { returning: false, ready: false, total: 0 });
+  for (const s of t.seats) Object.assign(s, { returning: false, ready: false, total: 0, fantasy: false });
   Object.assign(t, { phase: 'waiting', round: 0, showdown: null, deadline: null });
 }
 
@@ -409,7 +446,11 @@ function wake(t: Table, env: Env, out: Step): void {
   if (out.tell) advance(t, env);
   if (t.deadline !== null && env.now >= endOf(t, t.deadline)) {
     out.tell = true;
-    if (t.phase === 'arranging') reveal(t, env.now);
+    if (t.phase === 'arranging' && t.settings.open) {
+      runOut(t);
+      nextTurn(t, env.now);
+      advance(t, env);
+    } else if (t.phase === 'arranging') reveal(t, env.now);
     else nextPhase(t, env);
   }
 }

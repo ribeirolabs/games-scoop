@@ -17,11 +17,28 @@ export interface TableSettings {
   bonuses: boolean;
   /** The most each player gets. One deck may not stretch that far: see `cardsEach`. */
   cards: Cards;
+  /** Open face, a few cards at a time. `clock` and `cards` then mean nothing. */
+  open: boolean;
+  /** Seconds for each turn of open face. See `isTurnClock`. */
+  turn: number;
 }
-export const DEFAULT_SETTINGS: TableSettings = { rounds: 10, clock: 90, seats: 4, bonuses: true, cards: 15 };
+export const DEFAULT_SETTINGS: TableSettings = { rounds: 10, clock: 90, seats: 4, bonuses: true, cards: 15, open: false, turn: 30 };
 
 export const isClock = (value: unknown): value is number =>
   Number.isInteger(value) && (value as number) >= CLOCK.min && (value as number) <= CLOCK.max && (value as number) % CLOCK.step === 0;
+
+/**
+ * Open face with friends is built and tested, and waits for Igor's yes: they play it alone first. While this is false no
+ * table can be set to it, neither in the menus nor by asking the server. true turns it on everywhere.
+ */
+export const OPEN_WITH_FRIENDS: boolean = false;
+
+/** Seconds for one turn of open face: a few cards, so much less than a whole hand. */
+export const TURN_CLOCK = { min: 15, max: 90, step: 5 } as const;
+export const isTurnClock = (value: unknown): value is number =>
+  Number.isInteger(value) && (value as number) >= TURN_CLOCK.min && (value as number) <= TURN_CLOCK.max && (value as number) % TURN_CLOCK.step === 0;
+/** Someone in Fantasyland arranges while the others take their turns. When those are done, this many turns are left. */
+export const FANTASY_TURNS = 3;
 
 const DECK_SIZE = 52;
 /** What a round really deals to each. Four players share one deck, so they get 13 whatever the setting. */

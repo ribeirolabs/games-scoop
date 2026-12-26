@@ -35,6 +35,7 @@ export function wrongRow({ rows }: Showdown, player: number): 0 | 1 | null {
   return r ? (compareHands(r[0], r[1]) > 0 ? 0 : 1) : null;
 }
 export function foulReason(showdown: Showdown, player: number): string {
+  if (!showdown.rows[player] && showdown.result.players[player]?.status === 'foul') return text.open.gaveUp;
   const row = wrongRow(showdown, player), t = text.showdown;
   return row === null ? t.notPlaced : row === 0 ? t.topBeatsMiddle : t.middleBeatsBottom;
 }

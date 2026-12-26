@@ -39,7 +39,7 @@ class Device {
   async playHand(n: number): Promise<void> {
     await expect(this.page.getByRole('heading', { name: en.solo.heading.one(n, 10) })).toBeAttached();
     const fill = this.button(en.arrange.fill);
-    await expect(fill).toHaveAttribute('aria-disabled', 'false');
+    await expect(fill).toBeEnabled();
     await fill.press('Enter');
     await this.button(en.arrange.set).click();
     await expect(this.page.locator('.result.done')).toBeVisible();

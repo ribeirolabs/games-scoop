@@ -5,7 +5,7 @@ import { useSettings } from '../settings.ts';
 import { signed, text } from '../text/index.ts';
 import { Reset } from '../art/icons.tsx';
 import './arrange.css';
-import { placed } from './arrangement.ts';
+import { loose, placed } from './arrangement.ts';
 import type { Rect } from './layout.ts';
 import { RunBoard } from './RunBoard.tsx';
 import { clockText } from './panel.ts';
@@ -42,22 +42,27 @@ export function ArrangeScreen(props: ArrangeProps) {
   const lines = (row: number): Rect => ({ x: x - 158 * k, y: at!.boardY + (93 * row - 43) * k, w: 316 * k, h: 86 * k });
   const middle: Rect = at ? { x: at.tables[0]!.x, y: at.boardY - 43 * k, w: at.tables.at(-1)!.x + at.tables.at(-1)!.w - at.tables[0]!.x, h: 272 * k } : { x: 0, y: 0, w: 0, h: 0 };
 
-  const waiting = phase === 'wait' && (!keys || others.length > 0); // alone on a computer the buttons stay, dark, until the result
+  // Open face: between your turns the button waits, dark, where it is. A hand of Fantasyland can be taken back, like any other.
+  const waiting = !(open?.round && !open.fantasy) && phase === 'wait' && (!keys || others.length > 0); // alone on a computer the buttons stay, dark, until the result
   const inBar = (r?: Rect) => (r && at ? { style: box({ ...r, x: r.x - at.bar.x, y: 0 }) } : {});
+  const fills = scene.fills && view.toPlace > 0 && !view.filling && phase !== 'wait';
   const main = waiting ? (
     onEdit && others.length > 0 && <button type="button" className="tb-button tb-edit" {...inBar(keys?.set)} disabled={!slow.length} onClick={scene.editHand}>{t.edit}</button>
   ) : (
-    <button type="button" className="tb-button tb-set" {...inBar(keys?.set)} disabled={!free || !view.complete || view.filling} onClick={scene.setHand}>{two ? t.setBoth : turns ? text.open.set(open!.place) : t.set}</button>
+    // One button for both: what is missing first, then set. It fills only while something has to go down.
+    <button type="button" className="tb-button tb-set" data-fill={fills || undefined} {...inBar(keys?.set)} disabled={!free || view.filling || (!fills && !view.complete)} onClick={fills ? scene.fill : scene.setHand}>
+      {fills ? t.fill : two ? t.setBoth : turns ? text.open.set(open!.place) : t.set}
+    </button>
   );
   const reset = turns ? text.open.takeBack : two ? t.resetBoth : t.reset;
   const by = view.sort === 'rank' ? 'suit' : 'rank'; // the button says what a press will do
-  const sort = (keys ? !waiting : phase !== 'wait' || wide) && (
+  const plain = (r: Rect, label: string, on: boolean, act: () => void) => <button type="button" className="tb-button" {...inBar(r)} aria-disabled={!on} onClick={() => { if (on) act(); }}>{label}</button>;
+  const showSort = keys ? !waiting : phase !== 'wait' || wide || turns;
+  const sort = showSort && (
     <button type="button" className="tb-button" {...inBar(keys?.sort)} disabled={!free || !view.cards.hand.length} onClick={() => scene.sortBy(by)}>{by === 'rank' ? t.byRank : t.bySuit}</button>
   );
-  // A computer has room for buttons that do what the holds do.
-  const plain = (r: Rect, label: string, on: boolean, act: () => void) => <button type="button" className="tb-button" {...inBar(r)} aria-disabled={!on} onClick={() => { if (on) act(); }}>{label}</button>;
-  // Elsewhere a hold means nothing to a keyboard or a screen reader, so they get unseen buttons, about where the gestures are.
-  // Neither is ever `disabled`: that would throw the keyboard's focus away.
+  // Elsewhere a hold means nothing to a keyboard or a screen reader, so they get an unseen button, about where the gesture is.
+  // It is never `disabled`: that would throw the keyboard's focus away.
   const key = (r: Rect, label: string, on: boolean, act: () => void) => (
     <button type="button" className="tb-key" style={box(r)} aria-label={label} aria-disabled={!on} onClick={act} />
   );
@@ -84,10 +89,9 @@ export function ArrangeScreen(props: ArrangeProps) {
             ))}
             <Spoken scene={scene} view={view} others={others} />
             {!keys && phase === 'play' && key(lines(0), reset, scene.canReset(), scene.askReset)}
-            {!keys && phase === 'play' && scene.fills && key(lines(2), t.fill, scene.canFill(), scene.fill)}
-            {view.asking && <AskReset ask={turns ? text.open.askReset : two ? t.askResetBoth : t.askReset} yes={turns ? text.open.takeBack : t.reset} at={box(middle)} answer={scene.answer} />}
+            {view.asking && <Asking {...(turns ? { ask: text.open.askReset, yes: text.open.takeBack } : { ask: two ? t.askResetBoth : t.askReset, yes: t.reset })} at={box(middle)} answer={scene.answer} />}
             {at.status && <div className="tb-status" style={box(at.status)}><Status view={view} others={others} open={open} /></div>}
-            {wide && phase === 'wait' && others.length > 0 && at.tray && (
+            {wide && phase === 'wait' && !open && others.length > 0 && at.tray && (
               <div className="tb-isset" style={box(at.tray)}>
                 <h2>{t.isSet}</h2>
                 {onEdit && slow.length > 0 && <p>{t.canChange(t.and(slow.map((o) => o.name)), slow.length > 1)}</p>}
@@ -98,7 +102,6 @@ export function ArrangeScreen(props: ArrangeProps) {
                 <div className="tb-status" {...inBar(waiting ? keys.waiting : keys.status)}><Status view={view} others={others} open={open} /></div>
                 {!waiting && plain(keys.reset, reset, scene.canReset(), scene.askReset)}
                 {sort}
-                {!waiting && scene.fills && plain(keys.fill, t.fill, scene.canFill(), scene.fill)}
                 {main}
               </div>
             ) : <div className="tb-bar" style={box(at.bar)}>
@@ -115,7 +118,7 @@ export function ArrangeScreen(props: ArrangeProps) {
 }
 
 /** A clock may be running, so this is small, in place, and gone with any tap beside it. */
-function AskReset({ ask, yes, at, answer }: { ask: string; yes: string; at: CSSProperties; answer(yes: boolean): void }) {
+function Asking({ ask, yes, at, answer }: { ask: string; yes: string; at: CSSProperties; answer(yes: boolean): void }) {
   const box = useRef<HTMLDivElement>(null), title = useId();
   useEffect(() => {
     const from = document.activeElement as HTMLElement | null;
@@ -144,19 +147,29 @@ const arranging = (others: ArrangeProps['others']) => others.filter((o) => !o.aw
 
 const soFar = (run: SoloRun) => t.run.short(run.total, run.bestRun ?? run.bestOne);
 
+/** What a turn asks, before the first card is down: how many go down, and how many out. After that, what is still missing. */
+function toDo({ cards }: TableView, { least, place, fixed, fantasy }: NonNullable<ArrangeProps['open']>, missing: number): string {
+  const came = cards.hand.length + loose(cards).length;
+  if (fantasy || cards.boards[0]!.filter(Boolean).length > fixed.length) return (least < place ? text.open.atLeast : t.toPlace)(missing);
+  return text.open.asks(least, place, came);
+}
+
 /** One line about what is going on. The most pressing thing wins. */
 function Status({ view, others, open }: { view: TableView; others: ArrangeProps['others']; open: ArrangeProps['open'] }): ReactNode {
-  const now = useNow(), slow = arranging(others), here = others.filter((o) => !o.away), lost = here.find((o) => !o.connected);
+  const now = useNow(), round = open?.round, slow = arranging(others), here = others.filter((o) => !o.away), lost = here.find((o) => !o.connected);
   if (view.phase === 'over') return <span data-warn>{t.timeUp}</span>;
   if (view.phase === 'deal') return null;
-  if (lost) {
+  // In open face their board says it, and your own turn matters more.
+  if (lost && !(round && view.phase === 'play')) {
     const left = (lost.heldUntil ?? 0) - now;
     return <><span data-warn>{t.lostSignal(lost.name)}</span>{left > 0 && <span>{t.seatHeld(clockText(left / 1000))}</span>}</>;
   }
+  if (open?.gaveUp) return <span>{text.open.gaveUp}{slow.length > 0 && `. ${t.waitingFor(t.and(slow.map((o) => o.name)))}`}</span>;
+  if (round && view.phase === 'wait') { const who = others.find((o) => o.seat === round.turn); return <span>{who ? text.open.turnOf(who.name) : t.waitingFor(t.and(slow.map((o) => o.name)))}</span>; }
   if (view.phase === 'wait') return others.length ? <span>{slow.length ? t.waitingFor(t.and(slow.map((o) => o.name))) : t.everyoneSet}</span> : null;
-  if (here.length && !slow.length) return <span data-warn>{t.waitingForYou(here.length === 1 ? here[0]!.name : null)}</span>;
+  if (here.length && !slow.length && (!round || open.fantasy)) return <span data-warn>{t.waitingForYou(here.length === 1 ? here[0]!.name : null)}</span>;
   const empty = view.toPlace;
-  if (open) return <><span>{open.fantasy ? text.open.fantasyland : text.open.turn(open.turn + 1, open.turns)}</span> <span data-warn={empty < 0 || undefined}>{empty > 0 ? t.toPlace(empty) : empty < 0 ? text.open.tooMany(-empty) : text.open.ready(view.cards.hand.length)}</span></>;
+  if (open) return <><span>{open.fantasy ? text.open.fantasyland : `${round ? `${text.open.you} ` : ''}${text.open.turn(open.turn + 1, open.turns)}`}</span> <span data-warn={empty < 0 || undefined}>{empty > 0 ? toDo(view, open, empty) : empty < 0 ? text.open.tooMany(-empty) : text.open.ready(view.cards.hand.length)}</span></>;
   return <span>{empty ? t.toPlace(empty) : t.allPlaced(view.cards.hand.length)}</span>;
 }
 

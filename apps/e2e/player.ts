@@ -48,6 +48,8 @@ export class Player {
     const secret = message.type !== 'table' || message.view.phase === 'arranging';
     if (secret) {
       const mine: string[] = message.type === 'table' ? (message.view.hand?.dealt ?? []) : [];
+      // Open face: also what is set for good, on boards everyone sees. Never anything of Fantasyland.
+      if (message.type === 'table') for (const s of message.view.seats) if (!s.fantasy) mine.push(...(s.board ?? []).filter((c) => c !== null));
       const others = (text.match(/\b[2-9TJQKA][shdc]\b/g) ?? []).filter((card) => !mine.includes(card));
       if (others.length) this.problems.push(`was sent cards that are not theirs: ${others.join(' ')}`);
     }

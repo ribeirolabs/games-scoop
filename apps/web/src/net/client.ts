@@ -43,7 +43,7 @@ export function connectTable({ url, me, token, socket: Socket = WebSocket }: Tab
   let comparing = false;
 
   /** This round's cards as the player last had them. */
-  let mine: { round: number; spots: Spots; set: boolean } | null = null;
+  let mine: { round: number; spots: Spots; set: boolean; turn?: number | undefined } | null = null;
   let arrangeSent = 0;
   /** The last arrangement the server has from us. */
   let arranged: Spots | null = null;
@@ -65,7 +65,7 @@ export function connectTable({ url, me, token, socket: Socket = WebSocket }: Tab
     socket.onopen = () => {
       if (ws !== socket) return;
       samples = [];
-      transmit({ type: 'hello', version: PROTOCOL_VERSION, token: token.get(), name: me.name, face: me.face });
+      transmit({ type: 'hello', version: PROTOCOL_VERSION, token: token.get(), name: me.name, face: me.face, open: true });
       ping();
     };
     socket.onmessage = (event) => {
@@ -201,7 +201,7 @@ export function connectTable({ url, me, token, socket: Socket = WebSocket }: Tab
   // ---- What the player did
 
   function forgetOld(view: TableView): void {
-    if (view.phase !== 'arranging' || mine?.round !== view.round || !isLegalPlacement(mine.spots, view.hand?.dealt ?? [])) mine = arranged = null;
+    if (view.phase !== 'arranging' || mine?.round !== view.round || mine.turn !== view.hand?.open?.turn || !isLegalPlacement(mine.spots, view.hand?.dealt ?? [])) mine = arranged = null;
     if (view.phase !== 'waiting') ready = null;
     if (!view.seats.find((s) => s.seat === view.you)?.away) back = false;
     if (view.phase !== seen?.phase || view.round !== seen.round) seen = null;
@@ -216,7 +216,7 @@ export function connectTable({ url, me, token, socket: Socket = WebSocket }: Tab
     const seat = view.seats.find((s) => s.seat === view.you);
     if (mine && seat && view.hand) {
       if (seat.set && !mine.set) transmit({ type: 'edit', round: view.round });
-      if (mine.set ? !seat.set : !sameSpots(mine.spots, view.hand.spots)) transmit({ type: mine.set ? 'set' : 'arrange', round: view.round, spots: mine.spots });
+      if (mine.set ? !seat.set : !sameSpots(mine.spots, view.hand.spots)) transmit({ type: mine.set ? 'set' : 'arrange', round: view.round, spots: mine.spots, ...(mine.turn !== undefined && { turn: mine.turn }) });
     }
     if (back && !seat?.returning) transmit({ type: 'back' });
     if (ready !== null) transmit({ type: 'ready', ready });
@@ -229,7 +229,7 @@ export function connectTable({ url, me, token, socket: Socket = WebSocket }: Tab
     if (!mine || mine.set || comparing || sameSpots(mine.spots, arranged)) return;
     arrangeSent = Date.now();
     arranged = mine.spots;
-    transmit({ type: 'arrange', round: mine.round, spots: mine.spots });
+    transmit({ type: 'arrange', round: mine.round, spots: mine.spots, ...(mine.turn !== undefined && { turn: mine.turn }) });
   }
 
   function send(message: ClientMessage): void {
@@ -244,7 +244,7 @@ export function connectTable({ url, me, token, socket: Socket = WebSocket }: Tab
 
       case 'arrange': {
         if (view?.phase !== 'arranging' || view.round !== message.round || mine?.set) return;
-        mine = { round: message.round, spots: [...message.spots], set: false };
+        mine = { round: message.round, spots: [...message.spots], set: false, turn: message.turn };
         change({ view: withMine(view) });
         const left = (view.deadline ?? Infinity) + state.clockOffset - Date.now();
         const wait = left < LAST_MOMENTS ? 0 : Math.min(arrangeSent + ARRANGE_EVERY - Date.now(), left - LAST_MOMENTS);
@@ -254,18 +254,18 @@ export function connectTable({ url, me, token, socket: Socket = WebSocket }: Tab
       }
 
       case 'set':
-        if (view?.phase !== 'arranging' || view.round !== message.round || message.spots.includes(null)) return;
+        if (view?.phase !== 'arranging' || view.round !== message.round || (message.turn === undefined && message.spots.includes(null))) return;
         // Carries every card, so it stands in for an `arrange` still waiting to go.
         clearTimeout(arrangeTimer);
         arrangeTimer = undefined;
         arranged = message.spots;
-        mine = { round: message.round, spots: [...message.spots], set: true };
+        mine = { round: message.round, spots: [...message.spots], set: true, turn: message.turn };
         change({ view: withMine(view) });
         break;
 
       case 'edit':
         if (view?.phase !== 'arranging' || view.round !== message.round) return;
-        mine = { round: message.round, spots: mine?.spots ?? view.hand?.spots ?? [], set: false };
+        mine = { round: message.round, spots: mine?.spots ?? view.hand?.spots ?? [], set: false, turn: view.hand?.open?.turn };
         break;
 
       case 'next': {

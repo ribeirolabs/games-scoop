@@ -5,7 +5,7 @@ import { DECK, shuffle } from 'poker-hands';
 import { readJson, writeJson } from '../settings.ts';
 import { countRun } from '../xp/store.ts';
 import type { HandOrder } from '../contracts.ts';
-import { arrange, deal, endTurn, finish, forgetBests, GAMES, OPEN_CARDS, isLast, keepHand, lengthOf, newRun, NO_RECORDS, type Game, type Mode, type Records, type Run } from './run.ts';
+import { arrange, deal, endTurn, finish, forgetBests, GAMES, giveUp, OPEN_CARDS, isLast, keepHand, lengthOf, newRun, NO_RECORDS, type Game, type Mode, type Records, type Run } from './run.ts';
 
 /**
  * Runs and records as kept on the device. Every change is saved before anything is drawn.
@@ -81,10 +81,13 @@ export function clearRun(game: Game): void {
   if (next) keepWaiting(waiting.filter((run) => run !== next));
   save(game, next);
 }
-export function setHand(game: Game, dealId: string, boards: Spots[]): void {
+export const setHand = (game: Game, dealId: string, boards: Spots[]): void => end(game, dealId, (run, kept) => finish(run, kept, boards));
+/** Open face: a foul, at once. */
+export const giveUpHand = (game: Game, dealId: string): void => end(game, dealId, (run, kept) => giveUp(run, kept, dealId));
+function end(game: Game, dealId: string, how: (run: Run, records: Records) => { run: Run; records: Records }): void {
   const { cards } = game, was = readRun(game);
   if (was?.deal?.id !== dealId) return;
-  const now = finish(was, records[cards], boards);
+  const now = how(was, records[cards]);
   if (now.run === was) return;
   if (now.records !== records[cards]) writeJson(recordsKey(cards), (records[cards] = now.records));
   save(game, now.run);
