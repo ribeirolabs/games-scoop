@@ -25,21 +25,46 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with: { path: apps/web/dist }
 
-  # Four browsers, one table, a whole match. About 4 minutes.
-  match:
+  # The tests in real browsers, on several machines at once. Each group takes 3 to 4 minutes; one after the other it was 14.
+  # A new spec file goes to the last group by itself. All groups finish, so one run shows everything that is wrong.
+  browsers:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { group: match, files: match.spec.ts }
+          - { group: fit, files: fit.spec.ts }
+          - { group: sync, files: sync.spec.ts music.spec.ts settings.spec.ts }
+          - { group: rest, not: match fit sync music settings }
+    name: browsers (${{ matrix.group }})
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run e2e
+      - name: Test
+        env: { FILES: '${{ matrix.files }}', NOT: '${{ matrix.not }}' }
+        run: |
+          if [ -z "$FILES" ]; then
+            FILES=$(cd apps/e2e && for f in *.spec.ts; do case " $NOT " in *" ${f%.spec.ts} "*) ;; *) echo "$f" ;; esac; done)
+          fi
+          echo "$FILES"
+          npm run e2e -w @scoop/e2e -- $FILES
       - uses: actions/upload-artifact@v4
         if: failure()
-        with: { name: screens, path: apps/e2e/test-results, if-no-files-found: ignore }
+        with: { name: 'screens-${{ matrix.group }}', path: apps/e2e/test-results, if-no-files-found: ignore }
+
+  # One answer for all of them.
+  match:
+    needs: browsers
+    if: always() && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.browsers.result }}" = success
 
   pages:
     needs: check
