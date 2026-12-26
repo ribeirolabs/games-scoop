@@ -61,6 +61,14 @@ export interface ArrangeProps {
   others: SeatView[];
   /** Shown above the table, such as "Round 4 of 10". */
   heading: string;
+  /** The same on the table, where there is little room: "Round 4/10". `longest` is how many letters it gets by the end, so that its size does not change on the way. */
+  short: { heading: string; longest: number };
+  /**
+   * Alone, with special cards: where the line of text and the button begin, in screen pixels from the left edge, so 12 with none in the
+   * corner. On a computer and a phone on its side any number makes room under the board, for the whole run.
+   * Left out, there are no special cards. May change at any time.
+   */
+  barFrom?: number | undefined;
   /** Alone: how the run is going. */
   run?: SoloRun;
   /** Every change, unthrottled. */

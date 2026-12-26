@@ -100,7 +100,7 @@ test.describe('on a phone', () => {
     await ready(page);
     await expect(inHand(page)).toHaveCount(14);
     await expect(page.locator('.tb-status')).toContainText(t.fantasyland);
-    await hold(inHand(page).first()); // dealt at once, so holding fills it
+    await button(page, en.arrange.fill).tap(); // dealt at once, so it can be filled
     await expect(button(page, en.arrange.set)).toBeEnabled();
     await expect(inHand(page)).toHaveCount(1);
     await button(page, en.arrange.set).tap();

@@ -50,7 +50,7 @@ function Arrange({ of: it }: { of: Arranging }) {
   const { done } = it;
   return (
     <ArrangeScreen
-      dealId="social" {...now} clock={90} isSet={false} me={{ name: '', face: 'you', total: it.total ?? 0 }} heading={it.heading}
+      dealId="social" {...now} clock={90} isSet={false} me={{ name: '', face: 'you', total: it.total ?? 0 }} heading={it.heading} short={{ heading: it.heading.replace(' of ', '/'), longest: 11 }}
       {...(done ? { run: { done, of: it.of ?? 10, total: done.reduce((a, b) => a + b, 0), bestOne: Math.max(it.best ?? 0, ...done), bestRun: null } } : {})}
       onArrange={() => {}} onSet={() => {}} onMenu={() => {}}
     />
