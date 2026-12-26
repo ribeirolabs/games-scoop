@@ -1,6 +1,6 @@
 # Up your sleeve
 
-Special cards for a solo run, and the table around them. **Approved by Igor on 26 December 2026** ("Loved the changes!", asked whether this is the table to build). Not in the game yet. What Igor has not decided is at the end, under "Still open".
+Special cards for a solo run, and the table around them. **Approved by Igor on 26 December 2026** ("Loved the changes!", asked whether this is the table to build). Not in the game yet. The second part, from "Open face, the streak, and starting a run" on, was approved later the same day. What Igor has not decided is at the end, under "Still open".
 
 Lengths are CSS pixels on a phone of 393 by 852 with 59 px free at the top and 34 at the bottom, unless it says otherwise. `kit.mjs` and the top of `mix.mjs` have every number.
 
@@ -97,8 +97,8 @@ Not drawn, only described. Springs, sparks and shake as in `feel/`, sounds from 
 
 **Less motion:** no shake, freeze, rays or flying. Cards appear in place, fewer sparks, the meter shows only its end, one short sound for each step.
 
-## Shown to Igor, waiting for a yes
-**Do not build these yet.** Igor said of the four open face cards "I like both 4. Let's do that", and asked for the streak: "you should get bonuses for streaks without file because it's easier to file on OpenFace" (dictated, "file" is "foul"). The pictures, the texts and the streak's numbers are a proposal.
+## Open face, the streak, and starting a run
+**Approved by Igor on 26 December 2026** ("Go ahead. Let me know when it's live", asked whether these can be built as drawn). Igor asked for the streak because it is easier to foul in open face. Its numbers are a first guess, to be tuned after playing.
 
 ### Special cards in open face (`mix-open.png`, `open-play-1.png`, `open-play-2.png`)
 The same corner, meter, pick and taps. Only these four and the blank come up there.
