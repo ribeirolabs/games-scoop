@@ -11,6 +11,8 @@ What the design needs. The technology is a suggestion, so check current docs and
 
 Before the showdown a client receives its own cards and, for the others, only a count of placed cards, whether they are set, and whether they are connected. Never send other cards "hidden": anyone can read them. The cards a player leaves out are never sent to anyone else, not at the showdown either.
 
+**Open face** has one exception: the cards a player has set for good are on the board everyone is sent (`SeatView.board`). For Fantasyland that board stays empty and only a count goes out. A player is not even sent their own next cards before it is their turn, and a discard is gone from every message, also theirs, once the turn is over. The server deals the whole round at the start and keeps the rest to itself (`packages/engine/src/open.ts`). A game from before open face is told to reload when it wants to sit at such a table, and the host cannot switch to it while someone with one is seated.
+
 ## A table's life
 ```
 waiting → arranging → showdown → standings → arranging … → finished

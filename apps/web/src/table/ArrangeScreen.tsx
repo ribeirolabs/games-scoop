@@ -42,7 +42,8 @@ export function ArrangeScreen(props: ArrangeProps) {
   const lines = (row: number): Rect => ({ x: x - 158 * k, y: at!.boardY + (93 * row - 43) * k, w: 316 * k, h: 86 * k });
   const middle: Rect = at ? { x: at.tables[0]!.x, y: at.boardY - 43 * k, w: at.tables.at(-1)!.x + at.tables.at(-1)!.w - at.tables[0]!.x, h: 272 * k } : { x: 0, y: 0, w: 0, h: 0 };
 
-  const waiting = phase === 'wait' && (!keys || others.length > 0); // alone on a computer the buttons stay, dark, until the result
+  // Open face: between your turns the button waits, dark, where it is. A hand of Fantasyland can be taken back, like any other.
+  const waiting = !(open?.round && !open.fantasy) && phase === 'wait' && (!keys || others.length > 0); // alone on a computer the buttons stay, dark, until the result
   const inBar = (r?: Rect) => (r && at ? { style: box({ ...r, x: r.x - at.bar.x, y: 0 }) } : {});
   const main = waiting ? (
     onEdit && others.length > 0 && <button type="button" className="tb-button tb-edit" {...inBar(keys?.set)} disabled={!slow.length} onClick={scene.editHand}>{t.edit}</button>
@@ -51,7 +52,7 @@ export function ArrangeScreen(props: ArrangeProps) {
   );
   const reset = turns ? text.open.takeBack : two ? t.resetBoth : t.reset;
   const by = view.sort === 'rank' ? 'suit' : 'rank'; // the button says what a press will do
-  const sort = (keys ? !waiting : phase !== 'wait' || wide) && (
+  const sort = (keys ? !waiting : phase !== 'wait' || wide || (open?.round && !open.fantasy)) && (
     <button type="button" className="tb-button" {...inBar(keys?.sort)} disabled={!free || !view.cards.hand.length} onClick={() => scene.sortBy(by)}>{by === 'rank' ? t.byRank : t.bySuit}</button>
   );
   // A computer has room for buttons that do what the holds do.
@@ -87,7 +88,7 @@ export function ArrangeScreen(props: ArrangeProps) {
             {!keys && phase === 'play' && scene.fills && key(lines(2), t.fill, scene.canFill(), scene.fill)}
             {view.asking && <AskReset ask={turns ? text.open.askReset : two ? t.askResetBoth : t.askReset} yes={turns ? text.open.takeBack : t.reset} at={box(middle)} answer={scene.answer} />}
             {at.status && <div className="tb-status" style={box(at.status)}><Status view={view} others={others} open={open} /></div>}
-            {wide && phase === 'wait' && others.length > 0 && at.tray && (
+            {wide && phase === 'wait' && !open && others.length > 0 && at.tray && (
               <div className="tb-isset" style={box(at.tray)}>
                 <h2>{t.isSet}</h2>
                 {onEdit && slow.length > 0 && <p>{t.canChange(t.and(slow.map((o) => o.name)), slow.length > 1)}</p>}
@@ -146,17 +147,19 @@ const soFar = (run: SoloRun) => t.run.short(run.total, run.bestRun ?? run.bestOn
 
 /** One line about what is going on. The most pressing thing wins. */
 function Status({ view, others, open }: { view: TableView; others: ArrangeProps['others']; open: ArrangeProps['open'] }): ReactNode {
-  const now = useNow(), slow = arranging(others), here = others.filter((o) => !o.away), lost = here.find((o) => !o.connected);
+  const now = useNow(), round = open?.round, slow = arranging(others), here = others.filter((o) => !o.away), lost = here.find((o) => !o.connected);
   if (view.phase === 'over') return <span data-warn>{t.timeUp}</span>;
   if (view.phase === 'deal') return null;
-  if (lost) {
+  // In open face their board says it, and your own turn matters more.
+  if (lost && !(round && view.phase === 'play')) {
     const left = (lost.heldUntil ?? 0) - now;
     return <><span data-warn>{t.lostSignal(lost.name)}</span>{left > 0 && <span>{t.seatHeld(clockText(left / 1000))}</span>}</>;
   }
+  if (round && view.phase === 'wait') { const who = others.find((o) => o.seat === round.turn); return <span>{who ? text.open.turnOf(who.name) : t.waitingFor(t.and(slow.map((o) => o.name)))}</span>; }
   if (view.phase === 'wait') return others.length ? <span>{slow.length ? t.waitingFor(t.and(slow.map((o) => o.name))) : t.everyoneSet}</span> : null;
-  if (here.length && !slow.length) return <span data-warn>{t.waitingForYou(here.length === 1 ? here[0]!.name : null)}</span>;
+  if (here.length && !slow.length && (!round || open.fantasy)) return <span data-warn>{t.waitingForYou(here.length === 1 ? here[0]!.name : null)}</span>;
   const empty = view.toPlace;
-  if (open) return <><span>{open.fantasy ? text.open.fantasyland : text.open.turn(open.turn + 1, open.turns)}</span> <span data-warn={empty < 0 || undefined}>{empty > 0 ? t.toPlace(empty) : empty < 0 ? text.open.tooMany(-empty) : text.open.ready(view.cards.hand.length)}</span></>;
+  if (open) return <><span>{open.fantasy ? text.open.fantasyland : `${round ? `${text.open.you} ` : ''}${text.open.turn(open.turn + 1, open.turns)}`}</span> <span data-warn={empty < 0 || undefined}>{empty > 0 ? t.toPlace(empty) : empty < 0 ? text.open.tooMany(-empty) : text.open.ready(view.cards.hand.length)}</span></>;
   return <span>{empty ? t.toPlace(empty) : t.allPlaced(view.cards.hand.length)}</span>;
 }
 

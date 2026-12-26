@@ -136,7 +136,7 @@ test('the end of a run says what it gave, and does not play it again', async ({ 
 });
 
 for (const wins of [true, false]) test(`with friends: the last round, then a match ${wins ? 'won' : 'lost'}`, async ({ browser }) => {
-  const film: FilmTable = { seed: 26, settings: { rounds: 5, clock: 60, seats: 2, bonuses: true, cards: 13 }, round: 5, totals: wins ? [200, -200] : [-200, 200], me: { name: 'Igor', face: 'you' }, friends: [{ name: 'Rafa', face: 'rafa', pace: 1 }] };
+  const film: FilmTable = { seed: 26, settings: { rounds: 5, clock: 60, seats: 2, bonuses: true, cards: 13, open: false, turn: 30 }, round: 5, totals: wins ? [200, -200] : [-200, 200], me: { name: 'Igor', face: 'you' }, friends: [{ name: 'Rafa', face: 'rafa', pace: 1 }] };
   const page = await open(browser, { video: film, 'scoop.player': { name: 'Igor', face: 'you' }, 'scoop.tables': ['K7Q2'], 'scoop.xp': xp(20) }, SIZES['a computer']);
   await page.goto(`${url}#/dev/video`);
   await page.locator('.home-title').waitFor();

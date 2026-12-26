@@ -125,7 +125,17 @@ export const en = {
     hintReset: 'Hold the table to take them back',
     /** Under a hand that opens it. */
     next: 'Next hand',
+    /** On the dealer's name. */
+    dealer: 'D',
+    turnOf: (name: string) => `${name}’s turn`, waitFantasy: 'Waiting for Fantasyland',
+    you: 'Your turn.',
+    /** In the table settings and the waiting room: which form is played. */
+    form: (players: number) => (players > 3 ? '1 card a turn' : '3 cards a turn'),
+    formSay: (seats: number) => (seats > 3 ? 'Four players: 5 cards, then 1 at a time, all placed. With two or three: 3 at a time, place 2, leave 1 out.' : '5 cards, then 3 at a time: place 2 and leave 1 out. One player after the other.'),
+    formNow: { pineapple: 'Three cards a turn now: place 2, leave 1 out.', standard: 'Four players now, so one card a turn.' },
+    toFantasy: (names: string) => `Fantasyland next: ${names}`,
     // Read aloud
+    hasSet: (name: string, cards: string) => `${name}: ${cards}`, board: (row: string, cards: string) => `${row}: ${cards}`, noCards: 'empty',
     areSet: 'Cards set', stays: (card: string) => `set, ${card}`, nextAloud: 'The next hand is in Fantasyland',
   },
 
@@ -249,7 +259,7 @@ export const en = {
     },
     table: {
       fresh: 'New table', yours: 'Your table', open: 'Open',
-      rounds: 'Rounds', clock: 'Clock for each hand', seats: 'Seats', bonuses: 'Bonus points', cards: 'Cards each',
+      rounds: 'Rounds', clock: 'Clock for each hand', turn: 'Clock for each turn', game: 'The game', atOnce: 'All at once', openFace: 'Open face', seats: 'Seats', bonuses: 'Bonus points', cards: 'Cards each',
       less: 'Less time', more: 'More time',
       clockAloud: (minutes: number, seconds: number) => [minutes && `${minutes} minute${minutes === 1 ? '' : 's'}`, seconds && `${seconds} seconds`].filter(Boolean).join(' '),
       on: 'On', off: 'Off',
@@ -275,7 +285,7 @@ export const en = {
       title: 'Waiting room', leave: 'Leave', code: 'Table code', copy: 'Copy invite link', copied: 'Link copied', copyFailed: 'Copy it by hand', share: 'Share',
       shareText: 'Thirteen cards, three rows. Sit down.',
       ready: 'Ready', getting: 'Getting ready', hostReady: 'Ready, your table', host: 'Ready, the host', openSeat: 'Open seat', lost: 'Lost signal',
-      rounds: (rounds: number, clock: string) => `${rounds} rounds, ${clock} a hand`, roundsShort: (rounds: number, clock: string) => `${rounds} rounds, ${clock}`,
+      rounds: (rounds: number, clock: string) => `${rounds} rounds, ${clock} a hand`, roundsShort: (rounds: number, clock: string) => `${rounds} rounds, ${clock}`, turns: (rounds: number, clock: string) => `${rounds} rounds, ${clock} a turn`,
       cards: (each: number) => `${each} cards each`,
       /** The deck is short of the setting: with everyone here now, or once the last seats fill. */
       cardsNow: (each: number, players: number) => `${each} cards with ${players} players`,
@@ -309,7 +319,7 @@ export const en = {
       which: 'The game', closed: 'All at once', open: 'Open face',
       openSteps: [
         { title: 'Five cards first', say: 'Place all five, in any row: 3 on top, 5 in the middle, 5 at the bottom. A card you have set stays where it is.' },
-        { title: 'Then three at a time', say: 'Place two and leave one out, four times. Then all 13 are down. Rows, fouls, points and bonuses are the same as ever.' },
+        { title: 'Then three at a time', say: 'Place two and leave one out, four times. With four players it is one at a time, and all are placed. Rows, fouls, points and bonuses are the same as ever.' },
         { title: 'Fantasyland', say: 'Queens or better on top, and no foul: your next hand comes all at once, 14 cards for 13 spots. Three of a kind on top or four at the bottom, and you stay.' },
       ],
       comes: 'Three come', placed: 'two go down', out: 'one goes out',
