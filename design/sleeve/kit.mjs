@@ -49,18 +49,27 @@ const swap = async (page, file, changes) => page.route(new RegExp(`/${file.repla
   await route.fulfill({ response: got, body });
 });
 /** A picture of a dev page. `over` gets the size and where the game put things, in pixels. */
-export async function shot({ w = 393, h = 852, safe = [59, 34], hash, taps = [], over, layout = [], wait = 6500, css = '', scale = 2, frame = true, act }) {
+const waiting = []; let running = 0;
+/** Four at a time: more and the deals are not done in time. */
+export async function shot(what) {
+  if (running >= 4) await new Promise((go) => waiting.push(go));
+  running++;
+  try { return await one(what); } finally { running--; waiting.shift()?.(); }
+}
+async function one({ w = 393, h = 852, safe = [59, 34], hash, taps = [], over, layout = [], wait = 6500, css = '', scale = 2, frame = true, act, texts = [], deal = [] }) {
   const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: scale, hasTouch: true, isMobile: w < 900 });
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   if (layout.length) await swap(page, 'layout.ts', layout);
-  await swap(page, 'en.ts', [['Hold your hand to fill the rest', '']]);
+  if (deal.length) await swap(page, 'table.demo.tsx', deal);
+  await swap(page, 'en.ts', [['Hold your hand to fill the rest', ''], ...texts]);
   await page.goto(`${HOME}#/${hash}`);
   await page.addStyleTag({ content: `.tb{padding:${safe[0]}px 0 ${safe[1]}px!important}${css}` });
   await page.evaluate(() => dispatchEvent(new Event('resize')));
   await page.waitForTimeout(wait);
-  for (const [x, y] of taps) { await page.touchscreen.tap(x, y); await page.waitForTimeout(700); }
+  for (const [x, y] of taps) { await page.mouse.click(x, y); await page.waitForTimeout(700); }
   if (act) await act(page);
-  const box = await page.evaluate(() => Object.fromEntries(['.tb-you', '.tb-guide', '.tb-bar', '.tb-status', '.tb-set'].map((q) => { const r = document.querySelector(q)?.getBoundingClientRect(); return [q.slice(4), r && { x: r.x, y: r.y, w: r.width, h: r.height }]; })));
+  const box = await page.evaluate(() => Object.fromEntries(['.tb-you', '.tb-guide', '.tb-bar', '.tb-status', '.tb-set'].map((q) => { const r = document.querySelector(q)?.getBoundingClientRect(); return [q.slice(4), r && { x: r.x, y: r.y, w: r.width, h: r.height }]; }).concat([['hand', window.handBox]])));
+  if (box.hand) { box.hand.y += safe[0]; } box.top = safe[0];
   await page.evaluate((html) => document.body.insertAdjacentHTML('beforeend', `<div style="position:fixed;inset:0;z-index:99;overflow:hidden;color:#f6ead0;font:20px/1.1 'Jersey 10'">${html}</div>`), over(box, w, h) + (frame && safe[0] ? phone(w, h) : ''));
   await page.waitForTimeout(300);
   const png = await page.screenshot(); await page.close();
