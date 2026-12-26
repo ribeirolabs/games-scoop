@@ -1,8 +1,38 @@
-.xp { display: flex; align-items: center; gap: 12px; min-height: 24px; font-size: 20px; line-height: 22px; white-space: nowrap; }
+.xp, .xp-line { display: flex; align-items: center; gap: 12px; }
+.xp { position: relative; min-height: 24px; font-size: 20px; line-height: 22px; white-space: nowrap; }
 .xp b, .xp-corner b { font-weight: 400; color: var(--gold-lit); }
 .xp-hidden { visibility: hidden; }
-.xp-bar { display: block; flex: 1; height: 8px; background: var(--panel-shade); }
+.xp > .unseen { visibility: visible; }
+.xp b.quiet { color: var(--quiet); }
+/* Over the place of what opened, until that shows. */
+.xp-line { visibility: visible; position: absolute; inset: 0; }
+.xp-bar { position: relative; display: block; flex: 1; height: 8px; background: var(--panel-shade); }
 .xp-bar i { display: block; height: 100%; background: var(--gold); }
+.xp-bar .xp-old { position: absolute; left: 0; top: 0; }
+.xp-filling .xp-bar i:not(.xp-old) { background: var(--cream); }
+
+/* All the words it will ever hold lie on top of each other, so it is as wide as the widest. */
+.xp-steady { display: grid; }
+.xp-steady > * { grid-area: 1 / 1; font-style: normal; }
+.xp-steady > i { visibility: hidden; }
+.xp-line .xp-level-now { text-align: right; }
+
+/* A new level: the full bar blinks, its number jumps out and a few squares fly off. */
+.xp-up .xp-bar { box-shadow: 0 0 0 4px var(--gold-lit); animation: xp-blink .26s steps(1) 2; }
+.xp-up .xp-level-now { color: var(--gold-lit); }
+.xp-line.xp-up .xp-level-now .xp-steady > span { transform-origin: right center; animation: xp-jump .3s steps(6) both; }
+/* The corner has words right above it. */
+.xp-corner.xp-up > .xp-level-now { transform-origin: right 80%; animation: xp-hop .3s steps(6) both; }
+.xp-corner.xp-up .xp-bar { box-shadow: 0 0 0 2px var(--gold-lit); }
+.xp-up .xp-bar::after { content: ''; position: absolute; right: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; animation: xp-fly .42s steps(7) both; }
+@keyframes xp-blink { 50% { filter: brightness(.6) sepia(1) saturate(3); } }
+@keyframes xp-jump { from { transform: scale(1); } 40% { transform: scale(1.7); } to { transform: scale(1.35); } }
+@keyframes xp-hop { 40% { transform: scale(1.3); } to { transform: scale(1.15); } }
+@keyframes xp-fly {
+  from { box-shadow: 0 0 var(--cream), 0 0 var(--gold), 0 0 var(--gold-lit), 0 0 var(--gold), 0 0 var(--cream), 0 0 var(--gold-lit), 0 0 var(--gold), 0 0 var(--cream); }
+  to { box-shadow: -64px -22px var(--cream), -40px 24px var(--gold), -22px -34px var(--gold-lit), -6px 30px transparent, 10px -28px var(--cream), 26px 28px var(--gold-lit), 44px -32px var(--gold), 66px 20px transparent; }
+}
+
 /* The cream border is part of the card, not of the picture. */
 .xp-back { display: block; width: 38px; height: 56px; box-shadow: 0 0 0 2px var(--cream); image-rendering: pixelated; }
 
