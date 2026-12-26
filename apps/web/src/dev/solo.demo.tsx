@@ -7,10 +7,11 @@ import { RunEndScreen } from '../solo/RunEndScreen.tsx';
 import { readCards } from '../solo/records.ts';
 import { deal, endTurn, finish, giveUp, lengthOf, newRun, NO_RECORDS, OPEN_CARDS, openTurn, planOf, type Mode, type Records, type Run } from '../solo/run.ts';
 import { SoloGame } from '../solo/SoloGame.tsx';
+import { countRun } from '../xp/store.ts';
 
 /**
  * `#/dev/solo` lists every state, `#/dev/solo/record` opens one. "Play" is the real thing and saves like the game does.
- * The rest is made up and saves nothing.
+ * The rest is made up and saves nothing, except with `/xp` behind it: that counts the hands like the game does, for the line that says so.
  */
 const H = {
   record: '4c 4s 2c Ts Th Td 7c 7h Ks Kh Kd Qs Qd', // 18
@@ -82,6 +83,8 @@ const SLEEVES: Record<string, () => { run: Run; records: Records }> = {
   'sleeve-none': () => special([H.six, H.fourteen, H.royal], []),
   'sleeve-double': () => special([H.six, H.royal], ['look'], true),
   'sleeve-foul': () => special([H.foul, H.foul], ['sweep'], true),
+  'sleeve-record': () => special([H.six, H.fourteen, H.royal], [], false, 40),
+  'sleeve-record-held': () => special([H.six, H.royal], ['sweep', 'change'], true, 40),
   'sleeve-last': () => special(Array.from({ length: 10 }, (_, i) => [H.six, H.record][i % 2]!), ['look', 'more']),
   'sleeve-open': () => specialOpen([H.six, H.fourteen, H.record], ['slip', 'rewind']),
   'sleeve-open-fantasy': () => specialOpen([H.six, H.fourteen], ['found', 'fresh']),
@@ -91,8 +94,8 @@ function specialOpen(hands: string[], held: Special[]): { run: Run; records: Rec
   const { run, records } = opened(hands, bestOpen(30, 84));
   return { run: { ...run, mode: 'opensleeve', sleeve: { step: 9, held, passed: 1, more: false, win: null } }, records: { ...records, opensleeve: { bestHand: 30, bestRun: 84 } } };
 }
-function special(hands: string[], held: Special[], double = false): { run: Run; records: Records } {
-  let run = newRun({ mode: 'sleeve', cards: 13 }, `demo-${Math.random()}`), records: Records = { ...NO_RECORDS, sleeve: { bestHand: 230, bestRun: 484 } };
+function special(hands: string[], held: Special[], double = false, best = 230): { run: Run; records: Records } {
+  let run = newRun({ mode: 'sleeve', cards: 13 }, `demo-${Math.random()}`), records: Records = { ...NO_RECORDS, sleeve: { bestHand: best, bestRun: 484 } };
   for (const [i, hand] of hands.entries()) {
     run = deal(run, cards(hand));
     if (double && i === hands.length - 1) run = { ...run, deal: { ...run.deal!, double } };
@@ -131,6 +134,10 @@ export default function SoloDemo() {
 }
 
 function Fixed({ make, children }: { make: () => { run: Run; records: Records }; children: (s: { run: Run; records: Records }) => ReactNode }) {
-  const [state] = useState(make);
+  const [state] = useState(() => {
+    const made = make();
+    if (location.hash.endsWith('/xp')) countRun(made.run);
+    return made;
+  });
   return children(state);
 }

@@ -21,7 +21,7 @@ export interface SharedBoard {
   mark: string | null;
 }
 export interface Shared {
-  /** Beside the points: "A new best hand", "Round won", "Foul", or just "points". */
+  /** Beside the points: "New best hand", "Round won", "Foul", or just "points". */
   label: string;
   points: string;
   boards: SharedBoard[];

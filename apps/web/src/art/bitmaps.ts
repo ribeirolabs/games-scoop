@@ -527,6 +527,20 @@ export const BITMAPS = art({
   },
   /** New: everything back to the hand. */
   /** Three lines: the menu. */
+  home: {
+    ink: { '#': '#f6ead0' },
+    rows: [
+      '....#....',
+      '...###...',
+      '..#####..',
+      '.#######.',
+      '#########',
+      '.#######.',
+      '.###.###.',
+      '.###.###.',
+      '.###.###.',
+    ],
+  },
   menu: {
     ink: { '#': '#f6ead0' },
     rows: [

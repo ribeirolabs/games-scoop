@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { createServer, type ViteDevServer } from 'vite';
 import { en } from '../web/src/text/en.ts';
+import { xpFor } from '../web/src/xp/xp.ts';
 
 /**
  * Every button whole, and clear of the status bar, the island and the home indicator. The screens come from the demos
@@ -12,6 +13,10 @@ const SIZES: Record<string, Size> = {
   // iOS puts the page under the status bar here, so there is no inset at the top and 59 less to use: the screen is 393x852.
   'iPhone, from its icon': { width: 393, height: 793, bottom: 34, icon: true },
   'iPhone, the whole screen': { width: 393, height: 852, top: 59, bottom: 34 },
+  // Pro, from 16 on. With special cards the page ends where their button begins, so there every pixel counts.
+  'iPhone Pro, from its icon': { width: 402, height: 874, top: 62, bottom: 34, icon: true },
+  'iPhone Pro, the whole screen': { width: 402, height: 874, top: 62, bottom: 34 },
+  'iPhone Max': { width: 440, height: 956, top: 62, bottom: 34 },
   'iPhone 14': { width: 390, height: 844, top: 47, bottom: 34 },
   'iPhone SE': { width: 375, height: 667, top: 20 },
   'iPhone SE, in Safari': { width: 375, height: 553 },
@@ -27,8 +32,8 @@ const SIZES: Record<string, Size> = {
   'a large computer': { width: 1920, height: 1080 },
 };
 
-interface Screen { at: string; /** Where to go from there. */ then?: string; /** Pressed once it is ready, one after the other. */ press?: string | string[]; /** There once the screen has settled. */ ready: string; buttons: string; /** Nothing to scroll. */ still?: string; /** This may scroll on a small phone, but not from 393 by 793 up. Its buttons are whole once they are in sight. */ scrolls?: string; /** Forms scroll when the phone is on its side. */ upright?: boolean; /** With a card back just unlocked, or a back and all the places at once. */ unlock?: 'one' | 'many'; /** Where the table stands. */ room?: string; /** Share is there, clear of the points. */ share?: boolean }
-const result = { ready: '.result.done', buttons: '.page button', still: '.page', share: true }, end = { ready: '.run-end.done', buttons: '.page button', still: '.page' };
+interface Screen { at: string; /** Where to go from there. */ then?: string; /** Pressed once it is ready, one after the other. */ press?: string | string[]; /** There once the screen has settled. */ ready: string; buttons: string; /** Nothing to scroll. */ still?: string; /** This may scroll on a small phone, but not from 393 by 793 up. Its buttons are whole once they are in sight. */ scrolls?: string; /** Forms scroll when the phone is on its side. */ upright?: boolean; /** With a card back just unlocked, or a back and all the places at once. */ unlock?: 'one' | 'many'; /** Where the table stands. */ room?: string; /** Share is there, clear of the points. */ share?: boolean; /** The line of the experience is there, with its words. */ xp?: boolean }
+const result = { ready: '.result.done', buttons: '.page button', still: '.page', share: true, xp: true }, end = { ready: '.run-end.done', buttons: '.page button', still: '.page', xp: true };
 const live = { ready: '.st-button:not(.st-share)', buttons: '.st-button, .menu-key, .away-bar .key' };
 const SCREENS: Record<string, Screen> = {
   'one hand': { at: 'solo/record', ...result },
@@ -55,7 +60,7 @@ const SCREENS: Record<string, Screen> = {
   'standings, many points': { at: 'standings/22/clean', ...live, share: true },
   'standings, many new things': { at: 'menus/standings', ...live, share: true, unlock: 'many' },
   'last hand of a run': { at: 'solo/last', ...result },
-  'one hand, not worked out yet': { at: 'solo/time', ...result },
+  'one hand, not worked out yet': { at: 'solo/time', ...result, xp: false },
   'standings while away': { at: 'menus/away-standings', ...live },
   'end of a match': { at: 'menus/finished', ...live },
   'showdown while away': { at: 'menus/away-showdown', ready: '.away-bar', buttons: '.menu-key, .away-bar .key' },
@@ -75,8 +80,9 @@ const SCREENS: Record<string, Screen> = {
     .map(([name, at, up]): [string, Screen] => [`arranging, ${name}`, { at: `table?others=0&${at}&bare=1`, ready: '.tb-bar', ...(up !== null && { press: `[data-held="${up}"]` }), buttons: '.tb-bar button, .tb-guide' }])),
   'winning a special card': { at: 'sleeve/win', ready: '.sleeve-win > button:nth-of-type(3)', buttons: '.sleeve-win > button' },
   'a third special card': { at: 'sleeve/keep', ready: '.sleeve-win > button[aria-pressed]', press: '.sleeve-win > button:nth-of-type(3)', buttons: '.sleeve-win > button' },
-  ...Object.fromEntries(['sleeve', 'sleeve-look', 'sleeve-double', 'sleeve-foul', 'sleeve-none', 'sleeve-last', 'sleeve-open', 'sleeve-open-fantasy'].map((at): [string, Screen] => [`one hand with special cards, ${at}`, { at: `solo/${at}`, ...result, buttons: '.page button, .held-bar button' }])),
-  'one hand with special cards, one lifted': { at: 'solo/sleeve', ...result, buttons: '.page button, .held-bar button', press: '[data-held="0"]' },
+  // A hand that can still be tried again gives nothing yet, so those have no line of the experience.
+  ...Object.fromEntries(['sleeve', 'sleeve-look', 'sleeve-double', 'sleeve-foul', 'sleeve-none', 'sleeve-record', 'sleeve-record-held', 'sleeve-last', 'sleeve-open', 'sleeve-open-fantasy'].map((at): [string, Screen] => [`one hand with special cards, ${at}`, { at: `solo/${at}`, ...result, buttons: '.page button, .held-bar button', xp: !['sleeve', 'sleeve-look', 'sleeve-double', 'sleeve-last'].includes(at) }])),
+  'one hand with special cards, one lifted': { at: 'solo/sleeve', ...result, buttons: '.page button, .held-bar button', press: '[data-held="0"]', xp: false },
   'one hand with special cards, a new back': { at: 'solo/sleeve-foul', ...result, buttons: '.page button, .held-bar button', unlock: 'one' },
   'waiting room, open face': { at: 'menus/lobby-open', ready: '.lobby', buttons: '.lobby-foot .key', upright: true },
   'arranging two hands': { at: 'table?two=1&cards=17&state=full&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide, .tb-tab' },
@@ -130,7 +136,9 @@ async function open(browser: Browser, screen: Screen, icon = false): Promise<Pag
     const response = await route.fetch(), css = await response.text();
     await route.fulfill({ response, body: css.replaceAll('(display-mode: standalone)', '(min-width: 1px)') });
   });
-  await page.goto(`${url}#/dev/${screen.at}`);
+  // Far enough for the longest words, and nothing opens for what the demo adds.
+  if (screen.xp && !screen.unlock) await page.addInitScript((xp) => localStorage.setItem('scoop.xp', JSON.stringify({ version: 1, hands: { aaaaaaaa: xp }, told: 99, toldRooms: 99 })), xpFor(12) + 20);
+  await page.goto(`${url}#/dev/${screen.at}${screen.xp && !screen.unlock ? '/xp' : ''}`);
   if (screen.then) {
     await page.locator('.sheet').waitFor();
     await page.evaluate((to) => { location.hash = to; }, screen.then);
@@ -141,8 +149,8 @@ async function open(browser: Browser, screen: Screen, icon = false): Promise<Pag
 }
 
 /** What is wrong with the buttons, in words. */
-async function faults(page: Page, { buttons, still, scrolls, share = false }: Screen, { width, height, top = 0, bottom = 0, side = 0 }: Size): Promise<string[]> {
-  return page.evaluate(({ buttons, still, scrolls, share, roomy, safe, phone, tall }) => {
+async function faults(page: Page, { buttons, still, scrolls, share = false, xp = false, unlock }: Screen, { width, height, top = 0, bottom = 0, side = 0 }: Size): Promise<string[]> {
+  return page.evaluate(({ buttons, still, scrolls, share, xp, roomy, safe, phone, tall }) => {
     const wrong: string[] = [], all = [...document.querySelectorAll<HTMLButtonElement>(buttons)];
     if (!all.length) wrong.push('no buttons');
     if (share) {
@@ -193,12 +201,27 @@ async function faults(page: Page, { buttons, still, scrolls, share = false }: Sc
     const page = still && document.querySelector(still);
     if (!page) return still ? [...wrong, 'no page'] : wrong;
     if (page.scrollHeight > page.clientHeight) wrong.push(`scrolls, ${page.scrollHeight} in ${page.clientHeight}`);
+    // The title is one line, and whatever is on the page is on it whole: a page that ends above a button cuts off what is past its end.
+    const edge = page.getBoundingClientRect();
+    for (const h1 of page.querySelectorAll('h1')) {
+      const words = document.createRange();
+      words.selectNodeContents(h1);
+      const lines = [...words.getClientRects()].filter((r) => r.width);
+      if (new Set(lines.map((r) => Math.round(r.top))).size !== 1) wrong.push(`${h1.textContent}: ${lines.length} lines`);
+      if (lines.some((r) => r.right > edge.right || r.left < edge.left)) wrong.push(`${h1.textContent}: wider than the page`);
+    }
+    const line = page.querySelector('.xp-line');
+    if (xp && !line) wrong.push('no line of the experience');
+    for (const e of [...page.children, ...(line ? [line, ...line.children] : [])]) {
+      const r = e.getBoundingClientRect();
+      if (r.width > 1 && (r.bottom > edge.bottom + 0.5 || r.top < edge.top - 0.5 || r.right > edge.right + 0.5)) wrong.push(`${e.className || e.tagName} is cut off: ${Math.round(r.top)} to ${Math.round(r.bottom)}, the page ends at ${Math.round(edge.bottom)}`);
+    }
     const boxes = (of: string) => [...page.querySelectorAll(of)].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
-    const words = boxes('.bars li, .sum, .numbers, .board');
+    const words = boxes('.bars li, .sum, .numbers, .board, .xp-line');
     for (const e of document.querySelectorAll('.held button[aria-pressed=false]')) { const r = e.getBoundingClientRect(); if (words.some((w) => w.left < r.right - 4 && r.left < w.right - 4 && w.top < r.bottom - 4 && r.top < w.bottom - 4)) wrong.push('a special card covers the page'); }
     if (phone && boxes('.btn').some((b) => words.some((w) => w.left < b.right && b.left < w.right && w.top < b.bottom && b.top < w.bottom))) wrong.push('a button covers something');
     return wrong;
-  }, { buttons, still, scrolls, share, roomy: width >= 393 && height >= 768, safe: { left: side, top, right: width - side, bottom: height - bottom }, phone: width < 600, tall: width < height });
+  }, { buttons, still, scrolls, share, xp: xp && !unlock, roomy: width >= 393 && height >= 768, safe: { left: side, top, right: width - side, bottom: height - bottom }, phone: width < 600, tall: width < height });
 }
 
 for (const [name, screen] of Object.entries(SCREENS)) {
@@ -214,6 +237,12 @@ for (const [name, screen] of Object.entries(SCREENS)) {
         // Drawn once at this size, or the first look could be at the last one.
         await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
         await expect.poll(() => faults(page, screen, size), { message: `${name} on ${device}`, timeout: 5_000 }).toEqual([]);
+        if (!screen.still || width >= 600) continue;
+        // And with a line under the title that takes two: none does on these, but one that is changed might.
+        const says = page.locator('.solo header p'), was = await says.textContent();
+        await says.evaluate((p) => { p.textContent = 'A row beats the one below it, and then some more words. That costs 288.'; });
+        expect(await faults(page, screen, size), `${name} on ${device}, two lines under the title`).toEqual([]);
+        await says.evaluate((p, was) => { p.textContent = was; }, was);
       }
       await page.context().close();
     }));

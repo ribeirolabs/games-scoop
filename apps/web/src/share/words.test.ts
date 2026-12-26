@@ -20,8 +20,8 @@ describe('a picture of a hand alone', () => {
   });
   it('says a new best only when there was one to beat, and it was beaten', () => {
     const label = (best: number | null) => sharedHand('one', played('one', [GOOD], best)).label;
-    expect([null, 17, 18, 19].map(label)).toEqual(['points', 'A new best hand', 'points', 'points']);
-    expect(sharedHand('two', played('two', [GOOD, JACKS], 27)).label).toBe('A new best round');
+    expect([null, 17, 18, 19].map(label)).toEqual(['points', 'New best hand', 'points', 'points']);
+    expect(sharedHand('two', played('two', [GOOD, JACKS], 27)).label).toBe('New best round');
   });
   it('shows a foul as it was', () => {
     const it = sharedHand('one', played('one', [FOUL], 30));

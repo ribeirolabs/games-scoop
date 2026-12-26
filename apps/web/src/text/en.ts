@@ -557,7 +557,7 @@ export const en = {
     /** Short, for a board next to another. */
     timeUp: 'Time’s up',
     timeWhy: 'Not every spot was filled. No points.',
-    newBest: { one: 'A new best hand', two: 'A new best round' },
+    newBest: { one: 'New best hand', two: 'New best round' },
     beatBy: (points: number, by: number) => {
       const words = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
       return `${points} points, ${words[by] ?? by} more than your old best`;
@@ -590,7 +590,7 @@ export const en = {
 
     // End of a run
     runOver: 'Run over',
-    newBestRun: 'A new best run',
+    newBestRun: 'New best run',
     runTotal: { one: (n: number) => `${n} hands`, two: (n: number) => `${n} rounds` },
     bestOfRun: { one: 'Best hand this run', two: 'Best round this run' },
     again: 'New run',
