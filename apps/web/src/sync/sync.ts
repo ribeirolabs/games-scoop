@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { CARDS_OPTIONS, type Cards } from '@scoop/rules';
-import { further, hasEnded, HANDS_AT_ONCE, isPlayerCode, merge, news, NOTHING, own, readSave, shortKey, type Save, type Stamped, type Value } from '@scoop/player';
+import { further, hasEnded, HANDS_AT_ONCE, isPlayerCode, merge, news, NOTHING, own, readSave, shortKey, type OpenRun, type Save, type Stamped, type Value } from '@scoop/player';
 import { onPlayer } from '../screens/player.ts';
 import { onSettings, readJson, writeJson } from '../settings.ts';
 import { keptSolo, onSolo, putSolo, readRun } from '../solo/records.ts';
@@ -76,6 +76,9 @@ function readLink(): Link | null {
 }
 const keep = (): void => writeJson(KEY, link);
 
+/** The server's copy of an open run, with special cards or without. */
+const theirsOf = (id: string): OpenRun | undefined => there ? (own(there.runs, id) ?? own(there.sleeves, id)) : undefined;
+
 /** Finds what the player changed since the last look, and stamps it. `at` for a device that has just joined. */
 function look({ settings = false, at }: { settings?: boolean; at?: (value: Value | null, fallback?: Value) => number } = {}): boolean {
   // Another tab may have stamped the same change already.
@@ -93,7 +96,7 @@ function look({ settings = false, at }: { settings?: boolean; at?: (value: Value
   const { records, runs } = keptSolo(), touched: Link['runs'] = {}, last: Link['last'] = {};
   for (const run of runs) {
     const mark = markOf(run), was = own(link.runs, run.id);
-    touched[run.id] = was?.mark === mark ? was : { at: at ? at(null) : after(was, there?.runs[run.id]), mark };
+    touched[run.id] = was?.mark === mark ? was : { at: at ? at(null) : after(was, theirsOf(run.id)), mark };
   }
   link.runs = touched;
   for (const cards of CARDS_OPTIONS) {
@@ -110,15 +113,16 @@ function look({ settings = false, at }: { settings?: boolean; at?: (value: Value
 function local(): Save {
   const { hands, told, toldRooms } = keptExperience(), { resets, records, runs } = keptSolo(), best: Record<string, number> = {};
   for (const cards of CARDS_OPTIONS) for (const [name, n] of Object.entries(bestsOf(records[cards]))) if (n !== null) best[`${cards}.${name}`] = n;
-  const all = { set: link!.set, hands, told: { back: told, room: toldRooms }, solo: { resets, best, last: link!.last }, runs: Object.fromEntries(runs.map((run) => [run.id, { at: link!.runs[run.id]?.at ?? 0, run }])) };
+  const open = (sleeve: boolean) => Object.fromEntries(runs.filter((run) => !!run.sleeve === sleeve).map((run) => [run.id, { at: link!.runs[run.id]?.at ?? 0, run }]));
+  const all = { set: link!.set, hands, told: { back: told, room: toldRooms }, solo: { resets, best, last: link!.last }, runs: open(false), sleeves: open(true) };
   return readSave(all, Infinity, true) ?? NOTHING;
 }
-const bestsOf = ({ one, two, open }: Records) => ({ 'one.hand': one.bestHand, 'one.run': one.bestRun, 'two.round': two.bestRound, 'open.hand': open.bestHand, 'open.run': open.bestRun });
+const bestsOf = ({ one, two, open, sleeve }: Records) => ({ 'one.hand': one.bestHand, 'one.run': one.bestRun, 'two.round': two.bestRound, 'open.hand': open.bestHand, 'open.run': open.bestRun, 'sleeve.hand': sleeve.bestHand, 'sleeve.run': sleeve.bestRun });
 
 /** Puts what the server has and what is here together, into the game. */
 function apply(): void {
   if (!link || !there) return;
-  const { set, hands, told, solo, runs } = merge(local(), there);
+  const { set, hands, told, solo, runs, sleeves } = merge(local(), there);
   applying = true;
   for (const [name, one] of Object.entries(set)) {
     const was = own(link.set, name), shared = own(SHARED, name);
@@ -129,14 +133,14 @@ function apply(): void {
     link.mine[name] = shared.get();
   }
   addExperience(hands, own(told, 'back'), own(told, 'room'));
-  const open = Object.values(runs).sort((a, b) => b.at - a.at || (a.run.id < b.run.id ? 1 : -1));
+  const open = [...Object.values(runs), ...Object.values(sleeves)].sort((a, b) => b.at - a.at || (a.run.id < b.run.id ? 1 : -1));
   link.runs = Object.fromEntries(open.map(({ at, run }) => [run.id, { at, mark: markOf(run) }]));
   link.last = solo.last;
   // First, so that another tab that hears of the new runs finds them stamped.
   keep();
   const records = Object.fromEntries(CARDS_OPTIONS.map((cards): [Cards, Records] => {
     const best = (name: string) => own(solo.best, `${cards}.${name}`) ?? null;
-    return [cards, { one: { bestHand: best('one.hand'), bestRun: best('one.run') }, two: { bestRound: best('two.round'), lastRun: own(solo.last, String(cards))?.value ?? NO_RECORDS.two.lastRun }, open: { bestHand: best('open.hand'), bestRun: best('open.run') } }];
+    return [cards, { one: { bestHand: best('one.hand'), bestRun: best('one.run') }, two: { bestRound: best('two.round'), lastRun: own(solo.last, String(cards))?.value ?? NO_RECORDS.two.lastRun }, open: { bestHand: best('open.hand'), bestRun: best('open.run') }, sleeve: { bestHand: best('sleeve.hand'), bestRun: best('sleeve.run') } }];
   })) as Record<Cards, Records>;
   putSolo({ resets: solo.resets, records, runs: open.map(({ run }) => run) });
   applying = false;
@@ -224,9 +228,10 @@ function plan(): void {
   sendIn(SOON);
 }
 /** Cards moved in a hand that is there already. That can wait until the player puts the device down. */
-const onlyMoves = ({ set, hands, told, solo, runs }: Save): boolean =>
+const onlyMoves = ({ set, hands, told, solo, runs, sleeves }: Save): boolean =>
   !Object.keys(set).length && !Object.keys(hands).length && !Object.keys(told).length && solo === NOTHING.solo
-  && Object.entries(runs).every(([id, { run }]) => { const known = own(there!.runs, id)?.run; return known?.done.length === run.done.length && known.deal?.id === run.deal?.id && known.deal?.turn === run.deal?.turn; });
+  && Object.entries(runs).every(([id, { run }]) => { const known = own(there!.runs, id)?.run; return known?.done.length === run.done.length && known.deal?.id === run.deal?.id && known.deal?.turn === run.deal?.turn; })
+  && Object.entries(sleeves).every(([id, { run }]) => own(there!.sleeves, id)?.run.sleeve!.step === run.sleeve!.step);
 
 const isSeen = (): boolean => typeof document === 'undefined' || document.visibilityState !== 'hidden';
 
@@ -318,7 +323,7 @@ export function overtaken(game: Game): 'further' | 'ended' | null {
   const run = readRun(game), mine = run && link && own(link.runs, run.id);
   if (!run || !mine || !there || isLast(run)) return null;
   if (hasEnded(there.hands, run.id)) return 'ended';
-  const theirs = own(there.runs, run.id), ours = { at: mine.at, run };
+  const theirs = theirsOf(run.id), ours = { at: mine.at, run };
   return theirs && markOf(theirs.run) !== mine.mark && further(ours, theirs) === theirs ? 'further' : null;
 }
 export const useOvertaken = (game: Game): 'further' | 'ended' | null => useSyncExternalStore(onSync, () => overtaken(game));

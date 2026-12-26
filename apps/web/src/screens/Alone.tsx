@@ -1,18 +1,19 @@
 import { parseCards } from 'poker-hands';
-import { CARDS_OPTIONS, SOLO_RUN } from '@scoop/rules';
+import { CARDS_OPTIONS, SLEEVE, SOLO_RUN, type Special } from '@scoop/rules';
 import { useState, type ReactNode } from 'react';
-import { chooseCards, resetRecords, runInProgress, useAnyRecords, useCards, useRecords } from '../solo/records.ts';
+import { spriteUrl } from '../kit/sprites.ts';
+import { chooseCards, chooseSpecial, resetRecords, runInProgress, useAnyRecords, useCards, useRecords, useSpecial } from '../solo/records.ts';
 import { cardsIn, GAMES, OPEN_CARDS, type Mode as Kind } from '../solo/run.ts';
 import { text } from '../text/index.ts';
-import { BackLink, Button, ButtonLink, CardRow, Choice, Dialog, Page, useWide } from '../ui/index.ts';
+import { BackLink, Button, ButtonLink, CardRow, Choice, Dialog, Page, Switch, useWide } from '../ui/index.ts';
 
 const top = parseCards('Qs Qd 4c'), straight = parseCards('9d 8c 7s 6d 5c'), flush = parseCards('Ah Jh 8h 6h 3h');
 const board = [top, straight, flush];
 const second = [parseCards('As 9c 4s'), parseCards('Js Jd 5s 5d Tc'), parseCards('Kc Ks Kd 2s 2d')];
 
 export function Alone() {
-  const t = text.menus.alone, wide = useWide(), cards = useCards(), { one, two } = useRecords(cards), { open: face } = useRecords(OPEN_CARDS);
-  const open = CARDS_OPTIONS.filter((n) => n !== cards && (runInProgress({ mode: 'one', cards: n }) || runInProgress({ mode: 'two', cards: n })));
+  const t = text.menus.alone, wide = useWide(), cards = useCards(), special = useSpecial(), { two, ...all } = useRecords(cards), kind = special ? 'sleeve' : 'one', one = all[kind], { open: face } = useRecords(OPEN_CARDS);
+  const open = CARDS_OPTIONS.filter((n) => n !== cards && (['one', 'sleeve', 'two'] as const).some((mode) => runInProgress({ mode, cards: n })));
   const start = (mode: Kind) => <ButtonLink to={mode === 'open' ? '#/alone/open' : `#/alone/${mode}/${cards}`} look="gold" height={wide ? 56 : 48}>{runInProgress({ mode, cards: mode === 'open' ? OPEN_CARDS : cards }) ? t.carryOn : wide ? t.start : t.startShort}</ButtonLink>;
   return (
     <Page back={<BackLink />} title={t.title} className="alone">
@@ -21,11 +22,14 @@ export function Alone() {
         <p className="quiet" role="status">{t.cardsSay(cards)}{open.map((n) => ` ${t.open(n)}`)}</p>
       </div>
       <div className="modes">
-        <section className="mode">
+        <section className="mode mode-one">
           <div className="mode-cards">
-            {wide ? <><CardRow cards={top} size={1.5} gap={5} /><CardRow cards={flush} size={1.5} gap={5} /></> : <CardRow cards={parseCards('Ks Qh Jd Ac')} size={1.5} gap={6} />}
+            {special ? <SpecialRow of={['doubt', 'change', 'look', 'double']} /> : wide ? <CardRow cards={flush} size={1.5} gap={5} /> : <CardRow cards={parseCards('Ks Qh Jd Ac')} size={1.5} gap={6} />}
           </div>
-          <Mode name={t.one} say={(wide ? t.oneSay : t.oneShort)(cardsIn({ mode: 'one', cards }), SOLO_RUN.one)} records={wide ? [[t.bestHand, one.bestHand], [t.bestRun, one.bestRun]] : [[t.bestRun, one.bestRun]]}>{start('one')}</Mode>
+          <Mode name={t.one} say={(wide ? t.oneSay : t.oneShort)(cardsIn({ mode: 'one', cards }), SOLO_RUN.one)} records={wide ? [[t.bestHand, one.bestHand], [t.bestRun, one.bestRun]] : [[t.bestRun, one.bestRun]]}>
+            <Switch label={t.special} say={t.specialAt(SLEEVE.marks)} on={special} onFlip={chooseSpecial} />
+            {start(kind)}
+          </Mode>
         </section>
         <section className="mode">
           <div className="mode-cards two">
@@ -45,6 +49,8 @@ export function Alone() {
     </Page>
   );
 }
+
+const SpecialRow = ({ of }: { of: Special[] }) => <div className="special-row" aria-hidden="true">{of.map((card) => <img key={card} src={spriteUrl(`special-${card}`)} alt="" draggable={false} />)}</div>;
 
 /** Only there when there is something to reset. */
 function ResetRecords() {

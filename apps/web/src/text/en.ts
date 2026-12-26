@@ -305,7 +305,9 @@ export const en = {
       cards: 'Cards for each hand',
       cardsSay: (cards: number) => `${cards === 13 ? 'You place all 13.' : `You place 13 and leave ${cards - 13} out.`} Each number has its own records.`,
       openFace: 'Open face', openSay: (hands: number) => `5 cards, then 3 at a time: place 2, leave 1. ${hands} hands in a run.`, openShort: (hands: number) => `17 cards, ${hands} hands.`, openHow: 'How it works',
-      reset: 'Reset solo records', resetAsk: 'Reset your solo records?', resetSay: 'Best hands, rounds and runs, with 13, 15 and 17 cards, and in open face. This can’t be undone.',
+      /** One hand with special cards. */
+      sleeve: 'Up your sleeve', special: 'Special cards', specialAt: (marks: readonly number[]) => `at ${marks.slice(0, -1).join(', ')} and ${marks.at(-1)} points`,
+      reset: 'Reset solo records', resetAsk: 'Reset your solo records?', resetSay: 'Best hands, rounds and runs, with 13, 15 and 17 cards, with and without special cards, and in open face. This can’t be undone.',
       resetKeeps: 'A run in progress is kept.', keep: 'Keep them', resetYes: 'Reset',
       open: (cards: number) => `Your run with ${cards} cards is still open.`,
     },
@@ -429,6 +431,59 @@ export const en = {
   },
 
   /** Experience, and what it opens. */
+  /** Special cards, in a run alone. */
+  sleeve: {
+    cards: {
+      doubt: { name: 'Benefit of the doubt', does: 'After a foul, arrange the same cards again' },
+      loose: { name: 'Loose card', does: 'Swap 1 card' },
+      change: { name: 'Small change', does: 'Swap up to 3 cards' },
+      more: { name: 'Two more', does: 'The next hand has 2 more cards to choose from' },
+      look: { name: 'Second look', does: 'After any result, arrange the same cards again' },
+      sweep: { name: 'Clean sweep', does: 'Swap up to 5 cards' },
+      double: { name: 'Double or nothing', does: 'Play it first. The hand counts double, a foul costs 10' },
+    },
+    blank: { name: 'Blank', does: 'Nothing this time' },
+
+    // Winning one
+    past: (mark: number) => `Past ${mark}`,
+    pick: 'Pick one',
+    keepTwo: 'Keep two',
+    fresh: 'New',
+    canHold: 'You can hold two. Tap the one to throw away.',
+    throwAway: 'Throw it away',
+    goOn: 'Go on',
+
+    // Holding and playing one
+    /** What to do with it, or when it works. Never whether it would help. */
+    line: {
+      swap: (name: string, most: number) => `${name}: tap ${most === 1 ? '1' : `up to ${most}`}`,
+      play: (name: string) => name,
+      again: (name: string) => name,
+      'at-table': (name: string) => `${name}: in a hand`,
+      'after-foul': (name: string) => `${name}: after a foul`,
+      'after-result': (name: string) => `${name}: after the result`,
+      'next-hand': (name: string) => `${name}: next hand`,
+      'too-late': (name: string) => `${name}: no more hands`,
+    },
+    moreLine: (name: string) => `${name}: in the next hand`,
+    swap: (n: number) => (n ? `Swap ${n}` : 'Swap'),
+    play: 'Play it',
+    again: 'Try again',
+    doubled: 'Double or nothing',
+
+    /** Read aloud, never seen. */
+    aloud: {
+      held: 'Special cards',
+      picked: (n: number, of: number) => `Card ${n} of ${of}, face down`,
+      won: (name: string, does: string) => `${name}. ${does}.`,
+      other: (names: string) => `The others: ${names}`,
+      ready: (name: string, does: string) => `${name} ready. ${does}`,
+      back: (name: string) => `${name} put back`,
+      swapped: (out: string, into: string) => `${out} gone. New: ${into}`,
+      played: (name: string) => `${name} played`,
+      meter: (points: number, next: number | null) => (next === null ? `${points} points, all special cards won` : `${points} points, the next special card at ${next}`),
+    },
+  },
   xp: {
     gain: (n: number) => `+${n} XP`,
     /** At the end of a run, about hands that were shown one by one. No plus: it is not a new gain. */

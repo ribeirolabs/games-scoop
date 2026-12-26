@@ -189,7 +189,7 @@ describe('from then on', () => {
     await settle(a);
     b.up = true;
     await settle(b, a);
-    expect((await same(a, b)).records[1]).toEqual({ one: { bestHand: null, bestRun: null }, two: { bestRound: null, lastRun: null }, open: { bestHand: null, bestRun: null } });
+    expect((await same(a, b)).records[1]).toEqual({ one: { bestHand: null, bestRun: null }, two: { bestRound: null, lastRun: null }, open: { bestHand: null, bestRun: null }, sleeve: { bestHand: null, bestRun: null } });
     await play(b, 1);
     await settle(b, a);
     expect((await same(a, b)).records[1]!.one.bestHand).not.toBeNull();

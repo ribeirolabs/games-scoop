@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { endKey, shortKey } from '@scoop/player';
 import type { TableView } from '@scoop/protocol';
 import { readJson, settings, writeJson } from '../settings.ts';
-import { isLast, type Run } from '../solo/run.ts';
+import { isLast, isPending, settled, type Run } from '../solo/run.ts';
 import { levelOf, matchEarned, opened, roundEarned, soloEarned, UNLOCKS, type Earned, type Unlock } from './xp.ts';
 
 /**
@@ -34,7 +34,8 @@ export function onExperience(listener: () => void): () => void {
 }
 export const useExperience = (): Experience => useSyncExternalStore(onExperience, experience);
 
-export const countRun = (run: Run): void => earn(run.done.map(soloEarned), isLast(run) ? { [endKey(run.id)]: 0 } : {});
+/** A hand that can still be tried again waits: what was counted is never taken back, here or on another device. */
+export const countRun = (run: Run): void => earn(settled(run).map(soloEarned), isLast(run) && !isPending(run) ? { [endKey(run.id)]: 0 } : {});
 /** Everything the table says about what you finished. It says so again on every change, which does no harm. */
 export const countTable = (view: TableView): void => earn([roundEarned(view), matchEarned(view)]);
 /** What these gave, all together. 0 for what never counted. */

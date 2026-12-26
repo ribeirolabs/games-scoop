@@ -3,6 +3,7 @@
  * Each part exports a React component that fills its parent and takes exactly these props.
  */
 import type { ClientMessage, ErrorCode, Face, MatchFacts, SeatIndex, SeatView, Showdown, TableView } from '@scoop/protocol';
+import type { Mode } from '@scoop/player';
 import type { Cards, Spots, TableSettings } from '@scoop/rules';
 import type { Card } from 'poker-hands';
 import type { Earned } from './xp/xp.ts';
@@ -113,7 +114,7 @@ export interface MatchEndProps {
 
 /** src/solo/SoloGame.tsx: every solo mode, start to finish. */
 export interface SoloProps {
-  mode: 'one' | 'two' | 'open';
+  mode: Mode;
   /** For each hand on the table. */
   cards: Cards;
   onHome(): void;

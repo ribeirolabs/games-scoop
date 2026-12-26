@@ -18,6 +18,11 @@ export interface Save {
   solo: Solo;
   /** Runs still open, by their id. */
   runs: Record<string, OpenRun>;
+  /**
+   * The same for runs with special cards. Apart, because a server or a game from before them refuses such a run among
+   * `runs`, and everything sent with it. One that does not know this name leaves it out and takes the rest.
+   */
+  sleeves: Record<string, OpenRun>;
 }
 export interface Solo {
   /** How often the records were reset. Records from before the last reset lose to none at all. */
@@ -28,19 +33,20 @@ export interface Solo {
 }
 export interface OpenRun { at: number; run: Run }
 
-export const NOTHING: Save = { set: {}, hands: {}, told: {}, solo: { resets: 0, best: {}, last: {} }, runs: {} };
+export const NOTHING: Save = { set: {}, hands: {}, told: {}, solo: { resets: 0, best: {}, last: {} }, runs: {}, sleeves: {} };
 
 /** Names come from outside, and one could be called "constructor". */
 export const own = <T>(all: Readonly<Record<string, T>>, name: string): T | undefined => (Object.hasOwn(all, name) ? all[name] : undefined);
 
 export function merge(a: Save, b: Save): Save {
-  const hands = unite(a.hands, b.hands, Math.max), runs = unite(a.runs, b.runs, further);
+  const hands = unite(a.hands, b.hands, Math.max), open = (runs: Record<string, OpenRun>) => Object.fromEntries(Object.entries(runs).filter(([id]) => !hasEnded(hands, id)));
   return {
     set: unite(a.set, b.set, latest),
     hands,
     told: unite(a.told, b.told, Math.max),
     solo: mergeSolo(a.solo, b.solo),
-    runs: Object.fromEntries(Object.entries(runs).filter(([id]) => !hasEnded(hands, id))),
+    runs: open(unite(a.runs, b.runs, further)),
+    sleeves: open(unite(a.sleeves, b.sleeves, further)),
   };
 }
 function mergeSolo(a: Solo, b: Solo): Solo {
@@ -61,10 +67,10 @@ function unite<T>(a: Record<string, T>, b: Record<string, T>, both: (a: T, b: T)
 export const latest = <T extends Value>(a: Stamped<T>, b: Stamped<T>): Stamped<T> => (a.at - b.at || compare(a.value, b.value)) >= 0 ? a : b;
 /**
  * One run on two devices. The one with more hands played is further, then the one with a new hand dealt, so nothing that
- * was played or dealt goes missing. In open face the one with more turns placed, for the same reason. The same hand on both: whichever was touched last.
+ * was played or dealt goes missing. With special cards a hand can be tried again, so those runs count their own steps. In open face the one with more turns placed, for the same reason. The same hand on both: whichever was touched last.
  */
 export const further = (a: OpenRun, b: OpenRun): OpenRun => (stepsOf(a.run) - stepsOf(b.run) || a.at - b.at || compare(a.run, b.run)) >= 0 ? a : b;
-const stepsOf = ({ done, deal }: Run): number => done.length * 20 + (deal ? 1 + (deal.turn ?? 0) : 0);
+const stepsOf = ({ done, deal, sleeve }: Run): number => sleeve ? sleeve.step : done.length * 20 + (deal ? 1 + (deal.turn ?? 0) : 0);
 /** Any order will do for a tie, as long as it is the same everywhere. */
 const compare = (a: unknown, b: unknown): number => { const x = JSON.stringify(a), y = JSON.stringify(b); return x === y ? 0 : x > y ? 1 : -1; };
 
@@ -80,10 +86,11 @@ export function news(mine: Save, theirs: Save, most = Infinity): Save | null {
   const beats = <T>(all: Record<string, T>, others: Record<string, T>, best: (a: T, b: T) => T) =>
     Object.fromEntries(Object.entries(all).filter(([name, ours]) => { const other = own(others, name); return other === undefined || compare(best(ours, other), other) !== 0; }));
   const set = beats(mine.set, theirs.set, latest);
-  const runs = Object.fromEntries(Object.entries(beats(mine.runs, theirs.runs, further)).filter(([id]) => !hasEnded(mine.hands, id) && !hasEnded(theirs.hands, id)));
+  const open = (ours: Record<string, OpenRun>, others: Record<string, OpenRun>) => Object.fromEntries(Object.entries(beats(ours, others, further)).filter(([id]) => !hasEnded(mine.hands, id) && !hasEnded(theirs.hands, id)));
+  const runs = open(mine.runs, theirs.runs), sleeves = open(mine.sleeves, theirs.sleeves);
   const solo = gains(mine.solo, theirs.solo) ? mine.solo : NOTHING.solo;
   const told = beats(mine.told, theirs.told, Math.max);
-  return n || solo !== NOTHING.solo || Object.keys(told).length || Object.keys(set).length || Object.keys(runs).length ? { set, hands, told, solo, runs } : null;
+  return n || solo !== NOTHING.solo || Object.keys(told).length || Object.keys(set).length || Object.keys(runs).length || Object.keys(sleeves).length ? { set, hands, told, solo, runs, sleeves } : null;
 }
 function gains(mine: Solo, theirs: Solo): boolean {
   if (mine.resets !== theirs.resets) return mine.resets > theirs.resets;
