@@ -7,7 +7,7 @@ import { Reset } from '../art/icons.tsx';
 import './arrange.css';
 import { loose, placed } from './arrangement.ts';
 import type { Rect } from './layout.ts';
-import { RunBoard } from './RunBoard.tsx';
+import { onStreak, RunBoard } from './RunBoard.tsx';
 import { clockText } from './panel.ts';
 import { Spoken } from './Spoken.tsx';
 import { TableScene, type TableView } from './TableScene.ts';
@@ -77,7 +77,7 @@ export function ArrangeScreen(props: ArrangeProps) {
               <div className="tb-you" style={wide ? box(at.you) : { ...box(at.you), width: undefined, maxWidth: at.you.w * scale }} data-two={(run && two) || undefined} data-face={(wide && others.length > 0) || undefined}>
                 {run && two && <p className="tb-title">{t.run.twoHands}</p>}
                 <h1>{heading}{run && two && `. ${soFar(run)}`}</h1>
-                {run && !two && <p>{soFar(run)}</p>}
+                {run && !two && <p>{onStreak(run) ? <>{t.run.shortStreak(run.total)} <span className="tb-gold">{text.open.streak(run.streak!)}</span></> : soFar(run)}</p>}
                 {others.length > 0 && <p className="tb-total">{text.common.you} <b data-low={me.total < 0 || undefined}>{signed(me.total)}</b></p>}
               </div>
             )}

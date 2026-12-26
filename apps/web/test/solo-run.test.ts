@@ -3,7 +3,7 @@ import { emptySpots, type Spots } from '@scoop/rules';
 import { describe, expect, it } from 'vitest';
 import { readRun } from '@scoop/player';
 import { soloEarned } from '../src/xp/xp.ts';
-import { arrange, averageOf, beats, cleanHands, deal, endTurn, finish, gaveUp, giveUp, inFantasy, isLast, keepHand, newRun, NO_RECORDS, OPEN_CARDS, openTurn, planOf, totalOf, type Records, type Run } from '../src/solo/run.ts';
+import { arrange, averageOf, beats, cleanHands, deal, endTurn, finish, gaveUp, giveUp, inFantasy, isLast, keepHand, newRun, NO_RECORDS, OPEN_CARDS, openTurn, paidOf, planOf, streakOf, totalOf, type Records, type Run } from '../src/solo/run.ts';
 
 const GOOD = parseCards('4c 4s 2c Ts Th Td 7c 7h Ks Kh Kd Qs Qd'); // 0 + 12 + 6
 const FOUL = parseCards('Ks Kh Kd Ts Th Td 7c 7h 4c 4s 2c Qs Qd');
@@ -193,5 +193,37 @@ describe('open face', () => {
     expect(readRun({ ...good, done: [{ ...good.done[0], boards: [{ ...good.done[0]!.boards[0], spots: [{}, ...QUEENS.slice(1)] }] }] })).toBeNull();
     const start = deal(fresh(), orderFor(fresh(), GOOD)), turned = endTurn(start, start.deal!.id, withNow(start, GOOD));
     for (const board of [turned.deal!.boards[0]!.map((c, i) => (i > 9 ? null : c)), turned.deal!.boards[0]!.with(0, turned.deal!.dealt.at(-1)!)]) expect(readRun({ ...turned, deal: { ...turned.deal!, boards: [board] } })).toBeNull();
+  });
+});
+
+describe('the streak in open face', () => {
+  /** A run of finished hands, each worth 4 points or a foul, as an older version saved it. */
+  const run = (hands: string, mode: 'open' | 'one' = 'open'): Run => ({
+    ...newRun({ mode, cards: OPEN_CARDS }, 's'),
+    done: [...hands].map((h, i) => ({ id: `s-${i}`, dealt: [], points: h === '+' ? 4 : 0, bestBefore: null, boards: [{ spots: emptySpots(), status: h === '+' ? 'played' as const : 'foul' as const, bonuses: [0, 0, h === '+' ? 4 : 0], points: h === '+' ? 4 : 0 }] })),
+  });
+  it('pays 2, 3, 4 and then 5 for each hand in a row without a foul', () => {
+    expect(paidOf(run('+++++++'))).toEqual([4, 6, 7, 8, 9, 9, 9]);
+    expect(totalOf(run('+++++++'))).toBe(52);
+  });
+  it('ends with a foul and starts again from nothing', () => {
+    expect(paidOf(run('+++-++'))).toEqual([4, 6, 7, 0, 4, 6]);
+    expect(['', '+', '++', '++-', '++-+'].map((h) => streakOf(run(h)))).toEqual([0, 1, 2, 0, 1]);
+  });
+  it('is not part of the average, nor of any other game', () => {
+    expect(averageOf(run('+++-'))).toBe(3);
+    expect(paidOf(run('+++', 'one'))).toEqual([4, 4, 4]);
+    expect(streakOf(run('+++', 'one'))).toBe(0);
+  });
+  it('counts for the best run, not for the best hand or XP, and giving up ends it', () => {
+    const at = deal(run('++++++++'), DECK), end = giveUp(at, NO_RECORDS, at.deal!.id);
+    expect(streakOf(end.run)).toBe(0);
+    let now: { run: Run; records: Records } = { run: run('+++++++++'), records: { ...NO_RECORDS, open: { bestHand: 4, bestRun: 60 } } };
+    expect(totalOf(now.run)).toBe(70);
+    const last = deal(now.run, DECK);
+    now = giveUp(last, now.records, last.deal!.id);
+    expect(now.records.open).toEqual({ bestHand: 4, bestRun: 70 });
+    expect(now.run.bestRunBefore).toBe(60);
+    expect(soloEarned({ ...run('++').done[1]!, boards: [{ spots: GOOD, status: 'played', bonuses: [0, 0, 4], points: 4 }] })!.xp).toBe(17);
   });
 });

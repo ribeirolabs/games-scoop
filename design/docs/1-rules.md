@@ -81,6 +81,8 @@ Asked for by Igor, by the usual rules of open-face Chinese poker. Not in the pic
 
 Alone there is no clock. A run is 10 hands, always Pineapple, with a best hand and a best run of its own. There is no "Most possible": nobody knew the cards to come. Queens on top in the tenth hand give nothing more, because no hand follows.
 
+**The streak**, alone: hands in a row without a foul, Fantasyland too. The second pays 2 points, the third 3, the fourth 4 and each one after that 5 (`STREAK` in `packages/rules/src/config.ts`). A foul or giving up ends it, and it starts again from nothing. It counts for the run and its best, not for the hand: not for the best hand, the average or XP. It is worked out from the finished hands and never saved. Asked for by Igor on 26 December 2026, because it is easier to foul here. The numbers are a first guess.
+
 ## Solo
 Offline, against your own records. A hand scores its bonuses. A foul scores 0.
 
