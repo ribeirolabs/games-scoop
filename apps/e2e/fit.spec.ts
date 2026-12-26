@@ -35,6 +35,8 @@ const SCREENS: Record<string, Screen> = {
   'two hands': { at: 'solo/two-record', ...result },
   'open face, Fantasyland next': { at: 'solo/open-fantasy', ...result },
   'open face, Fantasyland next, a new back': { at: 'solo/open-stays', ...result, unlock: 'one' },
+  'open face, a streak': { at: 'solo/open-streak', ...result },
+  'open face, a streak over': { at: 'solo/open-streak-over', ...result },
   'end of a run of open face': { at: 'solo/end-open', ...end },
   'two hands, a foul': { at: 'solo/two-foul', ...result },
   'one hand, not sure of the most': { at: 'solo/unsure', ...result },
