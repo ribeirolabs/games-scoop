@@ -7,7 +7,7 @@ import { ShowdownScreen } from '../show/ShowdownScreen.tsx';
 import { StandingsScreen } from '../show/StandingsScreen.tsx';
 import { cardsFor, giveUpHand, onSolo, readRun } from '../solo/records.ts';
 import { SoloGame } from '../solo/SoloGame.tsx';
-import { inFantasy, lengthOf, unitOf, type Mode } from '../solo/run.ts';
+import { inFantasy, isOpen, lengthOf, unitOf, type Mode } from '../solo/run.ts';
 import { ArrangeScreen } from '../table/ArrangeScreen.tsx';
 import { text } from '../text/index.ts';
 import { Button, Dialog, useLanding } from '../ui/index.ts';
@@ -29,7 +29,7 @@ import { useTable } from './useTable.ts';
 const useMusic = (playing: boolean) => useEffect(() => (playing ? playMusic() : undefined), [playing]);
 
 export function Solo({ mode, cards: asked }: { mode: Mode; cards: Cards | null }) {
-  const [cards] = useState(() => (mode === 'open' ? null : asked) ?? cardsFor(mode)), game = { mode, cards };
+  const [cards] = useState(() => (isOpen(mode) ? null : asked) ?? cardsFor(mode)), game = { mode, cards };
   const [menu, setMenu] = useState(false);
   const [caught, setCaught] = useState(0);
   useMusic(true);
@@ -40,9 +40,9 @@ export function Solo({ mode, cards: asked }: { mode: Mode; cards: Cards | null }
       <Overtaken game={game} onCatchUp={() => setCaught(caught + 1)} />
       {menu && run && (
         <GameMenu
-          heading={`${text.menus.alone[mode === 'open' ? 'openFace' : mode]}. ${text.solo.heading[unitOf(mode)](Math.max(1, run.done.length + (run.deal ? 1 : 0)), lengthOf(mode))}`} deadline={null}
+          heading={`${text.menus.alone[isOpen(mode) ? 'openFace' : mode as Exclude<Mode, 'open' | 'opensleeve'>]}. ${text.solo.heading[unitOf(mode)](Math.max(1, run.done.length + (run.deal ? 1 : 0)), lengthOf(mode))}`} deadline={null}
           leave={text.menus.game.home} leaveSay={text.menus.game.soloKept} onLeave={home}
-          onGiveUp={mode === 'open' && run.deal && !inFantasy(run) ? () => { giveUpHand(game, run.deal!.id); setMenu(false); } : undefined} onClose={() => setMenu(false)}
+          onGiveUp={isOpen(mode) && run.deal && !inFantasy(run) ? () => { giveUpHand(game, run.deal!.id); setMenu(false); } : undefined} onClose={() => setMenu(false)}
         />
       )}
     </>

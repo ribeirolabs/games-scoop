@@ -4,11 +4,11 @@ import { ROW_INDEXES, rowOfSpot } from '@scoop/rules';
 import { signed, text } from '../text/index.ts';
 import { isFixed, type Spot } from './arrangement.ts';
 import { CH, CW } from '../kit/index.ts';
-import { handXY, spotXY } from './layout.ts';
+import { handXY, leftOutXY, spotXY } from './layout.ts';
 import { cardName, spotName, type TableScene, type TableView } from './TableScene.ts';
 
 const say = text.arrange.aloud;
-type Target = Spot | { hand: number };
+type Target = Spot | { hand: number } | { out: number };
 interface Key { id: string; target: Target; x: number; y: number; k: number; label: string; picked: boolean }
 
 /**
@@ -23,15 +23,19 @@ export function Spoken({ scene, view, others }: { scene: TableScene; view: Table
 
   const boards: Key[][] = at ? cards.boards.map((spots, board) => (at.tabs && board !== view.board ? [] : spots.map((c, spot) => {
     const [x, y] = spotXY(at, board, spot);
-    return { id: `b${board}-${spot}`, target: { board, spot }, x, y, k: at.boardScale, label: say.spot(spotName(spot).split(' ')[0]!, Number(spotName(spot).split(' ')[1]), c && (isFixed(cards, c) ? text.open.stays(cardName(c)) : cardName(c))), picked: !!c && view.selected.includes(c) };
+    return { id: `b${board}-${spot}`, target: { board, spot }, x, y, k: at.boardScale, label: say.spot(spotName(spot).split(' ')[0]!, Number(spotName(spot).split(' ')[1]), c && (isFixed(cards, c) ? text.open.stays(cardName(c)) : cardName(c))), picked: c ? view.selected.includes(c) : view.target === spot };
   }))) : [];
   const hand: Key[] = at ? cards.hand.map((c, i) => {
     const [x, y] = handXY(at, i, cards.hand.length);
     return { id: `h${i}`, target: { hand: i }, x, y, k: at.handScale, label: cardName(c), picked: view.selected.includes(c) };
   }) : [];
   // Cards on the table are selected: a place to send them, also when the hand is empty.
-  if (at && phase === 'play' && view.selected.some((c) => !cards.hand.includes(c))) hand.push({ id: 'back', target: { hand: cards.hand.length }, x: at.hand.x, y: at.hand.y + (cards.hand.length ? at.hand.rowPitch : 0), k: at.handScale, label: say.back, picked: false });
-  const all = [...boards.flat(), ...(phase === 'wait' ? [] : hand)];
+  if (at && phase === 'play' && view.picking === null && view.selected.some((c) => !cards.hand.includes(c))) hand.push({ id: 'back', target: { hand: cards.hand.length }, x: at.hand.x, y: at.hand.y + (cards.hand.length ? at.hand.rowPitch : 0), k: at.handScale, label: say.back, picked: false });
+  // Lost and found: what can be taken back.
+  const lost = at && view.outs.length ? leftOutXY(at, view.outs.length) : null;
+  const outs: Key[] = lost ? view.outs.map((c, i) => ({ id: `o${i}`, target: { out: i }, x: lost.cards[i]![0], y: lost.cards[i]![1], k: lost.scale, label: cardName(c), picked: view.selected.includes(c) })) : [];
+  if (lost?.instead) hand.length = 0;
+  const all = [...boards.flat(), ...outs, ...(phase === 'wait' ? [] : hand)];
   // One Tab stop for each board and one for the hand. Arrows do the rest.
   const stops = [...boards, hand].map((group) => group.find((q) => q.id === last.hand || q.id === last.board)?.id ?? group[0]?.id);
 
@@ -70,7 +74,7 @@ export function Spoken({ scene, view, others }: { scene: TableScene; view: Table
           key={q.id} data-id={q.id} type="button" className="tb-key" tabIndex={q.id === stop ? 0 : -1} aria-label={q.label} aria-pressed={q.picked} aria-disabled={phase !== 'play'}
           style={{ left: (q.x - (CW / 2) * q.k) * scale, top: (q.y - (CH / 2) * q.k) * scale, width: CW * q.k * scale, height: CH * q.k * scale }}
           onClick={() => scene.press(q.target)} onKeyDown={(e) => onKey(e, q)}
-          onFocus={() => { inHand.current = 'hand' in q.target; setLast((l) => ('hand' in q.target ? { ...l, hand: q.id } : { ...l, board: q.id })); }}
+          onFocus={() => { inHand.current = 'hand' in q.target; if ('out' in q.target) return; setLast((l) => ('hand' in q.target ? { ...l, hand: q.id } : { ...l, board: q.id })); }}
           onBlur={(e) => { if (e.relatedTarget) inHand.current = false; }}
         />
   ));
@@ -85,6 +89,7 @@ export function Spoken({ scene, view, others }: { scene: TableScene; view: Table
     <section ref={root} aria-label={say.table} className="tb-spoken">
       <p id={how} className="tb-unseen">{say.how}</p>
       {boards.map((keys, i) => keys.length > 0 && table(keys, i))}
+      {outs.length > 0 && group(outs, text.sleeve.leftOut, outs[0]!.id, 'outs')}
       {phase !== 'deal' && phase !== 'wait' && group(hand, say.yourHand(cards.hand.length), stops.at(-1), 'hand')}
       <div className="tb-unseen">
         {scene.seconds() !== null && <TimeLeft scene={scene} />}

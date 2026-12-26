@@ -6,11 +6,11 @@ import { CARDS_OPTIONS, type Cards } from './config.ts';
  * its own cards, marks and records. To give another game some: its mode here, its cards in `SPECIALS`, `RARITY` and
  * `CARDS_OF`, and its marks. The mode's name goes into the names of records: small letters only.
  */
-export const SPECIAL_MODES = ['sleeve'] as const;
+export const SPECIAL_MODES = ['sleeve', 'opensleeve'] as const;
 export type SpecialMode = (typeof SPECIAL_MODES)[number];
 export const hasSpecials = (mode: string): mode is SpecialMode => (SPECIAL_MODES as readonly string[]).includes(mode);
 
-export const SPECIALS = ['doubt', 'loose', 'change', 'more', 'look', 'sweep', 'double'] as const;
+export const SPECIALS = ['doubt', 'loose', 'change', 'more', 'look', 'sweep', 'double', 'slip', 'found', 'fresh', 'rewind'] as const;
 export type Special = (typeof SPECIALS)[number];
 export type Rarity = 'common' | 'medium' | 'rare';
 
@@ -19,6 +19,8 @@ export const SLEEVE = {
   /** Points of the run at which you pick a card, for each number of cards: more cards make more points. */
   marks: {
     sleeve: { 13: [12, 28, 45], 15: [20, 45, 75], 17: [30, 70, 120] },
+    // Open face, streak included. From a simulation: see design/sleeve/README.md.
+    opensleeve: { 17: [10, 25, 40] },
   } as Record<SpecialMode, Partial<Record<Cards, readonly number[]>>>,
   /** The most you can hold. */
   held: 2,
@@ -35,9 +37,9 @@ export const SLEEVE = {
   most: Math.max(...CARDS_OPTIONS),
 } as const;
 
-export const RARITY: Readonly<Record<Special, Rarity>> = { doubt: 'common', loose: 'common', change: 'medium', more: 'medium', look: 'rare', sweep: 'rare', double: 'rare' };
+export const RARITY: Readonly<Record<Special, Rarity>> = { doubt: 'common', loose: 'common', change: 'medium', more: 'medium', look: 'rare', sweep: 'rare', double: 'rare', slip: 'common', found: 'medium', fresh: 'medium', rewind: 'rare' };
 /** The cards that can come up in each game. */
-export const CARDS_OF: Readonly<Record<SpecialMode, readonly Special[]>> = { sleeve: ['doubt', 'loose', 'change', 'more', 'look', 'sweep', 'double'] };
+export const CARDS_OF: Readonly<Record<SpecialMode, readonly Special[]>> = { sleeve: ['doubt', 'loose', 'change', 'more', 'look', 'sweep', 'double'], opensleeve: ['slip', 'found', 'fresh', 'rewind'] };
 export const marksFor = (mode: SpecialMode, cards: Cards): readonly number[] => SLEEVE.marks[mode][cards] ?? [];
 /** How many cards each of these swaps at most. */
 export const SWAPS: Readonly<Partial<Record<Special, number>>> = { loose: 1, change: 3, sweep: 5 };

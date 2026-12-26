@@ -6,7 +6,7 @@ import type { ClientMessage, ErrorCode, Face, MatchFacts, SeatIndex, SeatView, S
 import type { Mode } from '@scoop/player';
 import type { Cards, Special, Spots, TableSettings } from '@scoop/rules';
 import type { Card } from 'poker-hands';
-import type { Use } from './solo/sleeve.ts';
+import type { Picked, Use } from './solo/sleeve.ts';
 import type { Earned } from './xp/xp.ts';
 
 /** A solo run so far. Finished hands only. A round of two hands counts as one. */
@@ -49,6 +49,8 @@ export interface TableSleeve {
   onMark?(x: number, y: number): void;
   onSwap(at: number, cards: readonly Card[]): void;
   onPlay(at: number): void;
+  /** Open face: what its cards are about now, and what plays one. */
+  open?: { leftOut: readonly Card[]; lastTurn: readonly Card[]; onPlay(at: number, picked: Picked): void } | undefined;
 }
 
 /** One turn of open face. */

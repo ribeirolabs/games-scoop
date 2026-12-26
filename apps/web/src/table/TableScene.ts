@@ -5,13 +5,14 @@ import { buzz, CH, COL, CW, drawCard, feel, hiss, newCard, px, S, stepCard, stil
 import { drawBoard, drawRim, drawRoom, drawSlab, drawTable, drawThing, rimOf } from '../rooms/draw.ts';
 import { room } from '../rooms/rooms.ts';
 import { settings } from '../settings.ts';
+import { isOpenSpecial, type OpenSpecial, type Picked } from '../solo/sleeve.ts';
 import { calm, drawSpecial, SPARKS, SW } from '../sleeve/draw.ts';
 import { curved, drawMeter, straight, type Edge } from '../sleeve/meter.ts';
 import { signed, text } from '../text/index.ts';
 import { arrange, cardAt, clearBoards, emptyCount, fillRest, inOrder, isComplete, isFixed, landing, loose, moveTo, sortHand, spotOf, strongestFirst, tap, together, toHand, whereIs, type Arrangement, type Place, type Sort, type Spot } from './arrangement.ts';
 import { drawLamp, drawShelf } from './corner.ts';
 import { Press } from './hold.ts';
-import { handXY, inside, layoutTable, nameBox, spotXY, zoneAt, type Layout, type Rect } from './layout.ts';
+import { handXY, inside, layoutTable, leftOutXY, nameBox, spotXY, zoneAt, type Layout, type Rect } from './layout.ts';
 import { boardNames } from './names.ts';
 import { drawLook, drawOpenSeat, newCards, type OpenSeat } from './openBoards.ts';
 import { drawOval, makeOval, P as DOT, type Oval } from './oval.ts';
@@ -40,6 +41,10 @@ export interface TableView {
   selected: readonly Card[];
   /** A special card swaps up to this many: a tap picks one, wherever it lies. null while none is lifted. */
   picking: number | null;
+  /** Lost and found is lifted: the cards to choose from. */
+  outs: readonly Card[];
+  /** Slip: the free spot it goes to. */
+  target: number | null;
   sort: Sort | null;
   /** The board in use. On a phone, the one on screen. */
   board: number;
@@ -119,6 +124,13 @@ export class TableScene implements Scene {
   private pressed: { at: Press; card: Card | null; zone: 'hand' | 'table' | null; ring: number } | null = null;
   private clockHop = 0;
   private picking: number | null = null;
+  /** Which card of open face is lifted. */
+  private lifted: OpenSpecial | null = null;
+  private target: number | null = null;
+  /** What Lost and found can take, on the table while it is lifted. */
+  private readonly outs = new Map<Card, CardBody>();
+  /** Cards stay where they are until the special card hits the table. */
+  private holding = false;
   /** The points on the edge now, and how far each mark is out of shape. */
   private meter = { points: 0, from: 0, t: 1, step: 0, pops: [] as number[] };
   private edge: { of: unknown; is: Edge } | null = null;
@@ -159,7 +171,7 @@ export class TableScene implements Scene {
   snapshot = (): TableView => this.view;
   private look(): TableView {
     return {
-      phase: this.phase, deal: this.deals, cards: this.cards, names: this.names(), complete: this.complete, toPlace: this.toPlace, dragging: !!this.drag, filling: !!this.late, asking: this.asking, selected: this.selected, picking: this.picking, sort: this.sort, board: this.board,
+      phase: this.phase, deal: this.deals, cards: this.cards, names: this.names(), complete: this.complete, toPlace: this.toPlace, dragging: !!this.drag, filling: !!this.late, asking: this.asking, selected: this.selected, picking: this.picking, outs: [...this.outs.keys()], target: this.target, sort: this.sort, board: this.board,
       layout: this.at, scale: this.stage && this.at ? this.pixels() : 1, hot: this.hot, said: this.said,
     };
   }
@@ -211,7 +223,8 @@ export class TableScene implements Scene {
     const was = this.props;
     if (props === was) return;
     this.props = props;
-    if (props.open && (props.open.turn !== was.open?.turn || props.dealt.join() !== was.dealt.join())) this.nextTurn();
+    if (props.open && props.sleeve && this.isSameTurn(was)) { if (this.movedInside(was)) this.turnBack(was); }
+    else if (props.open && (props.open.turn !== was.open?.turn || props.dealt.join() !== was.dealt.join())) this.nextTurn();
     if (!props.open && props.dealt.join() !== was.dealt.join()) this.swapIn(was.dealt);
     let changed = props.barFrom !== was.barFrom;
     if (props.deadline !== was.deadline) {
@@ -291,6 +304,43 @@ export class TableScene implements Scene {
     this.layout();
     if (this.dealing) void this.deal();
   }
+  /** Not on to the next turn: this one still, or the one before it again. */
+  private isSameTurn = (was: TableProps): boolean => !!was.open && this.props.open!.turn <= was.open.turn && !this.props.isSet;
+  /** A special card did something to the cards of this turn, or to those that were set. */
+  private movedInside(was: TableProps): boolean {
+    const { open, dealt, boards } = this.props;
+    return open!.turn !== was.open!.turn || dealt.length !== was.dealt.length || dealt.some((c) => !was.dealt.includes(c)) || open!.fixed.some((c) => boards[0].indexOf(c) !== this.cards.boards[0]!.indexOf(c));
+  }
+  /** Open face, after a special card: a card moved or came back, all of this turn's are new, or the last turn is there again. */
+  private turnBack(was: TableProps): void {
+    const { props, stage } = this, { dealt } = props, back = props.open!.turn < was.open!.turn, fresh = dealt.filter((c) => !was.dealt.includes(c)), gone = was.dealt.filter((c) => !dealt.includes(c)), burns = !back && gone.length > 0;
+    const moved = props.open!.fixed.find((c) => this.cards.boards[0]!.indexOf(c) !== props.boards[0].indexOf(c)), { aloud } = text.sleeve;
+    this.pressed = this.drag = this.hover = this.late = null;
+    this.queue.clear();
+    this.selected = [];
+    if (dealt.length !== was.dealt.length || burns || back) this.sort = null;
+    this.cards = arrange(dealt, props.boards, props.hand?.cards ?? (back ? [] : this.cards.hand), props.open!.fixed);
+    latest = { id: this.id, cards: this.cards, sort: this.sort };
+    this.speak(back ? aloud.rewound(this.cards.hand.map(cardName).join(', ')) : burns ? aloud.swapped(gone.map(cardName).join(', '), fresh.map(cardName).join(', ')) : fresh.length ? aloud.found(fresh.map(cardName).join(', ')) : moved ? say.nowAt(cardName(moved), spotName(props.boards[0].indexOf(moved))) : '');
+    for (const card of gone) {
+      const c = this.bodies.get(card);
+      this.bodies.delete(card);
+      if (!c || !stage) continue;
+      if (burns) this.burning.push(Object.assign(c, { picked: true }));
+      else this.leaving.push(Object.assign(c, { ty: stage.H + CH * 1.5, tf: 0, held: false, picked: false }));
+    }
+    this.tellHand();
+    if (!stage) { this.burning = []; return; }
+    for (const card of fresh) {
+      const out = this.outs.get(card);
+      this.outs.delete(card);
+      this.bodies.set(card, Object.assign(out ?? newCard(card, stage.ox, stage.H + CH), { f: 1, tf: 1, picked: false }));
+      if (burns) this.coming.add(card);
+    }
+    this.layout();
+    if (burns) for (const card of fresh) { const c = this.bodies.get(card)!; Object.assign(c, { x: c.tx, y: c.ty, r: c.tr, s: c.ts * 0.9 }); }
+    if (!this.flight) this.showAll();
+  }
   private become(set: boolean): void {
     this.isSet = set;
     if (!set) return;
@@ -339,7 +389,9 @@ export class TableScene implements Scene {
   /** Gives every card the place it wants to be. */
   private settle(): void {
     const at = this.at, stage = this.stage;
-    if (!at || !stage || this.over) return;
+    if (!at || !stage || this.over || this.holding) return;
+    const outs = leftOutXY(at, this.outs.size), away = this.isSet || (this.outs.size > 0 && outs.instead);
+    [...this.outs].forEach(([card, c], i) => { const [x, y] = outs.cards[i]!, picked = this.selected.includes(card); Object.assign(c, { tx: x, ty: y, tr: 0, ts: outs.scale, z: 20 + i, picked }); });
     const { drag, cards } = this, rest = drag ? cards.hand.filter((c) => !drag.cards.includes(c)) : cards.hand;
     // The hand opens a gap where the dragged card would land.
     this.gap = !drag || this.hover || this.missed() ? -1 : this.handAt(drag.body, rest.length + 1);
@@ -348,7 +400,7 @@ export class TableScene implements Scene {
       const j = this.gap >= 0 && i >= this.gap ? i + 1 : i, [x, y, r] = handXY(at, j, count);
       Object.assign(this.bodies.get(card)!, { tx: x, ty: y, tr: r, ts: at.handScale, z: 10 + j });
       // A set hand is 13 cards. The others wait below the edge, for when it is taken back.
-      if (this.isSet) Object.assign(this.bodies.get(card)!, { ty: stage.H + CH, tr: 0, ...(this.props.open && { tf: 0 }) });
+      if (away) Object.assign(this.bodies.get(card)!, { ty: stage.H + CH, tr: 0, ...(this.isSet && this.props.open && { tf: 0 }) });
     });
     cards.boards.forEach((spots, board) => spots.forEach((card, spot) => {
       if (!card || drag?.cards.includes(card) || this.late?.has(card)) return;
@@ -358,9 +410,10 @@ export class TableScene implements Scene {
     for (const [card, c] of this.bodies) {
       const dragged = !!drag?.cards.includes(card);
       c.picked = this.selected.includes(card) && !dragged;
-      c.held = c.picked || dragged;
+      // With a card of open face they only light up: what lies above them stays in sight.
+      c.held = (c.picked && !this.lifted) || dragged;
       // It keeps its place in the pile, so it never hides the corner of the next card.
-      if (c.picked) { c.ty -= at.hand.lift * c.ts; if (c.z === 5) c.z = 6; }
+      if (c.picked && !this.lifted) { c.ty -= at.hand.lift * c.ts; if (c.z === 5) c.z = 6; }
     }
     if (!drag) return;
     // The others stick out behind the one under the finger, to the left and up.
@@ -588,10 +641,11 @@ export class TableScene implements Scene {
     this.done();
   };
   /** Enter on a card or a spot: the same as a tap there. */
-  press = (target: Spot | { hand: number }): void => {
+  press = (target: Spot | { hand: number } | { out: number }): void => {
     wake();
     if (!this.free) return;
-    if ('hand' in target) this.tap('hand', this.cards.hand[target.hand] ?? null);
+    if ('out' in target) this.pickOne([...this.outs.keys()][target.out] ?? null, null);
+    else if ('hand' in target) this.tap('hand', this.cards.hand[target.hand] ?? null);
     else this.tap(target, cardAt(this.cards, target));
   };
   /** The table is only emptied after a yes. */
@@ -640,12 +694,14 @@ export class TableScene implements Scene {
     if (this.drag) this.letGo(); // its "up" never came
     let hit: [Card, CardBody] | null = null;
     const { selected } = this, { lift } = this.at!.hand; // a lifted card can also be touched where it stood
-    for (const [card, c] of this.bodies) {
+    // The cards left out lie over everything else while they are there.
+    for (const [card, c] of this.outs) if (Math.abs(c.x - x) < (CW / 2) * c.ts + 3 && Math.abs(c.y - y) < (CH / 2) * c.ts + 6 && (!hit || c.z > hit[1].z)) hit = [card, c];
+    if (!hit) for (const [card, c] of this.bodies) {
       if (Math.abs(c.x - x) < (CW / 2) * c.ts + 3 && c.y - y < (CH / 2) * c.ts + 3 && y - c.y < (CH / 2 + (selected.includes(card) ? lift : 0)) * c.ts + 3 && (!hit || c.z > hit[1].z)
         // Still on its way between the hand and the table: the finger means what is under it.
         && zoneAt(this.at!, c.x, c.y) === (spotOf(this.cards, card) ? 'table' : 'hand')) hit = [card, c];
     }
-    const card = hit && !isFixed(this.cards, hit[0]) ? hit[0] : null, zone = !card ? zoneAt(this.at!, x, y) : spotOf(this.cards, card) ? 'table' : 'hand';
+    const card = hit && (this.lifted === 'slip' || !isFixed(this.cards, hit[0])) ? hit[0] : null, zone = !card ? zoneAt(this.at!, x, y) : spotOf(this.cards, card) ? 'table' : 'hand';
     this.pressed = { at: new Press(e.pointerId, x, y, e.isPrimary && this.canHold(zone)), card, zone, ring: e.pointerType === 'mouse' ? RING.mouse : RING.finger };
     return true;
   }
@@ -724,7 +780,7 @@ export class TableScene implements Scene {
   }
   private tap(at: Place | null, card: Card | null): void {
     this.hurryFill();
-    if (this.picking !== null) return this.pickOne(card);
+    if (this.picking !== null) return this.pickOne(card, at);
     const was = this.selected, next = tap(this.cards, was, at, card);
     this.pressed = null;
     this.selected = next.selected;
@@ -743,18 +799,45 @@ export class TableScene implements Scene {
   }
   // ---------- special cards
   /** A swap is lifted: taps pick up to so many cards. What was selected stays picked, as far as it goes. null puts it away. */
-  pickFor = (most: number | null): void => {
-    if (most === this.picking) return;
+  pickFor = (most: number | null, card: Special | null = null): void => {
+    const lifted = card && isOpenSpecial(card) ? card : null, { stage } = this;
+    if (most === this.picking && lifted === this.lifted) return;
     this.pressed = null;
     this.hurryFill();
     this.picking = most;
-    this.selected = most === null ? [] : this.selected.slice(0, most);
+    this.lifted = lifted;
+    this.target = null;
+    this.selected = most === null ? [] : lifted ? [] : this.selected.slice(0, most);
+    for (const c of this.outs.values()) if (stage) this.leaving.push(Object.assign(c, { ty: stage.H + CH * 1.5, tf: 0, held: false, picked: false }));
+    this.outs.clear();
+    const { leftOut = [], lastTurn = [] } = this.props.sleeve?.open ?? {};
+    // They light up. There is nothing to choose.
+    if (lifted === 'rewind') this.selected = lastTurn;
+    if (lifted === 'found' && stage && this.at) leftOut.forEach((out, i) => {
+      const [x, y] = leftOutXY(this.at!, leftOut.length).cards[i]!;
+      this.outs.set(out, Object.assign(newCard(out, x, calm() ? y : y + 60), { f: 1, tf: 1 }));
+    });
     this.done();
   };
-  private pickOne(card: Card | null): void {
+  /** Slip takes a card that was set, then a free spot. Lost and found takes one of those left out. Any other card of open face takes none. */
+  private canPick(card: Card): boolean {
+    return this.lifted === 'slip' ? isFixed(this.cards, card) : this.lifted === 'found' ? this.outs.has(card) : !this.lifted;
+  }
+  /** What was picked, for a card of open face. */
+  get picked(): Picked & { ready: boolean } {
+    const [card] = this.selected, { target: spot, lifted } = this;
+    return { card, spot, ready: this.ready && (lifted === 'slip' ? !!card && spot !== null : lifted !== 'found' || !!card) };
+  }
+  private pickOne(card: Card | null, at: Place | null): void {
     const { selected } = this, most = this.picking!;
-    if (!card) return;
-    const c = this.bodies.get(card)!;
+    if (this.lifted === 'slip' && !card && at && at !== 'hand' && !cardAt(this.cards, at) && selected.length) {
+      this.target = this.target === at.spot ? null : at.spot;
+      if (this.target === null) S.drop();
+      else { S.pick(); buzz(6); this.speak(text.sleeve.aloud.chosen(spotName(at.spot))); }
+      return this.done();
+    }
+    if (!card || !this.canPick(card)) return;
+    const c = this.outs.get(card) ?? this.bodies.get(card)!;
     if (selected.includes(card)) {
       this.selected = selected.filter((q) => q !== card);
       S.drop();
@@ -783,10 +866,12 @@ export class TableScene implements Scene {
     wake();
     this.showAll();
     this.picking = null;
+    this.target = null;
     this.asking = false;
     this.speak(text.sleeve.aloud.played(text.sleeve.cards[card].name));
     if (from && !calm()) {
       const k = 1 / this.pixels(), r = stage.canvas.getBoundingClientRect();
+      this.holding = isOpenSpecial(card) && card !== 'fresh';
       const body = Object.assign(newCard(null, (from.left + from.width / 2 - r.left) * k, (from.top + from.height / 2 - r.top) * k), { f: 1, tf: 1, tx: at.boardX[0]!, ty: spotXY(at, 0, 5)[1], tr: -0.087, s: (from.width * k) / SW, ts: 140 / SW });
       this.flight = { card, body, fade: null };
       void this.hit(++this.plays);
@@ -807,6 +892,7 @@ export class TableScene implements Scene {
     stage.hold(feel().stop);
     stage.spark(body.tx, body.ty, 30, SPARKS, 1.1);
     for (const c of this.bodies.values()) c.vy += 40;
+    if (this.holding) { this.holding = false; this.settle(); this.tell(); S.sweep(); }
     if (this.burning.length) S.sweep();
     for (const c of this.burning.splice(0)) stage.spark(c.x, c.y, 14, [COL.coral, COL.gold, COL.lit], 0.7);
     await stage.wait(130);
@@ -834,6 +920,7 @@ export class TableScene implements Scene {
     if (!this.flight && !this.burning.length && !this.coming.size) return;
     this.plays++;
     this.flight = null;
+    this.holding = false;
     if (this.coming.size) S.sweep();
     for (const c of this.burning.splice(0)) this.stage?.spark(c.x, c.y, 8, [COL.coral, COL.gold], 0.5);
     this.coming.clear();
@@ -956,6 +1043,7 @@ export class TableScene implements Scene {
       else { this.queue.delete(card); this.land(card); }
     }
     for (const c of this.leaving) stepCard(c, dt);
+    for (const c of this.outs.values()) stepCard(c, dt);
     this.leaving = this.leaving.filter((c) => c.y < this.stage!.H + CH);
     const at = this.at!, part = 1 - Math.exp(-dt * 13);
     blend(this.table, { y: at.tables[0]!.y, h: at.tables[0]!.h }, part);
@@ -1041,6 +1129,7 @@ export class TableScene implements Scene {
     this.drawNames();
     this.leaving.forEach(show);
     cards.filter((c) => c.z > 5).forEach(show);
+    this.drawOuts();
     this.drawDread();
     this.drawRing();
     this.drawWait();
@@ -1154,7 +1243,7 @@ export class TableScene implements Scene {
         stage.text(text.arrange.placed(spots.filter(Boolean).length), t.x + t.w - 16, t.y + 27, 17, tone.label, { align: 'right' });
       }
       for (let spot = 0; spot < SPOT_COUNT; spot++) {
-        const [x, y] = spotXY(at, board, spot), on = !!this.hover && this.aim.some((q) => q.board === board && q.spot === spot);
+        const [x, y] = spotXY(at, board, spot), on = this.target === spot || (!!this.hover && this.aim.some((q) => q.board === board && q.spot === spot));
         stage.box(x - 29 * k, y + shift - 43 * k, 58 * k, 86 * k, on ? tone.spotOn : tone.spot);
         g.strokeStyle = on ? COL.lit : tone.spotEdge;
         g.lineWidth = on ? 4 : 2;
@@ -1196,6 +1285,13 @@ export class TableScene implements Scene {
       if (at.kind === 'tall' && under + 12 > at.status.y) return;
       stage.text(say, at.hand.x, under, 20, COL.lilac);
     }
+  }
+  /** Lost and found: what earlier turns left out, with a line that says so. */
+  private drawOuts(): void {
+    if (!this.outs.size) return;
+    const { words } = leftOutXY(this.at!, this.outs.size), wide = this.at!.kind === 'wide';
+    this.stage!.text(text.sleeve.leftOut, words.x, words.y, Math.max(20, 15 / this.pixels()), wide ? COL.lilac : room().tone.label, { align: words.align });
+    for (const c of this.outs.values()) drawCard(this.stage!, c);
   }
   /** Dots that light up around a held finger. With less motion they are all lit at once and stay so. */
   private drawRing(): void {

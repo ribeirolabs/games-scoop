@@ -5,8 +5,8 @@ import { DECK, shuffle, type Card } from 'poker-hands';
 import { readJson, writeJson } from '../settings.ts';
 import { countRun } from '../xp/store.ts';
 import type { HandOrder } from '../contracts.ts';
-import { arrange, count, deal, endTurn, finish, forgetBests, GAMES, giveUp, OPEN_CARDS, isLast, keepHand, lengthOf, newRun, NO_RECORDS, type Game, type Mode, type Records, type Run } from './run.ts';
-import { goOn, keep, pick, play, seenIn, swap, tryAgain, type Chance } from './sleeve.ts';
+import { arrange, count, deal, endTurn, finish, forgetBests, GAMES, giveUp, isOpen, OPEN_CARDS, isLast, keepHand, lengthOf, newRun, NO_RECORDS, type Game, type Mode, type Records, type Run } from './run.ts';
+import { goOn, keep, pick, play, playOpen, seenIn, swap, tryAgain, type Chance, type Picked } from './sleeve.ts';
 
 /**
  * Runs and records as kept on the device. Every change is saved before anything is drawn.
@@ -23,7 +23,7 @@ const recordsKey = (cards: Cards) => nameFor('scoop.solo.records', cards);
 const specialKey = (mode: SpecialMode, cards: Cards) => nameFor(`scoop.solo.records.${mode}`, cards);
 const SLEEVES_WAITING = 'scoop.solo.waiting.sleeve';
 /** The games that can be played with special cards, and as which mode. */
-export const WITH_SPECIALS = { one: 'sleeve' } as const satisfies Partial<Record<Mode, SpecialMode>>;
+export const WITH_SPECIALS = { one: 'sleeve', open: 'opensleeve' } as const satisfies Partial<Record<Mode, SpecialMode>>;
 type Choosable = keyof typeof WITH_SPECIALS;
 /** Which of them were last started with special cards. */
 const SPECIAL = 'scoop.solo.special';
@@ -75,7 +75,7 @@ export function runInProgress(game: Game): { hand: number; of: number } | null {
   return run && !run.over ? { hand: run.done.length + (run.deal || run.sleeve?.win ? 1 : 0), of: lengthOf(game.mode) } : null;
 }
 /** Which run an address without a number of cards is about: the open one, and otherwise the player's choice. Those addresses are older than the choice. */
-export const cardsFor = (mode: Mode): Cards => mode === 'open' ? OPEN_CARDS : [choice, ...CARDS_OPTIONS].find((cards) => runInProgress({ mode, cards })) ?? choice;
+export const cardsFor = (mode: Mode): Cards => isOpen(mode) ? OPEN_CARDS : [choice, ...CARDS_OPTIONS].find((cards) => runInProgress({ mode, cards })) ?? choice;
 
 export const readRun = (game: Game): Run | null => runs.get(runKey(game)) ?? null;
 export function onSolo(listener: () => void): () => void {
@@ -105,6 +105,8 @@ export const keepSpecial = (game: Game, away: number | null): void => change(gam
 export const playSpecial = (game: Game, dealId: string, at: number): void => change(game, (run) => play(run, dealId, at));
 /** The new cards are kept before they are shown, so there is no second draw. */
 export const swapCards = (game: Game, dealId: string, at: number, cards: readonly Card[]): void => change(game, (run) => swap(run, dealId, at, cards, drawNew(cards.length, seenIn(run))));
+/** Open face. What is drawn or comes back is kept before it is shown, too. */
+export const playOpenSpecial = (game: Game, dealId: string, at: number, picked: Picked): void => change(game, (run) => playOpen(run, dealId, at, picked, (n) => drawNew(n, seenIn(run))));
 export const againWith = (game: Game, at: number): void => change(game, (run) => tryAgain(run, at));
 export const moveCards = (game: Game, dealId: string, boards: Spots[]): void => change(game, (run) => arrange(run, dealId, boards));
 /** Open face: the turn is over and the next cards come. */
@@ -224,7 +226,8 @@ function loadRun(game: Game): Run | null {
 }
 function loadRecords(cards: Cards): Records {
   const kept = readJson<Partial<Records>>(recordsKey(cards));
-  return { one: { ...NO_RECORDS.one, ...kept?.one }, two: { ...NO_RECORDS.two, ...kept?.two }, open: { ...NO_RECORDS.open, ...kept?.open }, sleeve: { ...NO_RECORDS.sleeve, ...readJson<Partial<Records['sleeve']>>(specialKey('sleeve', cards)) } };
+  const special = (mode: SpecialMode) => ({ ...NO_RECORDS[mode], ...readJson<Partial<Records[SpecialMode]>>(specialKey(mode, cards)) });
+  return { one: { ...NO_RECORDS.one, ...kept?.one }, two: { ...NO_RECORDS.two, ...kept?.two }, open: { ...NO_RECORDS.open, ...kept?.open }, sleeve: special('sleeve'), opensleeve: special('opensleeve') };
 }
 const newId = (): string => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('');
 

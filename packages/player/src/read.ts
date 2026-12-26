@@ -1,6 +1,6 @@
-import { CARDS_OPTIONS, dealtIn, earnsFantasyFrom, hasSpecials, isLegalPlacement, SLEEVE, SOLO_RUN, SPECIALS, SPOT_COUNT, turnNow, turnsOf, withMore, type Special, type Spots, type Turn } from '@scoop/rules';
+import { CARDS_OPTIONS, dealtIn, earnsFantasyFrom, hasSpecials, isLegalPlacement, planAfter, SLEEVE, SOLO_RUN, SPECIALS, SPOT_COUNT, turnNow, turnsOf, withMore, type Move, type Special, type Spots, type Turn } from '@scoop/rules';
 import { isCard, type Card } from 'poker-hands';
-import { OPEN_CARDS, type BoardResult, type Deal, type Done, type Mode, type Run, type Sleeve } from './run.ts';
+import { isOpen, OPEN_CARDS, type BoardResult, type Deal, type Done, type Mode, type Run, type Sleeve } from './run.ts';
 import type { OpenRun, Save, Solo, Stamped } from './save.ts';
 
 /** The most of each that is kept for one player. 60,000 hands is ten a day for sixteen years. */
@@ -42,14 +42,14 @@ const POINTS = 9_999;
 export function readRun(value: unknown): Run | null {
   if (!isRecord(value)) return null;
   const { version, id, mode, cards, done, deal, bestRunBefore, sleeve } = value as unknown as Run;
-  if (version !== 1 || !isId(id) || !Object.hasOwn(SOLO_RUN, mode) || !CARDS_OPTIONS.includes(cards) || (mode === 'open' && cards !== OPEN_CARDS) || !Array.isArray(done) || done.length >= SOLO_RUN[mode] || !best(bestRunBefore)) return null;
+  if (version !== 1 || !isId(id) || !Object.hasOwn(SOLO_RUN, mode) || !CARDS_OPTIONS.includes(cards) || (isOpen(mode) && cards !== OPEN_CARDS) || !Array.isArray(done) || done.length >= SOLO_RUN[mode] || !best(bestRunBefore)) return null;
   const boards = mode === 'two' ? 2 : 1, hands: Done[] = [], special = hasSpecials(mode) ? readSleeve(sleeve) : null;
   if (hasSpecials(mode) && !special) return null;
   // One after another: in open face a hand decides how the next one is dealt.
-  const planNow = () => (mode === 'open' ? openPlans(hands).at(-1)! : null), each = (dealt: unknown) => { const plan = planNow(); return plan ? dealtIn(plan) : special && Array.isArray(dealt) && dealt.length === withMore(cards) ? dealt.length : boards * cards; };
+  const planNow = () => (isOpen(mode) ? openPlans(hands).at(-1)! : null), each = (dealt: unknown) => { const plan = planNow(); return plan ? dealtIn(plan) : special && Array.isArray(dealt) && dealt.length === withMore(cards) ? dealt.length : boards * cards; };
   for (const d of done) {
-    const hand = readDone(d, boards, each(d?.dealt), mode), plan = planNow();
-    if (!hand || (plan && !gaveUp(hand.boards[0]!) && !isOpenBoard(hand.boards[0]!.spots, hand.dealt, plan, plan.length))) return null;
+    const plan = planNow(), hand = readDone(d, boards, each(d?.dealt), mode, plan);
+    if (!hand || (plan && !gaveUp(hand.boards[0]!) && !isOpenBoard(hand.boards[0]!.spots, hand.dealt, planAfter(plan, hand.moves ?? []), plan.length))) return null;
     hands.push(hand);
   }
   const plan = planNow(), table = deal ? readDeal(deal, boards, each(deal.dealt), plan, !!special) : null;
@@ -68,13 +68,17 @@ function readSleeve(value: unknown): Sleeve | null {
 }
 /** The marks and how many are held can be tuned, and an older server should not mind. */
 const SLEEVES = 9;
-type Extra = Pick<Deal, 'out' | 'double' | 'again'>;
+type Extra = Pick<Deal, 'out' | 'double' | 'again' | 'moves'>;
 /** What a hand with special cards has more. null when it is not right. */
-function readExtra({ out, double, again }: Extra, dealt: readonly Card[], special: boolean): Extra | null {
+function readExtra({ out, double, again, moves }: Extra, dealt: readonly Card[], special: boolean, plan: readonly Turn[] | null): Extra | null {
   if (!special) return {};
   if ((double !== undefined && double !== true) || (out !== undefined && (!Array.isArray(out) || !areCards(out, out.length) || out.some((c) => dealt.includes(c)))) || (again !== undefined && !whole(again, POINTS))) return null;
-  return { ...(out && { out: [...out] }), ...(double && { double }), ...(again && { again }) };
+  if (moves !== undefined && !areMoves(moves, plan)) return null;
+  return { ...(out && { out: [...out] }), ...(double && { double }), ...(again && { again }), ...(moves && { moves: moves.map(({ card, from, to }) => ({ card, from, to })) }) };
 }
+/** Only ever to a later turn, and no turn gives more than came with it. */
+const areMoves = (moves: unknown, plan: readonly Turn[] | null): moves is Move[] =>
+  !!plan && Array.isArray(moves) && moves.length <= SLEEVES && moves.every((m) => isRecord(m) && isCard(m.card) && whole(m.to, plan.length - 1) && whole(m.from, m.to - 1)) && planAfter(plan, moves).every((t) => t.deal >= 0);
 
 /** How the cards of each hand came, and of the one after them. Fantasyland follows from the hand before. */
 export function openPlans(done: readonly Done[]): (readonly Turn[])[] {
@@ -100,9 +104,9 @@ function isOpenDeal(dealt: readonly Card[], spots: Spots, turn: unknown, plan: r
 function readDeal(value: unknown, boards: number, cards: number, plan: readonly Turn[] | null, special: boolean): Deal | null {
   if (!isRecord(value)) return null;
   const { id, dealt, boards: placed, turn, hand } = value as unknown as Deal;
-  if (!isId(id) || !areCards(dealt, cards) || !areBoards(placed, boards, dealt) || (plan && !isOpenDeal(dealt, placed[0]!, turn, plan))) return null;
-  const extra = readExtra(value as Partial<Deal>, dealt, special);
-  if (!extra) return null;
+  if (!isId(id) || !areCards(dealt, cards) || !areBoards(placed, boards, dealt)) return null;
+  const extra = readExtra(value as Partial<Deal>, dealt, special, plan);
+  if (!extra || (plan && !isOpenDeal(dealt, placed[0]!, turn, planAfter(plan, extra.moves ?? [])))) return null;
   const deal: Deal = { id, dealt: [...dealt], boards: placed.map((b) => [...b]), ...(plan && { turn: turn! }), ...extra };
   if (hand === undefined) return deal;
   // Only an order. Which cards are in the hand follows from the boards.
@@ -111,14 +115,14 @@ function readDeal(value: unknown, boards: number, cards: number, plan: readonly 
 }
 /** Ended by the player before all 13 were down. */
 const gaveUp = ({ status, spots }: BoardResult): boolean => status === 'foul' && spots.includes(null);
-function readDone(value: unknown, boards: number, cards: number, mode: Mode): Done | null {
+function readDone(value: unknown, boards: number, cards: number, mode: Mode, plan: readonly Turn[] | null): Done | null {
   if (!isRecord(value)) return null;
   const { id, dealt, boards: played, points, bestBefore } = value as unknown as Done;
   if (!isId(id) || !areCards(dealt, cards) || !Array.isArray(played) || !played.every(isRecord) || !areBoards(played.map((b) => b.spots), boards, dealt) || !best(bestBefore)) return null;
   const results = played.map(({ spots, status, bonuses, points }): BoardResult | null =>
-    ['played', 'foul', 'out-of-time'].includes(status) && (status === 'out-of-time' || !spots.includes(null) || (mode === 'open' && status === 'foul' && points === 0)) && Array.isArray(bonuses) && bonuses.length === 3 && bonuses.every((n) => whole(n, POINTS)) && points === sum(bonuses)
+    ['played', 'foul', 'out-of-time'].includes(status) && (status === 'out-of-time' || !spots.includes(null) || (isOpen(mode) && status === 'foul' && points === 0)) && Array.isArray(bonuses) && bonuses.length === 3 && bonuses.every((n) => whole(n, POINTS)) && points === sum(bonuses)
       ? { spots: [...spots], status, bonuses: [bonuses[0], bonuses[1], bonuses[2]], points } : null);
-  const extra = readExtra(value as Partial<Done>, dealt, hasSpecials(mode));
+  const extra = readExtra(value as Partial<Done>, dealt, hasSpecials(mode), plan);
   if (results.includes(null) || !extra) return null;
   const paid = sum(results.map((b) => b!.points)), right = extra.double ? (results[0]!.status === 'foul' ? whole(-points, POINTS) : points === paid * SLEEVE.times) : points === paid;
   return right ? { id, dealt: [...dealt], boards: results as BoardResult[], points, bestBefore, ...extra } : null;

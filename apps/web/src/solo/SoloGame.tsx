@@ -5,11 +5,11 @@ import { sideOf, useHeldSize } from '../sleeve/Held.tsx';
 import { WinScreen } from '../sleeve/WinScreen.tsx';
 import { text } from '../text/index.ts';
 import { ArrangeScreen } from '../table/ArrangeScreen.tsx';
-import { againWith, clearRun, endRun, keepSpecial, moveCards, moveHand, nextHand, onSolo, openRun, pickSpecial, playSpecial, readRun, setHand, setTurn, swapCards, useRecords } from './records.ts';
+import { againWith, clearRun, endRun, keepSpecial, moveCards, moveHand, nextHand, onSolo, openRun, pickSpecial, playOpenSpecial, playSpecial, readRun, setHand, setTurn, swapCards, useRecords } from './records.ts';
 import { ResultScreen } from './ResultScreen.tsx';
-import { bestOf, inFantasy, lengthOf, openTurn, paidOf, streakOf, totalOf, unitOf } from './run.ts';
+import { bestOf, inFantasy, isOpen, lengthOf, openTurn, paidOf, streakOf, totalOf, unitOf } from './run.ts';
 import { RunEndScreen } from './RunEndScreen.tsx';
-import { pickedOf, tableId, useOf } from './sleeve.ts';
+import { lastTurnOf, leftOutOf, pickedOf, tableId, useOf } from './sleeve.ts';
 
 /** How the table comes back after winning a special card: whether one falls into the corner. null when it was not away. */
 type Won = { fresh: boolean } | null;
@@ -27,13 +27,14 @@ export function SoloGame({ mode, cards, onHome, onMenu }: SoloProps) {
   if (deal || win) {
     const open = openTurn(run), best = bestOf(mode, records), fixed = open?.before.filter((c) => c !== null) ?? [];
     const special: TableSleeve | undefined = sleeve && {
-      runId: run.id, marks, before: total - (run.done.at(-1)?.points ?? 0),
+      runId: run.id, marks, before: total - (paidOf(run).at(-1) ?? 0),
       held: win && third ? [] : sleeve.held.map((card) => ({ card, use: useOf(run, card) })),
       fresh: !win && !!won?.fresh, dusk: !win && !!won, double: !!deal?.double,
-      between: win ? (sleeve.more ? withMore(cards) : cards) : undefined,
+      between: win ? (isOpen(mode) ? (inFantasy(run) ? 14 : 5) : sleeve.more ? withMore(cards) : cards) : undefined,
       onMark: (x, y) => winning.current?.burst(x, y),
       onSwap: (at, picked) => swapCards(game, deal!.id, at, picked),
       onPlay: (at) => playSpecial(game, deal!.id, at),
+      open: open ? { leftOut: leftOutOf(run), lastTurn: lastTurnOf(run), onPlay: (at, picked) => playOpenSpecial(game, deal!.id, at, picked) } : undefined,
     };
     // Between two hands the same table waits, without cards, under what is won.
     return (

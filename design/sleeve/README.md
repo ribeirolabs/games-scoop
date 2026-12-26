@@ -1,6 +1,6 @@
 # Up your sleeve
 
-Special cards for a solo run, and the table around them. **Approved by Igor on 26 December 2026** ("Loved the changes!", asked whether this is the table to build). One hand has them: see `docs/plan.md`. The second part, from "Open face, the streak, and starting a run" on, was approved later the same day. What Igor has not decided is at the end, under "Still open".
+Special cards for a solo run, and the table around them. **Approved by Igor on 26 December 2026** ("Loved the changes!", asked whether this is the table to build). One hand and Open face have them: see `docs/plan.md`. The second part, from "Open face, the streak, and starting a run" on, was approved later the same day. What Igor has not decided is at the end, under "Still open".
 
 Lengths are CSS pixels on a phone of 393 by 852 with 59 px free at the top and 34 at the bottom, unless it says otherwise. `kit.mjs` and the top of `mix.mjs` have every number.
 
@@ -129,6 +129,13 @@ The same corner, meter, pick and taps. Only these four and the blank come up the
 - Two more goes up to 17 cards, so with 17 it does not come up.
 - After Double or nothing "×2" stands beside the line.
 - Marks for each number of cards: 12, 28 and 45 with 13, 20, 45 and 75 with 15, 30, 70 and 120 with 17. The meter runs to the last one.
+- Open face: 10, 25 and 40, streak included, not 20, 45 and 75 as in the pictures. Simulated: a player who fouls 1 hand in 9 makes about 65 in a run with the cards and passes them around hands 3, 5 and 7, the last one before the last hand in 80% of runs. One who fouls 1 in 5 makes 56 and gets there in 69%, one who fouls 1 in 4 makes 47 and gets there in 54%. 75 came before the last hand in 1 run in 10 to 5.
+- Two of the first five can be thrown away, so Lost and found can work from the second turn. With nothing left out it says "none left out". Cards that burned under Fresh deal cannot be found.
+- Whoever threw cards away early may put more down in a later turn, and that stays so after each of the four. Lost and found then gives one more card to choose from, never fewer to place.
+- A card that Lost and found took from the last turn goes back to that turn with Rewind.
+- The picked cards light up where they lie. They do not rise, so the row above stays in sight.
+- The cards left out take the place of the hand on a short phone, on a computer, and when there are four.
+- Beside special cards the line may say "1/5." for "Turn 1 of 5."
 
 ## Still open
 - **Second look after "Most possible":** the player knows how much was possible, not how. Drawn that way. Igor was asked whether it is too much help.
