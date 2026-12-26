@@ -11,10 +11,12 @@
 .sync-ends button { min-height: 44px; color: var(--quiet); text-decoration: underline; text-underline-offset: 4px; }
 .sync-found { display: flex; align-items: center; gap: 20px; }
 .sync-input { width: calc(100% - 8px); text-transform: uppercase; }
-/* Beside Menu on a phone, over the heading, which is about a run that has moved on. */
+/* On a phone above the table, on a computer over its top edge. */
 .overtaken { position: absolute; z-index: 5; top: calc(var(--safe-top) + 3px); left: calc(var(--safe-left) + 8px); max-width: calc(100% - 100px); }
 .overtaken button { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0 12px; background: var(--night); box-shadow: 4px 0 0 var(--panel-edge), -4px 0 0 var(--panel-edge), 0 -4px 0 var(--panel-edge), 0 4px 0 var(--panel-shade); font-size: 20px; line-height: 18px; text-align: left; }
 .overtaken b { flex: none; font-weight: 400; color: var(--gold-lit); text-decoration: underline; text-underline-offset: 4px; }
+/* Upright the table begins at the top, so it steps down for this: nothing covers a card. */
+@media (max-aspect-ratio: 13/10) { :has(+ .overtaken) .tb { padding-top: calc(env(safe-area-inset-top) + 50px); } }
 @media (min-width: 600px) {
   .sync-row .key { width: 120px; }
   .dialog.sync-dialog { width: min(600px, calc(100vw - 32px)); }

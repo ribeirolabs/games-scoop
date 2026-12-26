@@ -130,7 +130,7 @@ async function open(browser: Browser, screen: Screen, icon = false): Promise<Pag
 
 /** What is wrong with the buttons, in words. */
 async function faults(page: Page, { buttons, still, scrolls, share = false }: Screen, { width, height, top = 0, bottom = 0, side = 0 }: Size): Promise<string[]> {
-  return page.evaluate(({ buttons, still, scrolls, share, roomy, safe, phone }) => {
+  return page.evaluate(({ buttons, still, scrolls, share, roomy, safe, phone, tall }) => {
     const wrong: string[] = [], all = [...document.querySelectorAll<HTMLButtonElement>(buttons)];
     if (!all.length) wrong.push('no buttons');
     if (share) {
@@ -164,7 +164,7 @@ async function faults(page: Page, { buttons, still, scrolls, share = false }: Sc
     for (const e of document.querySelectorAll<HTMLElement>('.tb-status')) if (e.scrollWidth > e.clientWidth || e.scrollHeight > e.clientHeight + 6) wrong.push(`${e.textContent}: no room for the line`);
     // Buttons on the table and in the bar cover no card, in the hand or on the board.
     const cards = [...document.querySelectorAll('.tb-key[data-id]')].map((e) => e.getBoundingClientRect());
-    if (document.querySelector('.tb')) for (const e of all) { const r = e.getBoundingClientRect(); if (cards.some((c) => c.left < r.right - 1 && r.left < c.right - 1 && c.top < r.bottom - 1 && r.top < c.bottom - 1)) wrong.push(`${e.textContent || e.getAttribute('aria-label')} covers a card`); }
+    for (const e of all.filter((e) => e.closest('.tb') || (tall && e.closest('.overtaken')))) { const r = e.getBoundingClientRect(); if (cards.some((c) => c.left < r.right - 1 && r.left < c.right - 1 && c.top < r.bottom - 1 && r.top < c.bottom - 1)) wrong.push(`${e.textContent || e.getAttribute('aria-label')} covers a card`); }
     const list = scrolls && document.querySelector(scrolls);
     if (scrolls && !list) wrong.push('nothing to scroll');
     if (list && roomy && list.scrollHeight > list.clientHeight) wrong.push(`scrolls, ${list.scrollHeight} in ${list.clientHeight}`);
@@ -176,7 +176,7 @@ async function faults(page: Page, { buttons, still, scrolls, share = false }: Sc
     const words = boxes('.bars li, .sum, .numbers, .board');
     if (phone && boxes('.btn').some((b) => words.some((w) => w.left < b.right && b.left < w.right && w.top < b.bottom && b.top < w.bottom))) wrong.push('a button covers something');
     return wrong;
-  }, { buttons, still, scrolls, share, roomy: width >= 393 && height >= 768, safe: { left: side, top, right: width - side, bottom: height - bottom }, phone: width < 600 });
+  }, { buttons, still, scrolls, share, roomy: width >= 393 && height >= 768, safe: { left: side, top, right: width - side, bottom: height - bottom }, phone: width < 600, tall: width < height });
 }
 
 for (const [name, screen] of Object.entries(SCREENS)) {
