@@ -5,7 +5,7 @@ Pictures of special cards for a solo run, and of the table around them. **A prop
 Now:
 - `cards.png`: the seven cards. The rim says how rare.
 - `mix-table.png`, `mix-sort.png`: the table on a phone. No header, sort keys between the table and the hand, special cards in the bottom left corner, at most two.
-- `mix-open.png`: open face, with a place for Give up.
+- `mix-open.png`: open face, with four ideas for its own special cards. Give up is in the menu.
 - `mix-win.png`, `mix-play.png`, `mix-third.png`, `mix-result.png`: winning one, playing one, a third one, trying a hand again.
 - `mix-short.png`, `mix-side.png`, `mix-computer.png`: other screens.
 - `mix-friends.png`: with friends, and two hands.

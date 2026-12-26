@@ -135,4 +135,43 @@ def blank():
     im, d = base('common'); d.line((15, 31, 26, 31), fill='#4d6a5c'); return im
 
 
-for f in (doubt, look, loose, change, sweep, more, double, back, blank): f().save(out / f'{f.__name__}.png')
+# Open face has its own.
+def arrow_back(d, cx, cy, r, c=LIT, low=DARK):
+    """A round arrow, going back."""
+    for col, o in ((INK, 1), (low, 0)): d.arc((cx - r - o, cy - r + 1 - o, cx + r + o, cy + r + 1 + o), 300, 200, fill=col, width=3 + 2 * o)
+    d.arc((cx - r, cy - r, cx + r, cy + r), 300, 200, fill=c, width=3)
+    x, y = cx - r, cy - 4
+    d.polygon([(x - 5, y - 2), (x + 7, y - 2), (x + 1, y + 6)], fill=INK); d.polygon([(x - 3, y - 1), (x + 5, y - 1), (x + 1, y + 4)], fill=c)
+
+
+def rewind():
+    im, d = base('rare')  # a clock hand between two cards, going back
+    im.alpha_composite(little((13, 19), 'heart'), (15, 19)); arrow_back(d, 21, 28, 14); return im
+
+
+def found():
+    im, d = base('medium')  # a card coming back out of the pile
+    for k in range(3): im.alpha_composite(little((21, 9), back=True), (10, 42 - k * 3))
+    d.rectangle((12, 37, 28, 38), fill=INK); im.alpha_composite(turned(little((17, 24), 'spade'), 8), (12, 10))
+    for x in (6, 34): d.rectangle((x, 22, x + 1, 32), fill=LIT); d.point((x - 1, 23), LIT); d.point((x + 2, 23), LIT); d.point((x - 2, 24), LIT); d.point((x + 3, 24), LIT)
+    return im
+
+
+def slip():
+    im, d = base('common'); number(d, '1')  # one card leaving its spot for another
+    for i in range(5, 19, 4): d.rectangle((i, 22, i + 1, 22), fill=SHADE); d.rectangle((i, 42, i + 1, 42), fill=SHADE)
+    for i in range(22, 43, 4): d.rectangle((5, i, 5, i + 1), fill=SHADE); d.rectangle((18, i, 18, i + 1), fill=SHADE)
+    im.alpha_composite(little((15, 21), 'heart'), (22, 22))
+    for y, row in enumerate(['......#...', '......##..', '#########.', '......##..', '......#...']):
+        for x, p in enumerate(row):
+            if p == '#': d.point((16 + x, 49 + y), LIT)
+    return im
+
+
+def fresh():
+    im, d = base('medium'); number(d, '3')
+    for x, by, s in ((4, 14, None), (18, -14, None), (13, 0, 'spade')): im.alpha_composite(turned(little((15, 22), s, back=not s), by), (x, 18 if by else 15))
+    swap(d, 16, 48); return im
+
+
+for f in (doubt, look, loose, change, sweep, more, double, back, blank, rewind, found, slip, fresh): f().save(out / f'{f.__name__}.png')
