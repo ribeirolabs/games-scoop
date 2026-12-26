@@ -2,7 +2,8 @@ import { DECK, parseCards, type Card } from 'poker-hands';
 import { emptySpots, type Spots } from '@scoop/rules';
 import { describe, expect, it } from 'vitest';
 import { readRun } from '@scoop/player';
-import { arrange, averageOf, beats, cleanHands, deal, endTurn, finish, inFantasy, isLast, keepHand, newRun, NO_RECORDS, OPEN_CARDS, openTurn, planOf, totalOf, type Records, type Run } from '../src/solo/run.ts';
+import { soloEarned } from '../src/xp/xp.ts';
+import { arrange, averageOf, beats, cleanHands, deal, endTurn, finish, gaveUp, giveUp, inFantasy, isLast, keepHand, newRun, NO_RECORDS, OPEN_CARDS, openTurn, planOf, totalOf, type Records, type Run } from '../src/solo/run.ts';
 
 const GOOD = parseCards('4c 4s 2c Ts Th Td 7c 7h Ks Kh Kd Qs Qd'); // 0 + 12 + 6
 const FOUL = parseCards('Ks Kh Kd Ts Th Td 7c 7h 4c 4s 2c Qs Qd');
@@ -120,7 +121,7 @@ describe('open face', () => {
   it('never takes back a placed card, and ends a turn only with the right number down', () => {
     let run = deal(fresh(), orderFor(fresh(), GOOD));
     const id = run.deal!.id, first = withNow(run, GOOD);
-    expect(endTurn(run, id, first.with(12, null))).toBe(run);
+    expect(endTurn(run, id, first.map((c, i) => (i > 10 ? c : null)))).toBe(run); // two of the five
     expect(finish(run, NO_RECORDS, [GOOD]).run).toBe(run); // cards still to come
     run = endTurn(run, id, first);
     expect(openTurn(run)).toMatchObject({ turn: 1, place: 2, now: { length: 3 }, before: first });
@@ -131,6 +132,34 @@ describe('open face', () => {
     const all = first.with(7, openTurn(run)!.now[0]!).with(6, openTurn(run)!.now[1]!).with(5, openTurn(run)!.now[2]!);
     expect(arrange(run, id, [all]).deal!.boards).toEqual([all]);
     expect(endTurn(run, id, all)).toBe(run);
+  });
+  it('throws away two of the first five, and makes up for them later', () => {
+    let run = deal(fresh(), DECK);
+    const id = run.deal!.id, put = (n: number) => { const { before, now } = openTurn(run)!, rest = now.slice(0, n); return before.map((c) => c ?? rest.shift() ?? null); };
+    const next = (n: number) => { const was = run; run = endTurn(run, id, put(n)); if (run !== was) expect(readRun(JSON.parse(JSON.stringify(run)))).toEqual(run); return run !== was; };
+    expect(next(2)).toBe(false);
+    expect(next(3)).toBe(true);
+    expect(openTurn(run)).toMatchObject({ turn: 1, least: 2, place: 3 });
+    expect([next(2), next(3), next(2)]).toEqual([true, true, true]);
+    expect(openTurn(run)).toMatchObject({ last: true, least: 3, place: 3 });
+    expect(finish(run, NO_RECORDS, [put(2)]).run).toBe(run);
+    expect(finish(run, NO_RECORDS, [put(3)]).run.done).toHaveLength(1);
+    // A board that says less was placed than can be made up for is not let in.
+    const bad = { ...run, deal: { ...run.deal!, boards: [run.deal!.boards[0]!.map((c, i) => (i > 8 ? null : c))] } };
+    expect(readRun(bad)).toBeNull();
+  });
+  it('can be given up, which is a foul that counts as a hand and gives no experience', () => {
+    let run = deal(fresh(), orderFor(fresh(), GOOD));
+    const id = run.deal!.id, first = withNow(run, GOOD);
+    run = arrange(endTurn(run, id, first), id, [first.with(0, null)]);
+    expect(giveUp(run, NO_RECORDS, 'other').run).toBe(run);
+    const over = giveUp(run, NO_RECORDS, id).run;
+    expect(over).toMatchObject({ deal: null, done: [{ points: 0, boards: [{ spots: first, status: 'foul' }] }] });
+    expect([gaveUp(over.done[0]!.boards[0]!), inFantasy(over), soloEarned(over.done[0]!)]).toEqual([true, false, null]);
+    const next = deal(over, DECK);
+    expect(readRun(JSON.parse(JSON.stringify(next)))).toEqual(next);
+    const closed = deal(newRun({ mode: 'one', cards: 17 }, 'c'), DECK);
+    expect(giveUp(closed, NO_RECORDS, closed.deal!.id).run).toBe(closed);
   });
   it('goes to Fantasyland and stays there, and not after the last hand', () => {
     let { run, records } = playOpen(fresh(), NO_RECORDS, QUEENS);
@@ -153,6 +182,6 @@ describe('open face', () => {
     expect(readRun({ ...good, deal: { ...good.deal, turn: undefined } })).toBeNull();
     expect(readRun({ ...good, done: [{ ...good.done[0], boards: [{ ...good.done[0]!.boards[0], spots: [{}, ...QUEENS.slice(1)] }] }] })).toBeNull();
     const start = deal(fresh(), orderFor(fresh(), GOOD)), turned = endTurn(start, start.deal!.id, withNow(start, GOOD));
-    for (const board of [turned.deal!.boards[0]!.with(12, null), turned.deal!.boards[0]!.with(0, turned.deal!.dealt.at(-1)!)]) expect(readRun({ ...turned, deal: { ...turned.deal!, boards: [board] } })).toBeNull();
+    for (const board of [turned.deal!.boards[0]!.map((c, i) => (i > 9 ? null : c)), turned.deal!.boards[0]!.with(0, turned.deal!.dealt.at(-1)!)]) expect(readRun({ ...turned, deal: { ...turned.deal!, boards: [board] } })).toBeNull();
   });
 });

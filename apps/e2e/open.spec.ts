@@ -59,7 +59,7 @@ test.describe('on a phone', () => {
       await expect(page.locator('.tb-status')).toContainText(t.turn(turn + 1, 5));
       const set = button(page, t.set(spots.length));
       if (turn === 1) {
-        // A placed card does not come up again, nor does holding the hand choose for you.
+        // A placed card does not come up again, and holding the hand does nothing.
         await touch(spot(page, 8));
         await expect(spot(page, 8)).toHaveAttribute('aria-pressed', 'false');
         await hold(inHand(page).first());
@@ -77,8 +77,10 @@ test.describe('on a phone', () => {
         await expect(spot(page, 8)).toHaveAttribute('aria-label', new RegExp(`${spoken(BOARD[8]!)}$`));
         await page.waitForTimeout(700); // they are back in the hand
       }
-      for (const i of spots) {
-        await expect(set).toBeDisabled();
+      for (const [n, i] of spots.entries()) {
+        // Three of the first five would do, and until then the same button fills. In a turn that would choose the discard, so it waits.
+        if (turn) await expect(set).toBeDisabled();
+        else await expect(button(page, n < 3 ? en.arrange.fill : t.set(5))).toBeEnabled();
         await touch(card(page, BOARD[i]!));
         await touch(spot(page, i));
         await expect(spot(page, i)).toHaveAttribute('aria-label', new RegExp(`${spoken(BOARD[i]!)}$`));
@@ -100,7 +102,7 @@ test.describe('on a phone', () => {
     await ready(page);
     await expect(inHand(page)).toHaveCount(14);
     await expect(page.locator('.tb-status')).toContainText(t.fantasyland);
-    await hold(inHand(page).first()); // dealt at once, so holding fills it
+    await button(page, en.arrange.fill).tap();
     await expect(button(page, en.arrange.set)).toBeEnabled();
     await expect(inHand(page)).toHaveCount(1);
     await button(page, en.arrange.set).tap();
@@ -113,7 +115,7 @@ test.describe('on a phone', () => {
 test('on a computer: the keyboard goes along to the next cards, and a reload changes nothing', async ({ page }) => {
   await open(page);
   for (const i of TURNS[0]!) { await card(page, BOARD[i]!).press('Enter'); await spot(page, i).press('Enter'); }
-  await expect(button(page, en.arrange.fill)).toHaveCount(0);
+  await expect(button(page, en.arrange.fill)).toHaveCount(0); // it says Set cards now
   await button(page, t.set(5)).press('Enter');
   await ready(page);
   await expect(inHand(page).first()).toBeFocused();
@@ -130,4 +132,34 @@ test('on a computer: the keyboard goes along to the next cards, and a reload cha
   await page.locator('.tb-ask .tb-yes').click();
   await expect(inHand(page)).toHaveCount(3);
   await expect(spot(page, 9)).toHaveAttribute('aria-label', `Bottom 2, ${t.stays(spoken(BOARD[9]!))}`);
+});
+
+test('two of the first five thrown away, then all three in a later turn, and a hand can be given up', async ({ page }) => {
+  await open(page);
+  for (const i of [8, 9, 3]) { await card(page, BOARD[i]!).press('Enter'); await spot(page, i).press('Enter'); }
+  await expect(page.locator('.tb-status').first()).toContainText(t.ready(2));
+  await button(page, t.set(5)).click();
+  await expect(inHand(page)).toHaveCount(3);
+  await ready(page);
+  // All three may go down now, so the button fills, and after a reload it still knows.
+  await button(page, en.arrange.fill).click();
+  await expect(button(page, t.set(3))).toBeEnabled();
+  await page.reload();
+  await expect(button(page, t.set(3))).toBeEnabled();
+  await expect(page.locator('.tb-status').first()).toContainText(t.ready(0));
+  await expect(inHand(page)).toHaveCount(0);
+  // In the menu, which says what it is. Going on changes nothing.
+  await button(page, en.menus.game.menu).click();
+  await expect(page.getByRole('heading', { name: `${en.menus.alone.openFace}. ${en.solo.heading.one(1, 10)}`, exact: true })).toBeVisible();
+  await expect(page.getByText(t.giveUpSay)).toBeVisible();
+  await button(page, en.menus.game.goOn).click();
+  expect((await kept(page)).done).toEqual([]);
+  await button(page, en.menus.game.menu).click();
+  await button(page, t.giveUp).click();
+  await page.locator('.result.done').waitFor();
+  await expect(page.getByText(t.gaveUpWhy).first()).toBeVisible();
+  expect((await kept(page)).done).toMatchObject([{ points: 0 }]);
+  await button(page, en.solo.next.one).click();
+  await ready(page);
+  await expect(inHand(page)).toHaveCount(5);
 });

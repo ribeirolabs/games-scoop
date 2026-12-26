@@ -8,7 +8,7 @@ import { highest } from './openBoards.ts';
  * `scale` is how many screen pixels one unit is. Buttons need it to stay big enough to touch.
  */
 export interface Rect { x: number; y: number; w: number; h: number }
-export interface LayoutInput { W: number; H: number; scale: number; boards: 1 | 2; /** Dealt, for all boards together. */ cards: number; others: number; waiting: boolean; clock: boolean; /** Open face, a few cards at a time: no "Fill the rest", and "Take back" for Reset. */ turns?: boolean; /** Open face with friends: their boards stay in sight, large enough to read. */ showing?: boolean }
+export interface LayoutInput { W: number; H: number; scale: number; boards: 1 | 2; /** Dealt, for all boards together. */ cards: number; others: number; waiting: boolean; clock: boolean; /** Open face, a few cards at a time: "Take back" for Reset. */ turns?: boolean; /** Open face with friends: their boards stay in sight, large enough to read. */ showing?: boolean }
 export interface Layout {
   /** `wide` is the computer layout. `tall` is phones and tablets held upright. */
   kind: 'tall' | 'wide';
@@ -40,7 +40,7 @@ export interface Layout {
   bar: Rect;
   setWidth: number;
   /** On a computer, or a tablet on its side: the buttons together in the middle of the bar, the line of text left of them, the clock right of them. null on a phone on its side, which keeps the older bar. */
-  keys: { reset: Rect; sort: Rect; fill: Rect; set: Rect; status: Rect; /** The line while waiting: only Edit hand is left, so it has more room. */ waiting: Rect } | null;
+  keys: { reset: Rect; sort: Rect; set: Rect; status: Rect; /** The line while waiting: only Edit hand is left, so it has more room. */ waiting: Rect } | null;
   /** Tall only: one line above the buttons. In `wide` it is in the bar. */
   status: Rect | null;
 }
@@ -146,8 +146,8 @@ function wide({ W, H, scale, boards, cards, others, clock, turns = false, showin
   };
   const chalk = { x: 20, y: 20, w: 184, h: 258 }, feet = Math.min(bar.y - 9, chalk.y + chalk.h + 150), alone = !two && !others;
   const shelf = alone && feet - PETS_H >= chalk.y + chalk.h + 12 ? { x: 17, y: feet - PETS_H, w: 190, h: PETS_H } : null;
-  const setWidth = two ? Math.max(140, 112 / scale) : 124, clockW = 104;
-  const keys = desk ? deskKeys(bar, W, scale, two || turns, setWidth, !turns) : null;
+  const setWidth = two ? Math.max(140, 112 / scale) : Math.max(124, 108 / scale), clockW = 104;
+  const keys = desk ? deskKeys(bar, W, scale, two || turns, setWidth) : null;
   const box = { x: keys ? keys.set.x + setWidth + 14 : bar.x + bar.w - setWidth - 14 - clockW, y: bar.y + 1, w: clockW, h: barH - 2 };
   return {
     kind: 'wide', tabs: null, oval: !two, tables, tray, bar, setWidth, keys, status: null,
@@ -163,12 +163,12 @@ function wide({ W, H, scale, boards, cards, others, clock, turns = false, showin
 }
 
 /** Reset stands apart, at the far end from Set hand. Widths are for the longer words, so nothing moves when they change. */
-function deskKeys(bar: Rect, W: number, scale: number, long: boolean, set: number, filled: boolean): NonNullable<Layout['keys']> {
+function deskKeys(bar: Rect, W: number, scale: number, long: boolean, set: number): NonNullable<Layout['keys']> {
   const pad = clamp((W - 747) / 10 + 16, 16, 26), wide = (word: number) => word * Math.max(1, 1 / scale) + pad, near = 9, apart = 22, beside = 14;
-  const widths = [wide(long ? 69 : 37), wide(80), filled ? wide(72) : 0, set], gaps = [apart, near, filled ? near : 0, 0];
+  const widths = [wide(long ? 69 : 37), wide(80), set], gaps = [apart, near, 0];
   let x = (W - widths.reduce((a, b) => a + b) - gaps.reduce((a, b) => a + b)) / 2;
-  const [reset, sort, fill, main] = widths.map((w, i) => { const r = { ...bar, x, w }; x += w + gaps[i]!; return r; }) as [Rect, Rect, Rect, Rect];
-  return { reset, sort, fill, set: main, status: { ...bar, w: reset.x - beside - bar.x }, waiting: { ...bar, w: main.x - beside - bar.x } };
+  const [reset, sort, main] = widths.map((w, i) => { const r = { ...bar, x, w }; x += w + gaps[i]!; return r; }) as [Rect, Rect, Rect];
+  return { reset, sort, set: main, status: { ...bar, w: reset.x - beside - bar.x }, waiting: { ...bar, w: main.x - beside - bar.x } };
 }
 
 /** Middle of a spot. */

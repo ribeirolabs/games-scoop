@@ -7,12 +7,18 @@ import { isFoul, isLegalPlacement, placedCount, rowsFromSpots, type Rows, type S
  */
 export type OpenForm = 'pineapple' | 'standard';
 /** Cards that come in one turn, and how many of them are placed. The others are discarded, face down. */
-export interface Turn { deal: number; place: number }
+export interface Turn {
+  deal: number;
+  place: number;
+  /** Fewer will do in the first turn, where the deck allows it. The others are discarded too, and later turns make up for them: see `turnNow`. */
+  least: number;
+}
 
-const turn = (deal: number, place: number): Turn => ({ deal, place });
+const turn = (deal: number, place: number, least = place): Turn => ({ deal, place, least });
+const FIRST = turn(5, 5, 3);
 export const OPEN_TURNS: Record<OpenForm, readonly Turn[]> = {
-  pineapple: [turn(5, 5), ...Array<Turn>(4).fill(turn(3, 2))],
-  standard: [turn(5, 5), ...Array<Turn>(8).fill(turn(1, 1))],
+  pineapple: [FIRST, ...Array<Turn>(4).fill(turn(3, 2))],
+  standard: [FIRST, ...Array<Turn>(8).fill(turn(1, 1))],
 };
 /** The reward for a strong top row: the next hand in one go. */
 export const FANTASYLAND: Record<OpenForm, readonly Turn[]> = { pineapple: [turn(14, 13)], standard: [turn(13, 13)] };
@@ -23,14 +29,32 @@ export const turnsOf = (form: OpenForm, fantasy: boolean): readonly Turn[] => (f
 /** Cards that turns `from` up to, not including, `to` deal. The first turn is 0. */
 export const dealtIn = (turns: readonly Turn[], from = 0, to = turns.length): number => turns.slice(from, to).reduce((n, t) => n + t.deal, 0);
 
+/** The cards that came with a turn, and how many of them go down: `least` at least, `place` at most. The rest is discarded. */
+export interface TurnNow { now: readonly Card[]; place: number; least: number }
 /**
- * Whether a board may look like this during a turn. `before` is the board as last confirmed: every card on it stays exactly
- * where it is. `dealt` are the cards of this turn. With `place` it has to be the end of the turn: that many of them are down.
+ * What turn number `turn` asks, with `placed` cards on the board before it. All 13 spots are filled in the end, so whoever
+ * discarded more of the first five has that many later turns in which all three cards go down. They choose which, until
+ * only just enough are left. With one card a turn there is nothing to make up with, so all five go down at once.
  */
-export function isLegalTurn(spots: unknown, before: Spots, dealt: readonly Card[], place?: number): spots is Spots {
+export function turnNow(plan: readonly Turn[], turn: number, placed: number, now: readonly Card[]): TurnNow {
+  const { deal, place, least } = plan[turn]!, sum = (turns: readonly Turn[], of: (t: Turn) => number) => turns.reduce((n, t) => n + of(t), 0);
+  const due = place + sum(plan.slice(0, turn), (t) => t.place) - placed, most = Math.min(deal, due);
+  return { now, place: most, least: Math.max(Math.min(least, most), due - sum(plan.slice(turn + 1), (t) => t.deal - t.place)) };
+}
+/** How many more cards have to go down before the turn can end. Below zero: too many are down. */
+export function toPlace(spots: Spots, { now, place, least }: TurnNow): number {
+  const down = now.filter((c) => spots.includes(c)).length;
+  return down > place ? place - down : Math.max(0, least - down);
+}
+
+/**
+ * Whether a board may look like this during a turn, or with `ended` at the end of it. `before` is the board as last
+ * confirmed: every card on it stays exactly where it is.
+ */
+export function isLegalTurn(spots: unknown, before: Spots, turn: TurnNow, ended = false): spots is Spots {
   const old = before.filter((c) => c !== null);
-  if (!isLegalPlacement(spots, [...old, ...dealt]) || !before.every((c, i) => c === null || spots[i] === c)) return false;
-  return place === undefined || placedCount(spots) - old.length === place;
+  if (!isLegalPlacement(spots, [...old, ...turn.now]) || !before.every((c, i) => c === null || spots[i] === c)) return false;
+  return !ended || toPlace(spots, turn) === 0;
 }
 
 /** Where cards go when nobody chooses: the bottom row first, then the middle, then the top. The same as "Fill the rest". */
@@ -38,13 +62,13 @@ export const FILL_ORDER = [8, 9, 10, 11, 12, 3, 4, 5, 6, 7, 0, 1, 2] as const;
 
 /**
  * The end of a turn whose clock ran out. What the player placed stays. The rest go to the first free places, in the order
- * they were dealt, until enough are down. Someone who had too many down loses the ones dealt last. It looks at no card's
- * worth, so it neither helps nor harms on purpose.
+ * they were dealt, as many as may. Someone who had too many down loses the ones dealt last. It looks at no card's worth, so
+ * it neither helps nor harms on purpose.
  */
-export function finishTurn(spots: Spots, before: Spots, dealt: readonly Card[], place: number): Spots {
-  const board = [...spots], down = dealt.filter((c) => board.includes(c)), rest = dealt.filter((c) => !down.includes(c));
+export function finishTurn(spots: Spots, { now, place }: TurnNow): Spots {
+  const board = [...spots], down = now.filter((c) => board.includes(c)), rest = now.filter((c) => !down.includes(c));
   for (const extra of down.splice(place)) board[board.indexOf(extra)] = null;
-  for (let n = down.length; n < place; n++) board[FILL_ORDER.find((s) => !board[s] && !before[s])!] = rest.shift()!;
+  for (const card of rest.slice(0, place - down.length)) board[FILL_ORDER.find((s) => !board[s])!] = card;
   return board;
 }
 

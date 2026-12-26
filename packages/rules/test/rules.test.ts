@@ -40,6 +40,9 @@ describe('settle', () => {
   it('gives nobody points when both foul', () => {
     expect(settle([foul, { status: 'out-of-time' }]).players.map((p) => [p.status, p.points])).toEqual([['foul', 0], ['out-of-time', 0]]);
   });
+  it('takes a hand that was given up for a foul', () => {
+    expect(settle([strong, { status: 'gave-up' }])).toEqual(settle([strong, foul]));
+  });
   it('pays 6 and bonuses against a foul', () => {
     const { pairs } = settle([strong, foul]);
     expect(pairs[0]![1]).toMatchObject({ rows: [0, 0, 0], scoop: 0, foul: 6, bonus: 26, total: 32 });

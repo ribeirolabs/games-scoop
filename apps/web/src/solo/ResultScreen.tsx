@@ -4,7 +4,7 @@ import { ROW_INDEXES, rowsFromSpots } from '@scoop/rules';
 import { StageView } from '../kit/index.ts';
 import { handName, signed, text } from '../text/index.ts';
 import { BoardScene, type Progress } from './BoardScene.ts';
-import { averageOf, beats, bestOf, cleanHands, inFantasy, isLast, lengthOf, totalOf, unitOf, type BoardResult, type Done, type Records, type Run } from './run.ts';
+import { averageOf, beats, bestOf, cleanHands, gaveUp, inFantasy, isLast, lengthOf, totalOf, unitOf, type BoardResult, type Done, type Records, type Run } from './run.ts';
 import { soloEarned } from '../xp/xp.ts';
 import { XpLine } from '../xp/XpLine.tsx';
 import { ShareButton } from '../share/ShareButton.tsx';
@@ -63,7 +63,7 @@ export function ResultScreen({ run, records, onNext, onHome, best: given }: Resu
         <XpLine earned={[soloEarned(hand)]} shown={done} />
         {/* In open face nobody knew the cards to come, so what they could have made says nothing. */}
         {mode === 'open' ? <Fantasyland shown={done && inFantasy(run)} /> : <Most hand={hand} given={given} shown={done} />}
-        {done && <ShareButton what={sharedHand(mode, hand)} className="btn share" />}
+        {done && !gaveUp(hand.boards[0]!) && <ShareButton what={sharedHand(mode, hand)} className="btn share" />}
         <button className="btn gold next" onClick={onNext}>{isLast(run) ? t.seeRun : t.next[unit]}</button>
       </div>
     </main>
@@ -139,7 +139,7 @@ function words(run: Run, hand: Done, record: boolean): { heading: string; line: 
   if (record) return { heading: t.newBest[unit], line: t.beatBy(hand.points, hand.points - hand.bestBefore!) };
   if (!clean) {
     const late = hand.boards.some((b) => b.status === 'out-of-time');
-    return { heading: late ? t.timeUp : t.foul, line: late ? t.timeWhy : t.foulWhy };
+    return { heading: late ? t.timeUp : t.foul, line: late ? t.timeWhy : gaveUp(hand.boards[0]!) ? text.open.gaveUpWhy : t.foulWhy };
   }
   const heading = t.points(hand.points);
   if (!hand.points) return { heading, line: clean === hand.boards.length ? t.nothing : t.foulWhy };

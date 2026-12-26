@@ -89,7 +89,7 @@ export class Host {
     return this.join(`P${seat}`, this.tokens[seat]!);
   }
   say(seat: SeatIndex, message: ClientMessage): Step {
-    return this.run({ type: 'message', seat, message: readMessage(JSON.stringify(message)) });
+    return this.run({ type: 'message', seat, message: readMessage(JSON.stringify(message), true) });
   }
   drop(seat: SeatIndex): Step {
     this.online.delete(seat);
@@ -129,11 +129,11 @@ export class Host {
   }
 }
 
-/** Open face: this turn's cards into the first free places, or into the ones given. */
-export function placeTurn(h: Host, seat: SeatIndex, at?: number[]): (Card | null)[] {
-  const { dealt } = h.seat(seat).hand!, { place, fixed } = h.view(seat).hand!.open!, spots = [...h.seat(seat).hand!.open!.before], now = dealt.filter((c) => !fixed.includes(c));
+/** Open face: as many as this turn takes into the first free places, or into the ones given. */
+export function placeTurn(h: Host, seat: SeatIndex, at?: number[], most = 13): (Card | null)[] {
+  const { dealt } = h.seat(seat).hand!, { place, fixed } = h.view(seat).hand!.open!, spots = [...h.seat(seat).hand!.open!.before], now = dealt.filter((c) => !fixed.includes(c)).slice(0, Math.min(place, most));
   const free = at ?? spots.flatMap((c, i) => (c ? [] : [i]));
-  free.slice(0, place).forEach((i, k) => { spots[i] = now[k]!; });
+  free.slice(0, now.length).forEach((i, k) => { spots[i] = now[k]!; });
   return spots;
 }
 export const setTurn = (h: Host, seat: SeatIndex, spots = placeTurn(h, seat)): Step => h.say(seat, { type: 'set', round: h.table.round, spots, turn: h.view(seat).hand!.open!.turn });

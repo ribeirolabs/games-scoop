@@ -437,6 +437,10 @@
 .dialog.menu { width: min(380px, calc(100vw - 32px)); }
 .menu .dialog-body { gap: 16px; }
 .menu h2 { text-align: center; }
+.menu-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.menu-pair .key { padding: 0 6px; }
+.menu-give-up { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px; line-height: 24px; }
+.menu-give-up small { font-size: 18px; line-height: 18px; color: var(--quiet); }
 .menu-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 @media (max-width: 599px) { .menu-clock { margin: -20px -16px 0; padding: 10px 16px; } }
 /* The hands fill the screen to its edges, and closing them is one press. */
@@ -445,6 +449,9 @@
   .dialog.menu { width: 480px; }
   .menu .dialog-body { display: grid; grid-template-columns: 1fr 1fr; }
   .menu .dialog-body > :not(.key) { grid-column: 1 / -1; }
+  .menu .dialog-body > .menu-pair { display: contents; }
+  .menu-give-up { font-size: 22px; }
+  .menu .dialog-body:has(.menu-give-up) { gap: 10px 16px; }
 }
 
 @media (max-width: 599px) and (max-height: 700px) { .watching .column { gap: 18px; } }

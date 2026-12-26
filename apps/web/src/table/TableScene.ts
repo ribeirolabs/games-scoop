@@ -1,5 +1,5 @@
 import { suitOf, valueOf, type Card } from 'poker-hands';
-import { ROW_INDEXES, rowOfSpot, SPOT_COUNT, type Spots } from '@scoop/rules';
+import { ROW_INDEXES, rowOfSpot, SPOT_COUNT, toPlace, type Spots, type TurnNow } from '@scoop/rules';
 import type { ArrangeProps } from '../contracts.ts';
 import { buzz, CH, COL, CW, drawCard, feel, hiss, newCard, px, S, stepCard, still, wake, type CardBody, type Scene, type Stage } from '../kit/index.ts';
 import { drawBoard, drawRim, drawRoom, drawSlab, drawTable, drawThing } from '../rooms/draw.ts';
@@ -166,7 +166,7 @@ export class TableScene implements Scene {
   }
   /** Open face takes exactly so many each turn. More can be down for a moment, while they think about which to leave out. */
   private get toPlace(): number {
-    return this.props.open ? this.props.open.place - loose(this.cards).length : emptyCount(this.cards);
+    return this.props.open ? toPlace(this.cards.boards[0]!, this.turn) : emptyCount(this.cards);
   }
   private get complete(): boolean {
     return this.props.open ? this.toPlace === 0 : isComplete(this.cards);
@@ -235,6 +235,7 @@ export class TableScene implements Scene {
   private theirCards(): void {
     for (const view of this.props.others) {
       const seat = this.meet(view), n = newCards(seat, view.board, this.stage?.T ?? -9);
+      if (view.gaveUp && !seat.view.gaveUp) { S.up(); this.speak(`${view.name} ${text.open.theyGaveUp}`); }
       seat.view = view;
       if (!n || !this.stage) continue;
       seat.v -= 150;
@@ -295,7 +296,7 @@ export class TableScene implements Scene {
     if (!stage) return;
     const { props } = this, boards = props.boards.length === 2 ? 2 : 1, first = !this.at || !this.seats.length;
     const was = this.at, scale = this.pixels();
-    const at = (this.at = layoutTable({ W: stage.W, H: stage.H, scale, boards, cards: this.fills ? props.dealt.length : 5, others: props.others.length, waiting: this.isSet, clock: props.deadline !== null || !!props.open?.round, turns: !this.fills, showing: !!props.open?.round }));
+    const at = (this.at = layoutTable({ W: stage.W, H: stage.H, scale, boards, cards: this.inTurns ? 5 : props.dealt.length, others: props.others.length, waiting: this.isSet, clock: props.deadline !== null || !!props.open?.round, turns: this.inTurns, showing: !!props.open?.round }));
     const target = at.tables[0]!, resized = first || !was || was.kind !== at.kind || was.bar.y !== at.bar.y || was.tables[0]!.w !== target.w;
     if (this.seats.length !== props.others.length) this.seats = props.others.map((view, i) => ({ view, shape: panelShape(at.panels[i]!), hop: 0, v: 0, setAt: -9 }));
     if (resized || still) {
@@ -573,7 +574,7 @@ export class TableScene implements Scene {
     this.hurryFill();
     this.asking = true;
     S.over();
-    this.speak(!this.fills ? text.open.askReset : this.cards.boards.length > 1 ? text.arrange.askResetBoth : text.arrange.askReset);
+    this.speak(this.inTurns ? text.open.askReset : this.cards.boards.length > 1 ? text.arrange.askResetBoth : text.arrange.askReset);
     this.done();
   };
   answer = (yes: boolean): void => {
@@ -583,9 +584,19 @@ export class TableScene implements Scene {
     else this.done();
   };
   canReset = (): boolean => this.phase === 'play' && loose(this.cards).length > 0;
-  /** A turn of open face is a few cards, and which one to leave out is the whole question. So only a hand dealt at once can be filled. */
-  canFill = (): boolean => this.phase === 'play' && this.fills && this.cards.hand.length > 0 && !isComplete(this.cards);
-  get fills(): boolean { return !this.props.open || this.props.open.fantasy; }
+  /** Not in a turn that leaves a card out: which one is the whole question. */
+  get fills(): boolean {
+    const { open } = this.props;
+    return !this.inTurns || this.turn.now.length === open!.place;
+  }
+  canFill = (): boolean => this.phase === 'play' && !this.late && this.fills && this.toPlace > 0;
+  /** A few cards at a time, and not a whole hand. */
+  private get inTurns(): boolean { return !!this.props.open && !this.props.open.fantasy; }
+  /** Open face: what there is to place this turn. */
+  private get turn(): TurnNow {
+    const { fixed, place, least } = this.props.open!;
+    return { now: this.props.dealt.filter((c) => !fixed.includes(c)), place, least };
+  }
   putDown = (): void => {
     if (this.free && this.selected.length) this.tap(null, null);
   };
@@ -702,16 +713,15 @@ export class TableScene implements Scene {
     this.done();
   }
   private canHold(zone: 'hand' | 'table' | null): boolean {
-    return zone === 'hand' ? this.canFill() : zone === 'table' && this.canReset();
+    return zone === 'table' && this.canReset();
   }
-  /** Held long enough: the hand fills the rest, the table asks before it resets. Letting go afterwards means nothing. */
+  /** Held long enough: the table asks before it resets. Letting go afterwards means nothing. */
   private holdDone(zone: 'hand' | 'table' | null): void {
     this.pressed = null;
     if (!this.canHold(zone)) return;
     S.pick();
     buzz(14);
-    if (zone === 'hand') this.fill();
-    else this.askReset();
+    this.askReset();
   }
   /** Another finger came down somewhere on the page. */
   otherFinger = (pointer: number): void => {
@@ -982,14 +992,13 @@ export class TableScene implements Scene {
     if (this.complete && !this.late) {
       if (at.keys && !picked) return;
       // Under the cards left over, or beside them in the tray.
-      const say = !picked ? (!this.fills ? text.open.hintReset : text.arrange.hintReset) : (whereIs(this.cards, picked) === 'hand' ? text.arrange.hintSwap : text.arrange.hintBack)[how], [x, y] = length ? handXY(at, 0, length) : [at.hand.x, at.tray ? at.tray.y + at.tray.h / 2 : at.hand.y];
+      const say = !picked ? (this.inTurns ? text.open.hintReset : text.arrange.hintReset) : (whereIs(this.cards, picked) === 'hand' ? text.arrange.hintSwap : text.arrange.hintBack)[how], [x, y] = length ? handXY(at, 0, length) : [at.hand.x, at.tray ? at.tray.y + at.tray.h / 2 : at.hand.y];
       if (length && at.tray) return stage.text(say, x - (CW / 2) * at.handScale - 24, y, 20, COL.lilac, { align: 'right' });
       const under = length ? y + (CH / 2) * at.handScale + 26 : y;
       // On a short phone friends' boards leave no room for it.
       if (at.status && under + 12 > at.status.y) return;
       return stage.text(say, at.hand.x, under, 20, COL.lilac);
     }
-    if (!at.keys && this.fills && length === this.props.dealt.length && !picked) stage.text(text.arrange.hintFill, at.boardX[at.tabs ? this.board : 0]!, spotXY(at, 0, 10)[1], 20 * Math.min(1, at.boardScale), room().tone.label);
   }
   /** Dots that light up around a held finger. With less motion they are all lit at once and stay so. */
   private drawRing(): void {
