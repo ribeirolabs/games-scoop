@@ -331,7 +331,7 @@ export const en = {
       which: 'The game', closed: 'All at once', open: 'Open face',
       openSteps: [
         { title: 'Five cards first', say: 'Place at least three, in any row: 3 on top, 5 in the middle, 5 at the bottom. The rest is thrown away. A card you have set stays where it is.' },
-        { title: 'Then three at a time', say: 'Place two and leave one out, four times. For each card you threw away at the start, one turn takes all three.' },
+        { title: 'Then three at a time', say: 'Place two and leave one out, four times. For each card you threw away at the start, one turn takes all three. Alone, hands in a row without a foul pay extra.' },
         { title: 'Fantasyland', say: 'Queens or better on top, and no foul: your next hand comes all at once, 14 cards for 13 spots. Three of a kind on top or four at the bottom, and you stay. The points are the same as ever.' },
       ],
       comes: 'Three come', placed: 'two go down', out: 'one goes out',
