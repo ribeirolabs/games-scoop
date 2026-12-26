@@ -120,6 +120,8 @@ export const en = {
   open: {
     set: (n: number) => (n === 1 ? 'Set card' : 'Set cards'),
     turn: (n: number, of: number) => `Turn ${n} of ${of}.`,
+    /** Beside two special cards there is less room. */
+    turnShort: (n: number, of: number) => `${n}/${of}.`,
     fantasyland: 'Fantasyland',
     tooMany: (n: number) => (n === 1 ? 'One too many' : `${n} too many`),
     /** Place this many of the cards that came: "Place 2, 1 goes out", "Place 2 or all 3", "Place 3, 4 or all 5", "Place all 3". */
@@ -455,6 +457,11 @@ export const en = {
       look: { name: 'Second look', does: 'After any result, arrange the same cards again' },
       sweep: { name: 'Clean sweep', does: 'Swap up to 5 cards' },
       double: { name: 'Double or nothing', does: 'Play it first. The hand counts double, a foul costs 10' },
+      // Open face
+      slip: { name: 'Slip', does: 'Move 1 card that is already set' },
+      found: { name: 'Lost and found', does: 'Take back a card you left out' },
+      fresh: { name: 'Fresh deal', does: 'Swap the cards you were just dealt' },
+      rewind: { name: 'Rewind', does: 'Play your last turn again' },
     },
     blank: { name: 'Blank', does: 'Nothing this time' },
 
@@ -478,11 +485,22 @@ export const en = {
       'after-result': (name: string) => `${name}: after the result`,
       'next-hand': (name: string) => `${name}: next hand`,
       'too-late': (name: string) => `${name}: no more hands`,
+      // Open face
+      slip: (name: string) => `${name}: a card, then a spot`,
+      found: (name: string) => `${name}: tap 1`,
+      fresh: (name: string, cards: number) => `${name}: all ${cards}`,
+      rewind: (name: string) => `${name}: your last turn`,
+      'later-turn': (name: string) => `${name}: from turn 2`,
+      'none-out': (name: string) => `${name}: none left out`,
+      'not-fantasy': (name: string) => `${name}: not in Fantasyland`,
     },
     moreLine: (name: string) => `${name}: in the next hand`,
     swap: (n: number) => (n ? `Swap ${n}` : 'Swap'),
     play: 'Play it',
     again: 'Try again',
+    move: 'Move it', takeBack: 'Take it back', goBack: 'Go back',
+    /** Over the cards that Lost and found can take. */
+    leftOut: 'You left these out',
     /** Beside what is still to place, once Double or nothing lies on the hand. */
     counts: '×2',
 
@@ -496,6 +514,10 @@ export const en = {
       back: (name: string) => `${name} put back`,
       swapped: (out: string, into: string) => `${out} gone. New: ${into}`,
       played: (name: string) => `${name} played`,
+      found: (card: string) => `${card} is in your hand`,
+      rewound: (cards: string) => `Your last turn again: ${cards}`,
+      /** The free spot that Slip goes to. */
+      chosen: (spot: string) => `${spot} chosen`,
       meter: (points: number, next: number | null) => (next === null ? `${points} points, all special cards won` : `${points} points, the next special card at ${next}`),
     },
   },

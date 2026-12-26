@@ -117,7 +117,7 @@ function local(): Save {
   const all = { set: link!.set, hands, told: { back: told, room: toldRooms }, solo: { resets, best, last: link!.last }, runs: open(false), sleeves: open(true) };
   return readSave(all, Infinity, true) ?? NOTHING;
 }
-const bestsOf = ({ one, two, open, sleeve }: Records) => ({ 'one.hand': one.bestHand, 'one.run': one.bestRun, 'two.round': two.bestRound, 'open.hand': open.bestHand, 'open.run': open.bestRun, 'sleeve.hand': sleeve.bestHand, 'sleeve.run': sleeve.bestRun });
+const bestsOf = ({ one, two, open, sleeve, opensleeve }: Records) => ({ 'one.hand': one.bestHand, 'one.run': one.bestRun, 'two.round': two.bestRound, 'open.hand': open.bestHand, 'open.run': open.bestRun, 'sleeve.hand': sleeve.bestHand, 'sleeve.run': sleeve.bestRun, 'opensleeve.hand': opensleeve.bestHand, 'opensleeve.run': opensleeve.bestRun });
 
 /** Puts what the server has and what is here together, into the game. */
 function apply(): void {
@@ -140,7 +140,7 @@ function apply(): void {
   keep();
   const records = Object.fromEntries(CARDS_OPTIONS.map((cards): [Cards, Records] => {
     const best = (name: string) => own(solo.best, `${cards}.${name}`) ?? null;
-    return [cards, { one: { bestHand: best('one.hand'), bestRun: best('one.run') }, two: { bestRound: best('two.round'), lastRun: own(solo.last, String(cards))?.value ?? NO_RECORDS.two.lastRun }, open: { bestHand: best('open.hand'), bestRun: best('open.run') }, sleeve: { bestHand: best('sleeve.hand'), bestRun: best('sleeve.run') } }];
+    return [cards, { one: { bestHand: best('one.hand'), bestRun: best('one.run') }, two: { bestRound: best('two.round'), lastRun: own(solo.last, String(cards))?.value ?? NO_RECORDS.two.lastRun }, open: { bestHand: best('open.hand'), bestRun: best('open.run') }, sleeve: { bestHand: best('sleeve.hand'), bestRun: best('sleeve.run') }, opensleeve: { bestHand: best('opensleeve.hand'), bestRun: best('opensleeve.run') } }];
   })) as Record<Cards, Records>;
   putSolo({ resets: solo.resets, records, runs: open.map(({ run }) => run) });
   applying = false;

@@ -6,7 +6,7 @@ import { fitLine, Held, sideOf, sideways, upright, useHeldSize } from '../sleeve
 import { useMedia } from '../ui/hooks.ts';
 import { handName, plain, signed, text } from '../text/index.ts';
 import { BoardScene, type Progress } from './BoardScene.ts';
-import { averageOf, beats, bestOf, cleanHands, count, gaveUp, inFantasy, isLast, isPending, lengthOf, paidOf, streakOf, totalOf, unitOf, type BoardResult, type Done, type Records, type Run } from './run.ts';
+import { averageOf, beats, bestOf, cleanHands, count, gaveUp, inFantasy, isLast, isOpen, isPending, lengthOf, paidOf, streakOf, totalOf, unitOf, type BoardResult, type Done, type Records, type Run } from './run.ts';
 import { useOf } from './sleeve.ts';
 import { unseen } from '../xp/store.ts';
 import { soloEarned } from '../xp/xp.ts';
@@ -65,9 +65,9 @@ export function ResultScreen({ run, records: kept, onNext, onHome, onAgain, best
   // What the hand before this one gave shows here too, when it had to wait.
   const last = run.done.at(-2), [late] = useState(() => { const earned = run.sleeve && last ? soloEarned(last) : null; return unseen(earned) ? earned : null; });
   // In open face nobody knew the cards to come, so what they could have made says nothing.
-  const most = mode === 'open' ? <Fantasyland shown={done && inFantasy(run)} /> : <Most hand={hand} given={given} shown={done} />;
+  const most = isOpen(mode) ? <Fantasyland shown={done && inFantasy(run)} /> : <Most hand={hand} given={given} shown={done} />;
   return (
-    <main className={`solo result ${unit}${unit === mode ? '' : ` ${mode}`} ${progress.stage}`}>
+    <main className={`solo result ${unit}${run.sleeve ? ' sleeve' : unit === mode ? '' : ` ${mode}`} ${progress.stage}`}>
       <StageView scene={scene} label={t.boardAfter} />
       <div className="page" ref={page}>
         <header>

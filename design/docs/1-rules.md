@@ -83,6 +83,8 @@ Alone there is no clock. A run is 10 hands, always Pineapple, with a best hand a
 
 **The streak**, alone: hands in a row without a foul, Fantasyland too. The second pays 2 points, the third 3, the fourth 4 and each one after that 5 (`STREAK` in `packages/rules/src/config.ts`). A foul or giving up ends it, and it starts again from nothing. It counts for the run and its best, not for the hand: not for the best hand, the average or XP. It is worked out from the finished hands and never saved. Asked for by Igor on 26 December 2026, because it is easier to foul here. The numbers are a first guess.
 
+**Special cards**, alone, in runs with records of their own: Slip, Lost and found, Fresh deal and Rewind. What they do is in `design/sleeve/README.md`. A hand still ends with 13 of 17 cards down, whatever is played. None works in Fantasyland.
+
 ## Solo
 Offline, against your own records. A hand scores its bonuses. A foul scores 0.
 

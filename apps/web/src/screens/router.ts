@@ -7,7 +7,7 @@ import { CODE_ALPHABET, CODE_LENGTH } from '@scoop/protocol';
 export const SETTINGS_PAGES = ['you', 'cards', 'place', 'sound'] as const;
 export type SettingsPageName = (typeof SETTINGS_PAGES)[number];
 
-const MODES: readonly Mode[] = ['one', 'two', 'open', 'sleeve'];
+const MODES: readonly Mode[] = ['one', 'two', 'open', 'sleeve', 'opensleeve'];
 /** Routes live in the hash, because the site may run from a subfolder. */
 export type Route =
   | { name: 'home' | 'new' | 'join' | 'points' }

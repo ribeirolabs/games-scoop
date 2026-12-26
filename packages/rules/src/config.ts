@@ -54,7 +54,7 @@ export const MIN_PLAYERS = 2;
  */
 export const SHOWDOWN_SECONDS = 60;
 export const STANDINGS_SECONDS = 45;
-export const SOLO_RUN = { one: 10, two: 5, open: 10, sleeve: 10 } as const;
+export const SOLO_RUN = { one: 10, two: 5, open: 10, sleeve: 10, opensleeve: 10 } as const;
 
 /** Open face alone: what the first, second, third hand in a row without a foul adds to the run. The last one goes for every hand after it. A first guess. */
 export const STREAK = [0, 2, 3, 4, 5] as const;

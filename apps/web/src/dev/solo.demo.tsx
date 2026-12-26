@@ -83,7 +83,14 @@ const SLEEVES: Record<string, () => { run: Run; records: Records }> = {
   'sleeve-double': () => special([H.six, H.royal], ['look'], true),
   'sleeve-foul': () => special([H.foul, H.foul], ['sweep'], true),
   'sleeve-last': () => special(Array.from({ length: 10 }, (_, i) => [H.six, H.record][i % 2]!), ['look', 'more']),
+  'sleeve-open': () => specialOpen([H.six, H.fourteen, H.record], ['slip', 'rewind']),
+  'sleeve-open-fantasy': () => specialOpen([H.six, H.fourteen], ['found', 'fresh']),
 };
+/** The same as in plain open face, with these in the corner. */
+function specialOpen(hands: string[], held: Special[]): { run: Run; records: Records } {
+  const { run, records } = opened(hands, bestOpen(30, 84));
+  return { run: { ...run, mode: 'opensleeve', sleeve: { step: 9, held, passed: 1, more: false, win: null } }, records: { ...records, opensleeve: { bestHand: 30, bestRun: 84 } } };
+}
 function special(hands: string[], held: Special[], double = false): { run: Run; records: Records } {
   let run = newRun({ mode: 'sleeve', cards: 13 }, `demo-${Math.random()}`), records: Records = { ...NO_RECORDS, sleeve: { bestHand: 230, bestRun: 484 } };
   for (const [i, hand] of hands.entries()) {

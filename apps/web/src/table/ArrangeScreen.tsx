@@ -12,13 +12,13 @@ import { clockText } from './panel.ts';
 import { Spoken } from './Spoken.tsx';
 import { placeOf, TableScene, type TableView } from './TableScene.ts';
 import { fitLine, Held, sideways, upright, useHeldSize } from '../sleeve/Held.tsx';
-import { swapsOf } from '../solo/sleeve.ts';
+import { isOpenSpecial, swapsOf } from '../solo/sleeve.ts';
 
 const t = text.arrange;
 
 /** The canvas draws the table and moves the cards. This adds the buttons, the words and the spoken layer. */
 export function ArrangeScreen(props: ArrangeProps) {
-  const { dealId, others, me, heading, short, run, open, sleeve, onEdit, onMenu } = props;
+  const { dealId, dealt, others, me, heading, short, run, open, sleeve, onEdit, onMenu } = props;
   const scene = useMemo(() => new TableScene(props), [dealId]); // the scene owns the arrangement until the next deal
   useLayoutEffect(() => scene.sync(props));
   const view = useSyncExternalStore(scene.subscribe, scene.snapshot);
@@ -38,7 +38,8 @@ export function ArrangeScreen(props: ArrangeProps) {
   // Special cards: the one lifted out of the corner, by place. Another hand, or one card less, and it is down again.
   const [up, lift] = useState<{ at: number; of: string } | null>(null), of = `${dealId} ${sleeve?.held.map((h) => h.card).join(' ')}`, size = useHeldSize();
   const raised = up?.of === of ? up.at : null, special = raised === null ? undefined : sleeve?.held[raised];
-  useLayoutEffect(() => scene.pickFor(special?.use === 'swap' ? swapsOf(special.card) : null), [scene, special?.use, special?.card]);
+  const own = special && isOpenSpecial(special.use) ? special.use : null; // a card of open face that works now
+  useLayoutEffect(() => scene.pickFor(special?.use === 'swap' ? swapsOf(special.card) : own ? (own === 'slip' || own === 'found' ? 1 : 0) : null, own), [scene, special?.use, special?.card]);
   const tapHeld = (at: number) => { wake(); const down = raised === at; (down ? S.drop : S.pick)(); lift(down ? null : { at, of }); };
   const { layout: at, scale, phase } = view, two = view.cards.boards.length === 2, wide = at?.kind === 'wide';
   const box = (r: Rect): CSSProperties => ({ left: r.x * scale, top: r.y * scale, width: r.w * scale, height: r.h * scale });
@@ -56,8 +57,10 @@ export function ArrangeScreen(props: ArrangeProps) {
   // None of these is ever `disabled`: that would throw the keyboard's focus away.
   const button = (r: Rect, label: ReactNode, on: boolean, act: () => void, look = '') => <button type="button" className={`tb-button ${look}`} style={box(r)} aria-disabled={!on} onClick={() => { if (on) act(); }}>{label}</button>;
   // One button for both: it fills the spots, then it sets. While the cards land it waits, so that a second tap cannot set by accident.
-  const play = () => scene.playCard(special!.card, root.current!.querySelector(`[data-held="${raised}"]`)?.getBoundingClientRect() ?? null, () => (special!.use === 'swap' ? sleeve!.onSwap(raised!, view.selected) : sleeve!.onPlay(raised!)));
+  const { ready, ...picked } = scene.picked, came = open ? dealt.length - open.fixed.length : 0;
+  const play = () => scene.playCard(special!.card, root.current!.querySelector(`[data-held="${raised}"]`)?.getBoundingClientRect() ?? null, () => (own ? sleeve!.open!.onPlay(raised!, picked) : special!.use === 'swap' ? sleeve!.onSwap(raised!, view.selected) : sleeve!.onPlay(raised!)));
   const main = !at ? null : special?.use === 'swap' ? button(at.main, text.sleeve.swap(view.selected.length), scene.ready && view.selected.length > 0, play, 'tb-main tb-set')
+    : own ? button(at.main, { slip: text.sleeve.move, found: text.sleeve.takeBack, fresh: text.sleeve.swap(came), rewind: text.sleeve.goBack }[own], ready, play, 'tb-main tb-set')
     : special?.use === 'play' ? button(at.main, text.sleeve.play, scene.ready, play, 'tb-main tb-set')
     : waiting ? onEdit && button(at.main, t.edit, slow.length > 0, scene.editHand, 'tb-edit')
     : fills ? button(at.main, t.fill, scene.canFill(), scene.fill, 'tb-main')
@@ -108,12 +111,12 @@ export function ArrangeScreen(props: ArrangeProps) {
             {sleeve && <Held held={sleeve.held.map((h) => h.card)} up={raised} onTap={tapHeld} fresh={sleeve.fresh} style={wide ? sideways(at.reset ? 104 : 66, 16 * scale) : upright(size, `${(at.tables[0]!.y + at.tables[0]!.h) * scale - 4}px`)} />}
             {!between && <div className="tb-bar">
               {!waiting && (['suit', 'rank'] as const).map(sort)}
-              {special ? <Line words={lineOf(special)} width={at.status.w * scale} style={box(at.status)} />
-                : <div className="tb-status" style={box(waiting ? at.waiting : at.status)}><Status view={view} others={others} open={open} double={!!sleeve?.double} /></div>}
-              {at.reset && !waiting && button(at.reset, reset, scene.canReset(), scene.askReset, 'tb-reset')}
+              {special ? <Line words={lineOf(special, came)} width={at.status.w * scale} style={box(at.status)} />
+                : <div className="tb-status" style={box(waiting ? at.waiting : at.status)}><Status view={view} others={others} open={open} double={!!sleeve?.double} width={sleeve && at.status.w * scale} /></div>}
+              {at.reset && !waiting && !own && button(at.reset, reset, scene.canReset(), scene.askReset, 'tb-reset')}
               {main}
             </div>}
-            {sleeve && <p className="tb-unseen" role="status">{special && text.sleeve.aloud.ready(lineOf(special), text.sleeve.cards[special.card].does)}</p>}
+            {sleeve && <p className="tb-unseen" role="status">{special && text.sleeve.aloud.ready(lineOf(special, came), text.sleeve.cards[special.card].does)}</p>}
           </div>
         )}
       </div>
@@ -123,7 +126,7 @@ export function ArrangeScreen(props: ArrangeProps) {
 }
 
 /** What a lifted special card needs, or when it works. As large as it fits. */
-const lineOf = ({ card, use }: TableSleeve['held'][number]): string => { const { name } = text.sleeve.cards[card]; return card === 'more' && use === 'play' ? text.sleeve.moreLine(name) : text.sleeve.line[use](name, swapsOf(card)); };
+const lineOf = ({ card, use }: TableSleeve['held'][number], came: number): string => { const { name } = text.sleeve.cards[card]; return card === 'more' && use === 'play' ? text.sleeve.moreLine(name) : text.sleeve.line[use](name, use === 'fresh' ? came : swapsOf(card)); };
 function Line({ words, width, style }: { words: string; width: number; style: CSSProperties }) {
   return <div className="tb-status" style={style}><span style={{ fontSize: fitLine(words, width, 20) }}>{words}</span></div>;
 }
@@ -189,7 +192,7 @@ function toDo({ cards }: TableView, { least, place, fixed, fantasy }: NonNullabl
 }
 
 /** One line about what is going on. The most pressing thing wins. */
-function Status({ view, others, open, double }: { view: TableView; others: ArrangeProps['others']; open: ArrangeProps['open']; double: boolean }): ReactNode {
+function Status({ view, others, open, double, width }: { view: TableView; others: ArrangeProps['others']; open: ArrangeProps['open']; double: boolean; /** Beside special cards, in screen pixels. */ width?: number | undefined }): ReactNode {
   const now = useNow(), round = open?.round, slow = arranging(others), here = others.filter((o) => !o.away), lost = here.find((o) => !o.connected);
   if (view.phase === 'over') return <span data-warn>{t.timeUp}</span>;
   if (view.phase === 'deal') return null;
@@ -203,6 +206,11 @@ function Status({ view, others, open, double }: { view: TableView; others: Arran
   if (view.phase === 'wait') return others.length ? <span>{slow.length ? t.waitingFor(t.and(slow.map((o) => o.name))) : t.everyoneSet}</span> : null;
   if (here.length && !slow.length && (!round || open.fantasy)) return <span data-warn>{t.waitingForYou(here.length === 1 ? here[0]!.name : null)}</span>;
   const empty = view.toPlace;
+  if (open && width !== undefined) {
+    const what = empty > 0 ? toDo(view, open, empty) : empty < 0 ? text.open.tooMany(-empty) : text.open.ready(view.cards.hand.length), long = `${open.fantasy ? `${text.open.fantasyland}.` : text.open.turn(open.turn + 1, open.turns)} ${what}`;
+    const words = open.fantasy || fitLine(long, width, 20) >= 18 ? long : `${text.open.turnShort(open.turn + 1, open.turns)} ${what}`;
+    return <span data-warn={empty < 0 || undefined} style={{ fontSize: fitLine(words, width, 20) }}>{words}</span>;
+  }
   if (open) return <><span>{open.fantasy ? text.open.fantasyland : `${round ? `${text.open.you} ` : ''}${text.open.turn(open.turn + 1, open.turns)}`}</span> <span data-warn={empty < 0 || undefined}>{empty > 0 ? toDo(view, open, empty) : empty < 0 ? text.open.tooMany(-empty) : text.open.ready(view.cards.hand.length)}</span></>;
   return <><span>{empty ? t.toPlace(empty) : t.allPlaced(view.cards.hand.length)}</span>{double && <span className="tb-double">{text.sleeve.counts}</span>}</>;
 }

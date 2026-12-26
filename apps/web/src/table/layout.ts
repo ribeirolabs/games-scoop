@@ -201,6 +201,23 @@ function wide({ W, H, scale, boards, cards, others, clock, turns = false, showin
   };
 }
 
+/**
+ * Lost and found: the cards left out, beside the sort keys. Where there is no room for that, on a short phone and on a
+ * computer, they take the place of the hand while you choose. `words` is where the line above or beside them goes.
+ */
+export function leftOutXY(l: Layout, count: number): { cards: [x: number, y: number][]; scale: number; instead: boolean; words: { x: number; y: number; align: 'center' | 'right' } } {
+  const { hand, handScale, sorts } = l, top = hand.y - (CH / 2) * handScale - 8, under = l.boardY + (PITCH_Y * 2 + CH / 2 + 6) * l.boardScale, line = 26;
+  // A little smaller is fine. Much smaller is not, and four would hide each other's suits.
+  const fits = Math.min(handScale, (top - under - line) / CH), instead = l.kind === 'wide' || count > 3 || fits < handScale * 0.86, k = instead ? handScale : fits, high = CH * k;
+  const row = (x: number, y: number, room: number, scale: number): [number, number][] => { const pitch = Math.min(CW * scale + 8, (room - CW * scale) / Math.max(1, count - 1)); return Array.from({ length: count }, (_, i) => [x + (i - (count - 1) / 2) * pitch, y]); };
+  if (l.kind === 'wide') {
+    const cards = row(hand.x, hand.y, 300 * k, k);
+    return { cards, scale: k, instead: true, words: { x: (cards[0]?.[0] ?? hand.x) - (CW / 2) * k - 24, y: hand.y, align: 'right' } };
+  }
+  const from = sorts.rank.x + sorts.rank.w + 12, to = l.tables[0]!.x + l.tables[0]!.w - 12, middle = (from + to) / 2, y = instead ? hand.y : top - high / 2;
+  return { cards: row(instead ? hand.x : middle, y, instead ? hand.w : to - from, k), scale: k, instead, words: { x: middle, y: y - high / 2 - 14, align: 'center' } };
+}
+
 /** Middle of a spot. */
 export function spotXY(l: Layout, board: number, spot: number): [x: number, y: number] {
   const row = rowOfSpot(spot), column = row === 0 ? spot : (spot - 3) % 5, last = row === 0 ? 2 : 4;

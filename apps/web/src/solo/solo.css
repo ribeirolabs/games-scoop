@@ -245,6 +245,8 @@
   .result.sleeve .sum .most > p:first-child { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
   .result.sleeve .sum .most b { color: var(--cream); font-size: 30px; line-height: 28px; }
   .result.sleeve .sum .most b.pays { color: var(--gold-lit); }
+  .result.sleeve .sum .fantasy > p:first-child { display: grid; gap: 0; justify-items: end; font-size: 18px; line-height: 16px; }
+  .result.sleeve .sum .fantasy b { font-size: 24px; line-height: 20px; }
 }
 @media (max-width: 599px) and (max-height: 600px) { .result.sleeve .bars { --tall: 36px; } }
 @media (max-width: 599px) { .result.sleeve .page:has(.xp-news) .bars { --tall: 30px; } }
@@ -263,6 +265,7 @@
   .result.one.sleeve .numbers dd { font-size: 28px; line-height: 24px; }
   .result.one.sleeve .run, .result.one.sleeve .page > .xp { margin: 0; align-self: start; }
   .result.one.sleeve .most { align-self: start; margin: 0; padding: 0 8px; }
+  .result.one.sleeve .fantasy > p:first-child { display: grid; gap: 2px; }
   .result.one.sleeve .run .sum { flex-wrap: wrap; }
   .result.one.sleeve .bars { gap: 3px; --tall: 50px; }
   .result.one.sleeve .bars .value { font-size: 18px; }

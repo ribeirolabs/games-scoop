@@ -1,6 +1,6 @@
 import { DECK, type Card } from 'poker-hands';
 import { describe, expect, it } from 'vitest';
-import { drawNew, offer, RARITY, SLEEVE, SPECIAL_MODES, SPECIALS, specialsFor, withMore } from '../src/index.ts';
+import { CARDS_OF, drawNew, offer, RARITY, SLEEVE, SPECIAL_MODES, SPECIALS, specialsFor, withMore } from '../src/index.ts';
 
 describe('what lies face down', () => {
   it('is always one blank and two different cards, and the blank can be anywhere', () => {
@@ -12,13 +12,13 @@ describe('what lies face down', () => {
     }
     for (const n of blankAt) expect(Math.abs(n - N / 3)).toBeLessThan(N / 20);
   });
-  it('is rarer for a rarer card, and every card comes up', () => {
-    const count = Object.fromEntries(SPECIALS.map((s) => [s, 0]));
-    for (let i = 0; i < 8000; i++) for (const c of offer('sleeve', 13)) if (c) count[c]!++;
-    const of = (r: string) => Math.min(...SPECIALS.filter((s) => RARITY[s] === r).map((s) => count[s]!));
-    expect(of('rare')).toBeGreaterThan(500);
-    expect(of('medium')).toBeGreaterThan(Math.max(...SPECIALS.filter((s) => RARITY[s] === 'rare').map((s) => count[s]!)));
-    expect(of('common')).toBeGreaterThan(Math.max(...SPECIALS.filter((s) => RARITY[s] === 'medium').map((s) => count[s]!)));
+  it.each(SPECIAL_MODES)('is rarer for a rarer card, and every card of its game comes up, and no other: %s', (mode) => {
+    const count = Object.fromEntries(SPECIALS.map((s) => [s, 0])), own = CARDS_OF[mode], many = (r: string) => own.filter((s) => RARITY[s] === r).map((s) => count[s]!);
+    for (let i = 0; i < 8000; i++) for (const c of offer(mode, mode === 'sleeve' ? 13 : 17)) if (c) count[c]!++;
+    expect(Math.min(...many('rare'))).toBeGreaterThan(500);
+    expect(Math.min(...many('medium'))).toBeGreaterThan(Math.max(...many('rare')));
+    expect(Math.min(...many('common'))).toBeGreaterThan(Math.max(...many('medium')));
+    for (const s of SPECIALS) if (!own.includes(s)) expect(count[s]).toBe(0);
   });
   it('has nothing in it that would do nothing: with 17 cards there are no more to get', () => {
     expect([withMore(13), withMore(15), withMore(17)]).toEqual([15, 17, 17]);

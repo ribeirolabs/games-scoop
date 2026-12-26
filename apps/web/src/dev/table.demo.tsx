@@ -15,6 +15,7 @@ import { ArrangeScreen } from '../table/ArrangeScreen.tsx';
  * `streak=9`: so many hands in a row without a foul.
  * `out=2`: two of the first five were thrown away.
  * `sleeve=look,change` holds those special cards, or `sleeve=` none, with the points on the edge.
+ * `lost=4`: so many cards were left out, for `sleeve=found`.
  * Alone there is no clock, so no last10 or last5. `first` is a first run, without records. `bare` hides the strip of switches, for screenshots.
  */
 const query = new URLSearchParams(location.hash.split('?')[1]);
@@ -68,7 +69,7 @@ function openWith(others: SeatView[], turn: number, mine: Card[]): { others: Sea
   };
 }
 
-const USE: Record<Special, Use> = { doubt: 'after-foul', loose: 'swap', change: 'swap', more: 'play', look: 'after-result', sweep: 'swap', double: 'play' };
+const USE: Record<Special, Use> = { doubt: 'after-foul', loose: 'swap', change: 'swap', more: 'play', look: 'after-result', sweep: 'swap', double: 'play', slip: 'slip', found: 'found', fresh: 'fresh', rewind: 'rewind' };
 
 export default function TableDemo() {
   const [n, setN] = useState(Number(query.get('others') ?? 3)), [two, setTwo] = useState(query.get('two') === '1');
@@ -86,7 +87,7 @@ export default function TableDemo() {
     return { ...at, others, isSet: waits, ...(waits && { dealt: at.open.fixed, boards: [at.boards[0].map((c) => (c && (at.open.fixed as Card[]).includes(c) ? c : null))] as [Spots] }), open: { ...at.open, round }, clock: 30, deadline: Date.now() + 22_000 };
   }, [n, state]);
   const held = query.get('sleeve')?.split(',').filter(Boolean) as Special[] | undefined;
-  const sleeve = held && { barFrom: sideOf(held.length, 1), sleeve: { runId: 'demo', marks: marksFor('sleeve', Number(query.get('cards') ?? 15) as 15), before: 20, held: held.map((card) => ({ card, use: USE[card] })), fresh: false, dusk: false, double: query.has('double'), onSwap: () => {}, onPlay: () => {} } };
+  const sleeve = held && { barFrom: sideOf(held.length, 1), sleeve: { runId: 'demo', marks: marksFor('sleeve', Number(query.get('cards') ?? 15) as 15), before: 20, held: held.map((card) => ({ card, use: USE[card] })), fresh: false, dusk: false, double: query.has('double'), onSwap: () => {}, onPlay: () => {}, open: { leftOut: (['Kc', '2s', 'Th', '9h'] as Card[]).slice(0, Number(query.get('lost') ?? 2)), lastTurn: query.has('open') ? openAt(Number(query.get('open')), false).open.fixed.slice(-2) : [], onPlay: () => {} } } };
   Object.assign(window, { table: { next, everyone, now, change } });
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
