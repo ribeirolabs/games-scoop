@@ -42,9 +42,10 @@ const POINTS = 9_999;
 export function readRun(value: unknown): Run | null {
   if (!isRecord(value)) return null;
   const { version, id, mode, cards, done, deal, bestRunBefore, sleeve } = value as unknown as Run;
-  if (version !== 1 || !isId(id) || !Object.hasOwn(SOLO_RUN, mode) || !CARDS_OPTIONS.includes(cards) || (isOpen(mode) && cards !== OPEN_CARDS) || !Array.isArray(done) || done.length >= SOLO_RUN[mode] || !best(bestRunBefore)) return null;
+  if ((version !== 1 && version !== 2) || !isId(id) || !Object.hasOwn(SOLO_RUN, mode) || !CARDS_OPTIONS.includes(cards) || (isOpen(mode) && cards !== OPEN_CARDS) || !Array.isArray(done) || done.length >= SOLO_RUN[mode] || !best(bestRunBefore)) return null;
   const boards = mode === 'two' ? 2 : 1, hands: Done[] = [], special = hasSpecials(mode) ? readSleeve(sleeve) : null;
   if (hasSpecials(mode) && !special) return null;
+  if ((version === 2) !== !!special?.marks) return null;
   // One after another: in open face a hand decides how the next one is dealt.
   const planNow = () => (isOpen(mode) ? openPlans(hands).at(-1)! : null), each = (dealt: unknown) => { const plan = planNow(); return plan ? (Array.isArray(dealt) && dealt.length === dealtIn(plan) ? dealt.length : sureCards(plan)) : special && Array.isArray(dealt) && dealt.length === withMore(cards) ? dealt.length : boards * cards; };
   for (const d of done) {
@@ -60,11 +61,13 @@ export function readRun(value: unknown): Run | null {
 
 function readSleeve(value: unknown): Sleeve | null {
   if (!isRecord(value)) return null;
-  const { step, held, passed, more, win } = value as unknown as Sleeve, isSpecial = (s: unknown): s is Special => (SPECIALS as readonly unknown[]).includes(s);
+  const { step, held, marks, passed, more, win } = value as unknown as Sleeve, isSpecial = (s: unknown): s is Special => (SPECIALS as readonly unknown[]).includes(s);
   if (!whole(step, POINTS) || !whole(passed, SLEEVES) || typeof more !== 'boolean' || !Array.isArray(held) || held.length > SLEEVES || !held.every(isSpecial)) return null;
-  if (win === null) return { step, held: [...held], passed, more, win };
+  if (marks !== undefined && (!Array.isArray(marks) || !marks.length || marks.length > SLEEVES || !marks.every((m, i) => whole(m, POINTS) && m > (i ? marks[i - 1] : 0)))) return null;
+  const own = marks && { marks: [...marks] };
+  if (win === null) return { step, held: [...held], ...own, passed, more, win };
   if (!isRecord(win) || !Array.isArray(win.offered) || !win.offered.length || win.offered.length > SLEEVES || !win.offered.every((s) => s === null || isSpecial(s)) || (win.picked !== null && !whole(win.picked, win.offered.length - 1))) return null;
-  return { step, held: [...held], passed, more, win: { offered: [...win.offered], picked: win.picked } };
+  return { step, held: [...held], ...own, passed, more, win: { offered: [...win.offered], picked: win.picked } };
 }
 /** The marks and how many are held can be tuned, and an older server should not mind. */
 const SLEEVES = 9;

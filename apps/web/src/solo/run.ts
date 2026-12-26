@@ -1,7 +1,7 @@
 import type { Card } from 'poker-hands';
 import { isOpen, OPEN_CARDS, openPlans, type BoardResult, type Done, type HandStatus, type Mode, type Run } from '@scoop/player';
 import type { HandOrder } from '../contracts.ts';
-import { CARDS_OPTIONS, dealtIn, drawNew, emptySpots, hasSpecials, isFoul, isLegalTurn, isLegalPlacement, placedCount, planAfter, rowBonuses, rowsFromSpots, SLEEVE, SOLO_RUN, SPOT_COUNT, streakPays, sureCards, turnOf, turnsIn, type Cards, type OpenHandNow, type Spots, type Turn, type TurnNow, withMore } from '@scoop/rules';
+import { CARDS_OPTIONS, dealtIn, drawNew, emptySpots, hasSpecials, isFoul, isLegalTurn, isLegalPlacement, marksFor, placedCount, planAfter, rowBonuses, rowsFromSpots, SLEEVE, SOLO_RUN, SPOT_COUNT, streakPays, sureCards, turnOf, turnsIn, type Cards, type OpenHandNow, type Spots, type Turn, type TurnNow, withMore } from '@scoop/rules';
 
 /**
  * A solo run, with no screen or storage of its own. Everything returns a new run.
@@ -50,7 +50,7 @@ export const isLast = (run: Run): boolean => run.done.length >= lengthOf(run.mod
 /** A first score is not a broken record, and neither is nothing. */
 export const beats = (points: number, before: number | null): boolean => before !== null && points > before;
 
-export const newRun = ({ mode, cards }: Game, id: string): Run => ({ version: 1, id, mode, cards, done: [], deal: null, bestRunBefore: null, over: false, ...(hasSpecials(mode) && { sleeve: { step: 0, held: [], passed: 0, more: false, win: null } }) });
+export const newRun = ({ mode, cards }: Game, id: string): Run => ({ version: 1, id, mode, cards, done: [], deal: null, bestRunBefore: null, over: false, ...(hasSpecials(mode) && { version: 2, sleeve: { step: 0, held: [], marks: marksFor(mode, cards), passed: 0, more: false, win: null } }) });
 
 /** Puts new cards on the table. Does nothing while a hand is out or once the run is full, so nobody gets a second deal. */
 export function deal(run: Run, shuffled: readonly Card[]): Run {

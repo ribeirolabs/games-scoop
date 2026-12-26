@@ -16,11 +16,15 @@ export type Rarity = 'common' | 'medium' | 'rare';
 
 /** Every number to tune, in one place. */
 export const SLEEVE = {
-  /** Points of the run at which you pick a card, for each number of cards: more cards make more points. */
+  /**
+   * Points of the run at which you pick a card, for each number of cards: more cards make more points. For someone who plays
+   * well the first falls around hand 3, the second around 6, and the third around 8 or 9, or not at all. From a simulation:
+   * design/sleeve/marks.ts and marks-open.mjs. A run keeps the marks it began with, so these can change at any time.
+   */
   marks: {
-    sleeve: { 13: [12, 28, 45], 15: [20, 45, 75], 17: [30, 70, 120] },
-    // Open face, streak included. From a simulation: see design/sleeve/README.md.
-    opensleeve: { 17: [10, 25, 40] },
+    sleeve: { 13: [20, 45, 80], 15: [35, 80, 140], 17: [50, 120, 200] },
+    // Open face, streak included.
+    opensleeve: { 17: [15, 35, 65] },
   } as Record<SpecialMode, Partial<Record<Cards, readonly number[]>>>,
   /** The most you can hold. */
   held: 2,
@@ -41,6 +45,9 @@ export const RARITY: Readonly<Record<Special, Rarity>> = { doubt: 'common', loos
 /** The cards that can come up in each game. */
 export const CARDS_OF: Readonly<Record<SpecialMode, readonly Special[]>> = { sleeve: ['doubt', 'loose', 'change', 'more', 'look', 'sweep', 'double'], opensleeve: ['slip', 'found', 'fresh', 'rewind'] };
 export const marksFor = (mode: SpecialMode, cards: Cards): readonly number[] => SLEEVE.marks[mode][cards] ?? [];
+/** The marks of runs from before they kept their own. Never to be changed. */
+const FIRST_MARKS: typeof SLEEVE.marks = { sleeve: { 13: [12, 28, 45], 15: [20, 45, 75], 17: [30, 70, 120] }, opensleeve: { 17: [10, 25, 40] } };
+export const firstMarksFor = (mode: SpecialMode, cards: Cards): readonly number[] => FIRST_MARKS[mode][cards] ?? [];
 /** How many cards each of these swaps at most. */
 export const SWAPS: Readonly<Partial<Record<Special, number>>> = { loose: 1, change: 3, sweep: 5 };
 

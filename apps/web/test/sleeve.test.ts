@@ -1,9 +1,11 @@
+import saved from './open-saved.json';
 import { DECK, parseCards, type Card } from 'poker-hands';
 import { emptySpots, marksFor, type Cards, type Special, type Spots } from '@scoop/rules';
-import { readRun } from '@scoop/player';
+import { readRun, type Sleeve } from '@scoop/player';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { arrange, deal, finish, isPending, keepHand, newRun, NO_RECORDS, settled, totalOf, type Game, type Run } from '../src/solo/run.ts';
-import { goOn, keep, mustThrow, pick, play, seenIn, swap, tableId, tryAgain, useOf, type Chance } from '../src/solo/sleeve.ts';
+import { goOn, keep, marksOf, mustThrow, pick, play, seenIn, swap, tableId, tryAgain, useOf, type Chance } from '../src/solo/sleeve.ts';
+import { LIVE_RUN, playOut } from './live-run.ts';
 
 const GOOD = parseCards('4c 4s 2c Ts Th Td 7c 7h Ks Kh Kd Qs Qd'); // pays 18
 const FOUL = parseCards('Ks Kh Kd Ts Th Td 7c 7h 4c 4s 2c Qs Qd');
@@ -177,7 +179,7 @@ describe('on the device', () => {
   const open = async () => { vi.resetModules(); return { ...(await import('../src/solo/records.ts')), ...(await import('../src/xp/store.ts')) }; };
   const game: Game = { mode: 'sleeve', cards: 15 }, key = 'scoop.solo.run.sleeve.15';
   const put = (run: Run) => store.set(key, JSON.stringify(run));
-  const won = (offered: (Special | null)[], held: Special[] = []): Run => goOn({ ...end(holding(held)), done: [{ ...end(holding(held)).done[0]!, points: 30 }] }, chance(offered));
+  const won = (offered: (Special | null)[], held: Special[] = []): Run => goOn({ ...end(holding(held)), done: [{ ...end(holding(held)).done[0]!, points: marksFor('sleeve', 15)[0]! }] }, chance(offered));
 
   it('closing the app gives no other cards to pick from, no other pick and no other swap', async () => {
     put(won(['loose', null, 'look']));
@@ -209,6 +211,33 @@ describe('on the device', () => {
     app = await open();
     app.keepSpecial(game, 0);
     expect((await open()).readRun(game)).toMatchObject({ sleeve: { held: ['change', 'loose'], win: null }, deal: { dealt: { length: 15 } } });
+  });
+
+  it('a run from before the marks were raised goes on with the first ones, and the next run has the new ones', async () => {
+    store.set(key, LIVE_RUN);
+    let app = await open();
+    const { id, dealt } = app.readRun(game)!.deal!;
+    app.setHand(game, id, [dealt.slice(0, 13)]);
+    app.nextHand(game);
+    app = await open();
+    const run = app.readRun(game)!;
+    expect([marksOf(run), totalOf(run)]).toEqual([[20, 45, 75], 24]);
+    expect(run.sleeve).toMatchObject({ passed: 1, win: { picked: null } });
+    playOut(app, game);
+    app.openRun(game);
+    expect(marksOf((await open()).readRun(game)!)).toEqual(marksFor('sleeve', 15));
+    expect(marksFor('sleeve', 15)[0]).toBeGreaterThan(24);
+  });
+
+  it('a run of open face from before that goes on with its first marks as well', async () => {
+    const face: Game = { mode: 'opensleeve', cards: 17 }, old = saved['Lost and found, and four down in one turn'] as unknown as Run;
+    store.set('scoop.solo.run.opensleeve.17', JSON.stringify(old));
+    const app = await open(), run = app.readRun(face)!;
+    expect([run.deal!.id, marksOf(run), readRun(old)]).toEqual([old.deal!.id, [10, 25, 40], old]);
+    app.giveUpHand(face, run.deal!.id);
+    const ended = app.readRun(face)!, at = (points: number, sleeve: Partial<Sleeve> = {}): Run => goOn({ ...ended, sleeve: { ...ended.sleeve!, ...sleeve }, done: [{ ...ended.done[0]!, points }] }, chance(['slip', null, 'fresh']));
+    expect([at(9).sleeve!.win, at(10).sleeve!.passed]).toEqual([null, 1]);
+    expect([at(14, { marks: marksFor('opensleeve', 17) }).sleeve!.win, at(15, { marks: marksFor('opensleeve', 17) }).sleeve!.passed]).toEqual([null, 1]);
   });
 
   const xp = (app: Awaited<ReturnType<typeof open>>) => app.experience().xp;
