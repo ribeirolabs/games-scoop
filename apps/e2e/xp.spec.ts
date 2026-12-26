@@ -145,6 +145,7 @@ for (const wins of [true, false]) test(`with friends: the last round, then a mat
   await page.getByRole('button', { name: en.arrange.set, exact: true }).click();
   await page.locator('.xp-corner.xp-filling').waitFor({ timeout: 60_000 });
   await page.locator('.xp-corner:not(.xp-filling)').waitFor();
+  await page.waitForTimeout(100); // the first picture without it is written down too
   const round = await looks(page);
   expect(filled(round)[0]).toMatchObject({ says: '+0 XPLevel 1', bar: 13 });
   expect(round.at(-1)!.bar).toBeGreaterThan(13);
