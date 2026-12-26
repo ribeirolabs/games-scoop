@@ -11,6 +11,7 @@ Approved 23 December 2026. Working from a phone-first set of screens and a playa
 | `feel/` | The playable animation test. Open `index.html` | The reference for motion and sound. `page.html` is the readable source |
 | `screens/images/` | A picture of every screen | What it should look like |
 | `screens/source/` | The markup behind each picture | For exact sizes, colours and SVG paths. It uses a design-tool format, so copy values from it, not code |
+| `choose-game/` | Choosing a game in Play alone: three options and the approved mix of 26 December 2026 | Built. `README.md` says how it works |
 | `settings-menu/` | Pictures of three ways to arrange Settings. B was chosen on 25 December 2026 | For the record |
 | `art/sprites/` | PNG sprites at 1 pixel per pixel | Scale by whole numbers with smoothing off |
 | `hand-labels/` | The first options for naming the hand in a row. The game does it another way, see "Names of the hands" in `docs/2-screens.md` | For the record |

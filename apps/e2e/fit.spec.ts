@@ -32,9 +32,29 @@ const SIZES: Record<string, Size> = {
   'a large computer': { width: 1920, height: 1080 },
 };
 
-interface Screen { at: string; /** Where to go from there. */ then?: string; /** Pressed once it is ready, one after the other. */ press?: string | string[]; /** There once the screen has settled. */ ready: string; buttons: string; /** Nothing to scroll. */ still?: string; /** This may scroll on a small phone, but not from 393 by 793 up. Its buttons are whole once they are in sight. */ scrolls?: string; /** Forms scroll when the phone is on its side. */ upright?: boolean; /** With a card back just unlocked, or a back and all the places at once. */ unlock?: 'one' | 'many'; /** Where the table stands. */ room?: string; /** Share is there, clear of the points. */ share?: boolean; /** The line of the experience is there, with its words. */ xp?: boolean }
+interface Screen { at: string; /** Where to go from there. */ then?: string; /** Pressed once it is ready, one after the other. */ press?: string | string[]; /** There once the screen has settled. */ ready: string; buttons: string; /** Nothing to scroll. */ still?: string; /** The same for a screen without a result: all of it in sight, at every size. */ whole?: string; /** What the device has kept. */ kept?: Record<string, unknown>; /** This may scroll on a small phone, but not from 393 by 793 up. Its buttons are whole once they are in sight. */ scrolls?: string; /** Forms scroll when the phone is on its side. */ upright?: boolean; /** With a card back just unlocked, or a back and all the places at once. */ unlock?: 'one' | 'many'; /** Where the table stands. */ room?: string; /** Share is there, clear of the points. */ share?: boolean; /** The line of the experience is there, with its words. */ xp?: boolean }
+/** A run with `hands` behind it and the next on the table. */
+const runOf = (mode: string, cards: number, hands: number) => {
+  const dealt = 'Ks Kh Kd Qs Qd Ts Th Td 7c 7h 4c 4s 2c 3h 5d 6d 8s'.split(' ').slice(0, mode.startsWith('open') ? 5 : cards), spots = 'Ks Kh Kd Ts Th Td 7c 7h 4c 4s 2c Qs Qd'.split(' ');
+  const board = { spots, status: 'played', bonuses: [0, 0, 7], points: 7 }, empty = Array(13).fill(null), two = mode === 'two';
+  return {
+    version: 1, id: `${mode}${cards}`, mode, cards, bestRunBefore: null, over: false,
+    done: Array.from({ length: hands }, (_, i) => ({ id: `${mode}${cards}-${i}`, dealt, boards: two ? [board, board] : [board], points: 7, bestBefore: null })),
+    deal: { id: `${mode}${cards}-now`, dealt, boards: two ? [empty, empty] : [empty], ...(mode.startsWith('open') && { turn: 0 }) },
+    ...(mode.endsWith('sleeve') && { sleeve: { step: hands, held: [], passed: 0, more: false, win: null } }),
+  };
+};
+const best = { one: { bestHand: 47, bestRun: 129 }, two: { bestRound: 188, lastRun: 1212 }, open: { bestHand: 38, bestRun: 184 } }, bestWith = { bestHand: 138, bestRun: 1284 };
+const PLAYED = { 'scoop.solo.played': { 'one.15': 1 }, 'scoop.solo.records': best, 'scoop.solo.records.15': best, 'scoop.solo.records.17': best, 'scoop.solo.records.sleeve.17': bestWith, 'scoop.solo.records.opensleeve.17': bestWith, 'scoop.xp': { version: 1, hands: {}, told: 99, toldRooms: 99 } };
+const OPEN_RUNS = { 'scoop.solo.played': { 'one.17': 1, 'opensleeve.17': 2 }, 'scoop.solo.run.one.17': runOf('one', 17, 2), 'scoop.solo.run.opensleeve.17': runOf('opensleeve', 17, 5) };
+const MANY_RUNS = {
+  'scoop.solo.played': { 'sleeve.17': 3, 'opensleeve.17': 2 }, 'scoop.solo.run.sleeve.17': runOf('sleeve', 17, 9), 'scoop.solo.run.one': runOf('one', 13, 2), 'scoop.solo.run.two.17': runOf('two', 17, 3),
+  'scoop.solo.run.opensleeve.17': runOf('opensleeve', 17, 9), 'scoop.solo.run.open.17': runOf('open', 17, 1),
+};
 const result = { ready: '.result.done', buttons: '.page button', still: '.page', share: true, xp: true }, end = { ready: '.run-end.done', buttons: '.page button', still: '.page', xp: true };
 const live = { ready: '.st-button:not(.st-share)', buttons: '.st-button, .menu-key, .away-bar .key' };
+const games = { at: 'menus', then: '#/alone', ready: '.again', buttons: '.back, .game, .reset-records, .again .key', whole: '.sheet' };
+const asks = (kind: string): Screen => ({ at: 'menus', then: '#/alone', ready: '.game', press: `.game[data-game=${kind}]`, buttons: 'dialog :is(.asks-close, .ask label, .key)', whole: 'dialog' });
 const SCREENS: Record<string, Screen> = {
   'one hand': { at: 'solo/record', ...result },
   'two hands': { at: 'solo/two-record', ...result },
@@ -97,6 +117,11 @@ const SCREENS: Record<string, Screen> = {
   'the only one left': { at: 'menus/stopped', ready: '.stopped', buttons: '.stopped .key', upright: true },
   'watching while away': { at: 'menus/away-arranging', ready: '.watching', buttons: '.watching .key', upright: true },
   'waiting room': { at: 'menus/lobby-host-ready', ready: '.lobby', buttons: '.lobby-foot .key', upright: true },
+  'play alone': { ...games, kept: PLAYED },
+  'play alone, never played': { ...games, ready: '.game', buttons: '.back, .game' },
+  'play alone, open runs': { ...games, kept: { ...PLAYED, ...OPEN_RUNS } },
+  'play alone, many open runs and the longest words': { ...games, kept: { ...PLAYED, ...MANY_RUNS } },
+  ...Object.fromEntries(['one', 'two', 'open'].flatMap((kind) => [['', PLAYED], [', no records', {}], [', open runs', { ...PLAYED, ...OPEN_RUNS }], [', the longest words', { ...PLAYED, ...MANY_RUNS }]].map(([more, kept]) => [`play alone, ${kind}${more}`, { ...asks(kind), kept: kept as Record<string, unknown> }]))),
   home: { at: 'menus/home-no-server', ready: '.front nav', buttons: '.front nav a, .home-me' },
   'how to play': { at: 'menus', then: '#/how', ready: '.how', buttons: '.how .foot button, .how-foot .key', upright: true },
   'how to play, open face': { at: 'menus', then: '#/how/open', ready: '.how', buttons: '.how .foot button, .how-foot .key', upright: true },
@@ -130,6 +155,7 @@ test('the names of the hands are no wider than the room for them', async ({ brow
 async function open(browser: Browser, screen: Screen, icon = false): Promise<Page> {
   const context = await browser.newContext({ viewport: { width: 393, height: 793 } }), page = await context.newPage();
   if (screen.unlock) await page.addInitScript((xp) => localStorage.setItem('scoop.xp', JSON.stringify({ version: 1, hands: { aaaaaaaa: xp, bbbbbbbb: xp }, told: 1 })), screen.unlock === 'one' ? 100 : 5000);
+  if (screen.kept) await page.addInitScript((all) => { for (const [key, value] of Object.entries(all)) localStorage.setItem(key, JSON.stringify(value)); }, screen.kept);
   if (screen.room) await page.addInitScript((room) => localStorage.setItem('scoop.settings', JSON.stringify({ room })), screen.room);
   // Chromium cannot pretend to be an installed app, so the rules for one are switched on by hand.
   if (icon) await context.route(/\.css/, async (route) => {
@@ -149,8 +175,8 @@ async function open(browser: Browser, screen: Screen, icon = false): Promise<Pag
 }
 
 /** What is wrong with the buttons, in words. */
-async function faults(page: Page, { buttons, still, scrolls, share = false, xp = false, unlock }: Screen, { width, height, top = 0, bottom = 0, side = 0 }: Size): Promise<string[]> {
-  return page.evaluate(({ buttons, still, scrolls, share, xp, roomy, safe, phone, tall }) => {
+async function faults(page: Page, { buttons, still, whole, scrolls, share = false, xp = false, unlock }: Screen, { width, height, top = 0, bottom = 0, side = 0 }: Size): Promise<string[]> {
+  return page.evaluate(({ buttons, still, whole, scrolls, share, xp, roomy, safe, phone, tall }) => {
     const wrong: string[] = [], all = [...document.querySelectorAll<HTMLButtonElement>(buttons)];
     if (!all.length) wrong.push('no buttons');
     if (share) {
@@ -198,6 +224,27 @@ async function faults(page: Page, { buttons, still, scrolls, share = false, xp =
     if (scrolls && !list) wrong.push('nothing to scroll');
     if (list && roomy && list.scrollHeight > list.clientHeight) wrong.push(`scrolls, ${list.scrollHeight} in ${list.clientHeight}`);
     if (list && list.scrollWidth > list.clientWidth) wrong.push('scrolls sideways');
+    const seen = whole && document.querySelector(whole);
+    if (whole && !seen) wrong.push('nothing to see whole');
+    if (seen) {
+      if (seen.scrollHeight > seen.clientHeight || seen.scrollWidth > seen.clientWidth) wrong.push(`scrolls, ${seen.scrollWidth} by ${seen.scrollHeight} in ${seen.clientWidth} by ${seen.clientHeight}`);
+      for (const e of seen.querySelectorAll('h1, h2, p, .pic, dt, dd, .key, .choice span')) {
+        const r = e.getBoundingClientRect(), box = e.parentElement!.getBoundingClientRect();
+        if (r.left < box.left - 0.5 || r.right > box.right + 0.5 || r.top < safe.top - 0.5 || r.bottom > safe.bottom + 0.5) wrong.push(`${e.textContent || e.className} sticks out: ${[r.left, r.top, r.right, r.bottom].map(Math.round)} in ${Math.round(box.left)} to ${Math.round(box.right)}`);
+      }
+      // The records: words and number apart, and both between the edges of the button under them. The letters, not the boxes, which can be too small for them.
+      const under = document.querySelector('.asks-end .key')?.getBoundingClientRect(), rows = [...seen.querySelectorAll('.records > div')];
+      if (under && rows.length !== 2) wrong.push(`${rows.length} records`);
+      const letters = (e: Element) => { const range = document.createRange(); range.selectNodeContents(e.querySelector('[aria-hidden]') ?? e); return range.getBoundingClientRect(); };
+      const side = matchMedia('(max-height: 499px)').matches; // there the button is beside them
+      for (const row of under ? rows : []) {
+        const label = letters(row.querySelector('dt')!), value = letters(row.querySelector('dd')!);
+        if (value.left - label.right < 8) wrong.push(`${row.textContent}: ${Math.round(value.left - label.right)} between them`);
+        if (side ? value.right > under!.left - 8 : label.left < under!.left || value.right > under!.right) wrong.push(`${row.textContent}: ${Math.round(label.left)} to ${Math.round(value.right)}, the button is ${Math.round(under!.left)} to ${Math.round(under!.right)}`);
+      }
+      const inside = [...seen.querySelectorAll('.game > *, .records > div > *')].map((e) => [e, e.getBoundingClientRect()] as const);
+      inside.forEach(([a, p], i) => inside.slice(i + 1).forEach(([b, q]) => { if (p.left < q.right - 0.5 && q.left < p.right - 0.5 && p.top < q.bottom - 0.5 && q.top < p.bottom - 0.5) wrong.push(`${a.textContent || a.className} is over ${b.textContent || b.className}`); }));
+    }
     const page = still && document.querySelector(still);
     if (!page) return still ? [...wrong, 'no page'] : wrong;
     if (page.scrollHeight > page.clientHeight) wrong.push(`scrolls, ${page.scrollHeight} in ${page.clientHeight}`);
@@ -221,7 +268,7 @@ async function faults(page: Page, { buttons, still, scrolls, share = false, xp =
     for (const e of document.querySelectorAll('.held button[aria-pressed=false]')) { const r = e.getBoundingClientRect(); if (words.some((w) => w.left < r.right - 4 && r.left < w.right - 4 && w.top < r.bottom - 4 && r.top < w.bottom - 4)) wrong.push('a special card covers the page'); }
     if (phone && boxes('.btn').some((b) => words.some((w) => w.left < b.right && b.left < w.right && w.top < b.bottom && b.top < w.bottom))) wrong.push('a button covers something');
     return wrong;
-  }, { buttons, still, scrolls, share, xp: xp && !unlock, roomy: width >= 393 && height >= 768, safe: { left: side, top, right: width - side, bottom: height - bottom }, phone: width < 600, tall: width < height });
+  }, { buttons, still, whole, scrolls, share, xp: xp && !unlock, roomy: width >= 393 && height >= 768, safe: { left: side, top, right: width - side, bottom: height - bottom }, phone: width < 600, tall: width < height });
 }
 
 for (const [name, screen] of Object.entries(SCREENS)) {

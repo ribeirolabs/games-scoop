@@ -3,7 +3,7 @@ import { parseCards } from 'poker-hands';
 import { CARDS_OF, POINTS, SLEEVE, SPECIAL_MODES } from '@scoop/rules';
 import { spriteUrl } from '../kit/sprites.ts';
 import { signed, text } from '../text/index.ts';
-import { HOW_PARTS, replace, type HowPart } from './router.ts';
+import { cameFrom, HOW_PARTS, replace, stepBack, type HowPart } from './router.ts';
 import { BackLink, Button, ButtonLink, CardRow, Choice, Page, usePhone } from '../ui/index.ts';
 
 const dealt = [parseCards('Qd 8h 3h 7s Ah'), parseCards('4c 9d Jh 5c Qs'), parseCards('6d 2s 8c Kc 6h')];
@@ -30,7 +30,7 @@ export function HowTo({ part }: { part: HowPart }) {
   // Next makes way for two buttons. Hand the keyboard to the one in its place.
   useEffect(() => { if (last && document.activeElement === document.body) foot.current?.querySelector<HTMLElement>('.gold')?.focus(); }, [last]);
   return (
-    <Page back={<BackLink />} title={t.title} className="how">
+    <Page back={<BackLink onStep={cameFrom()?.startsWith('#/alone') ? stepBack : undefined} />} title={t.title} className="how">
       <Choice label={t.which} value={part} options={HOW_PARTS.map((p) => ({ value: p, label: t[p] }))} onPick={(next) => { setStep(0); replace(next === 'closed' ? '#/how' : `#/how/${next}`); }} />
       {part === 'special' ? <SpecialCards phone={phone} /> : <>
       <div className="how-steps">

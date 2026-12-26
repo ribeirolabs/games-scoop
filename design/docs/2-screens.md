@@ -35,7 +35,7 @@ Home ─┬─ Play with friends → New table → Waiting room ─┐
 | You are away: the "I'm back" button | not drawn; PixelLeft shows the old host's choice, which was dropped | PixelLeftPhone, same |
 | The menu in a game | not drawn: "Menu" sits where the pictures show "Points" | same |
 | Only you are left | not drawn | same |
-| Play alone | PixelAlone | PixelAlonePhone |
+| Play alone | `choose-game/mix-sizes.png`, which replaced PixelAlone | `choose-game/mix.png`, which replaced PixelAlonePhone |
 | Solo, one hand (without the clock in the picture) | PixelSolo, PixelSoloResult | use the phone table |
 | Solo, two hands (same) | PixelTwoHands | PixelTwoHandsPhone |
 | How to play, points | PixelHowTo, PixelPoints | PixelHowToPhone |
@@ -69,7 +69,8 @@ The arranging table is newer than all of these: `sleeve/README.md` and the `slee
 - **Its words** are short: "Pair", not "Pair of kings". The results keep the longer ones. The client works them out from its own cards with `packages/poker`, and sends nothing about them. A screen reader finds the name on the row and hears it when it changes.
 - **Set hand** works only when all 13 spots hold a card. Check the 13 distinct spots, not whether the hand looks empty. That was a real bug, and with 15 cards the hand is not empty at all.
 - **Cards left over** stay in the hand. The line by the buttons counts spots, not cards: "5 cards to place", then "All placed, 2 left out". They swap in like any other card: select, then tap a card or a row, or drag. No hint about which to leave out. Once the hand is set they go off the table.
-- **How many cards:** "Cards each" sits next to "Seats" in the table settings, and above the two modes in Play alone. The settings and the waiting room say what four players really get.
+- **How many cards:** "Cards each" sits next to "Seats" in the table settings, and in Play alone in what a closed game asks. The settings and the waiting room say what four players really get.
+- **Choosing a game alone:** first One hand, Two hands or Open face, then only what that game asks, from below on a phone and in the middle elsewhere. The big button starts the last game again, or carries on an open run. All of it is in `choose-game/README.md`.
 - **Clock for each hand:** minus, the time, plus, from 0:30 to 5:00 in steps of 15 seconds. Holding a button goes on by itself. At either end that button goes dark. In the waiting room picks sent close together go to the server as one. The pictures show the older three choices. Asked for by Igor.
 - **Fill the rest, then Set:** one button for both, asked for by Igor on 26 December 2026. While spots are empty it says "Fill the rest", in a quiet colour. Once everything is down it is gold and says "Set hand". It replaced holding the hand, and a button of its own on a computer. While the cards still fly it is dark, so a second quick tap sets nothing by accident. The free spots get cards from the hand, strongest first, bottom row first, until every spot is full. Strongest means rank alone, ace down to two, and equal ranks go by suit as in Sort, however the hand is sorted. So the highest cards go to the bottom, and with 15 or 17 cards the lowest are left out, in the order they stood in. It does not look for pairs, flushes or anything else, moves nothing already placed and does not set the hand, so it is not help. No question asked. With two hands it fills both, the one in use first.
 - **Hold the table** (the felt or a placed card) to reset: all cards go back to the hand, after a yes. With two hands, both. On phones and tablets held upright, and on a phone on its side, it has no button; a short hint says how when the table is full. On a computer it has one, and that hint is not shown.

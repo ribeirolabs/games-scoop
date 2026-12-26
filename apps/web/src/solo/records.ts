@@ -29,14 +29,18 @@ type Choosable = keyof typeof WITH_SPECIALS;
 const SPECIAL = 'scoop.solo.special';
 /** Open runs that wait for the one in their place to end. They come from another device: here there is one at a time. */
 const WAITING = 'scoop.solo.waiting';
+/** When each game was last opened on this device. The newest is on the big button of "Play alone". */
+const PLAYED = 'scoop.solo.played';
+const playedKey = ({ mode, cards }: Game) => `${mode}.${cards}`;
 /** How often the records were reset. */
 const RESETS = 'scoop.solo.resets';
 const runKey = ({ mode, cards }: Game) => nameFor(`scoop.solo.run.${mode}`, cards);
 
-let records: Record<Cards, Records>, runs: Map<string, Run>, waiting: Run[], resets: number, choice: Cards, special: Choosable[];
+let records: Record<Cards, Records>, runs: Map<string, Run>, waiting: Run[], resets: number, choice: Cards, special: Choosable[], played: Record<string, number>;
+let changes = 0;
 load();
 const listeners = new Set<() => void>();
-const tell = () => { for (const l of listeners) l(); };
+const tell = () => { changes++; for (const l of listeners) l(); };
 
 /** The player's records with this many cards. null where there is none yet. */
 export const readRecords = (cards: Cards): Records => records[cards];
@@ -83,8 +87,28 @@ export function onSolo(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
+/** Drawn again after every change to a run or a record, for what looks at many of them. */
+export const useSolo = (): number => useSyncExternalStore(onSolo, () => changes);
+/** The game opened last comes first. Those from before that was kept, and from another device, follow, the last choice first. */
+function newestFirst(games: readonly Game[]): Game[] {
+  const chosen = ({ mode, cards }: Game) => Number(isOpen(mode) || cards === choice) + Number(hasSpecials(mode) === special.includes(isOpen(mode) ? 'open' : 'one'));
+  return [...games].sort((a, b) => (played[playedKey(b)] ?? 0) - (played[playedKey(a)] ?? 0) || chosen(b) - chosen(a));
+}
+/** The runs that can be carried on, in these games. */
+export const openGames = (modes: readonly Mode[]): Game[] => newestFirst(GAMES.filter((game) => modes.includes(game.mode) && runInProgress(game)));
+/** What one tap in "Play alone" starts or carries on. An open run goes first. null when nothing was ever played. */
+export function lastGame(): Game | null {
+  const [last] = newestFirst(GAMES.filter((game) => played[playedKey(game)]));
+  if (last && runInProgress(last)) return last;
+  const [open] = openGames(GAMES.map(({ mode }) => mode));
+  return open ?? last ?? newestFirst(GAMES.filter(({ mode, cards }) => Object.values(records[cards][mode]).some((n) => n !== null)))[0] ?? null;
+}
+
 /** Leaves an open run as it is, or deals the first hand of a new one. */
 export function openRun(game: Game): void {
+  // Never before the last one, also when the clock of the device was put back.
+  played = { ...played, [playedKey(game)]: Math.max(Date.now(), ...Object.values(played).map((at) => at + 1)) };
+  writeJson(PLAYED, played);
   if (!readRun(game)) save(game, deal(newRun(game, newId()), shuffle(DECK)));
 }
 /** Special cards may come first. What they are is drawn and kept here, before anyone sees them. */
@@ -205,6 +229,8 @@ function load(): void {
   const count = readJson<number>(RESETS), others = [WAITING, SLEEVES_WAITING].flatMap((key) => { const all = readJson<unknown[]>(key); return Array.isArray(all) ? all : []; });
   const on = readJson<unknown>(SPECIAL);
   special = Array.isArray(on) ? (Object.keys(WITH_SPECIALS) as Choosable[]).filter((g) => on.includes(g)) : [];
+  const when = readJson<Record<string, unknown>>(PLAYED);
+  played = Object.fromEntries(GAMES.map(playedKey).flatMap((key) => { const at = when?.[key]; return typeof at === 'number' && at > 0 && Number.isFinite(at) ? [[key, at]] : []; }));
   resets = Number.isSafeInteger(count) && count! > 0 ? count! : 0;
   waiting = others.map(readOpenRun).filter((run) => run !== null);
   for (const game of GAMES) {

@@ -208,15 +208,17 @@ test('a card met for the first time stays long enough to read, and after that go
 
 test('Play alone: with or without them, remembered, each with its own run', async ({ page }) => {
   await page.goto(`${url}#/alone`);
-  const one = page.locator('.mode-kinds').first(), special = one.getByRole('radio', { name: en.menus.alone.special }), plain = one.getByRole('radio', { name: en.menus.alone.plain, exact: true });
+  const one = page.getByRole('dialog', { name: en.menus.alone.one }), special = one.getByRole('radio', { name: en.menus.alone.special }), plain = one.getByRole('radio', { name: en.menus.alone.plain }), open = () => page.locator('.game[data-game=one]').click();
+  await open();
   await expect(plain).toBeChecked();
   await special.check();
   await one.locator('.key').click();
   await expect(page).toHaveURL(/#\/alone\/sleeve\/15$/);
   await expect(page.locator('.tb-key[data-id="h14"]')).toBeAttached();
   await page.goto(`${url}#/alone`);
+  await open();
   await expect(special).toBeChecked();
-  await expect(one.locator('.key')).toHaveText(en.menus.alone.carryOn);
+  await expect(one.locator('.key')).toHaveText(en.menus.alone.carryOnAt('hand 1/10'));
   await plain.check();
-  await expect(one.locator('.key')).not.toHaveText(en.menus.alone.carryOn);
+  await expect(one.locator('.key')).toHaveText(en.menus.alone.start);
 });
