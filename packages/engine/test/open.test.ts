@@ -127,7 +127,7 @@ describe('open face', () => {
     expect(h.table.turn).not.toBeNull();
   });
 
-  test('four play one card at a time, and three of the four seats play Pineapple', () => {
+  test('four play one card at a time, and three of the four seats play Pineapple with all five down first', () => {
     const h = open().start(4);
     expect(h.view(1).hand!.open).toMatchObject({ turns: 9, place: 5 });
     for (let i = 0; i < 4; i++) setTurn(h, h.table.turn!);
@@ -136,31 +136,35 @@ describe('open face', () => {
     h.say(3, { type: 'leave' });
     playOut(h);
     h.next(0, 1, 2); h.next(0, 1, 2);
-    expect(h.seat(0).hand!.open!.form).toBe('pineapple');
+    expect(h.seat(0).hand!.open!.form).toBe('tight');
+    expect(h.view(1).hand!.open).toMatchObject({ least: 5, place: 5, turns: 5 });
   });
 });
 
 describe('the first five', () => {
-  test('three may do. The others are gone for good, unseen, and later turns take all three instead', () => {
+  test('three may do. The others are gone for good, unseen, and an extra turn makes up for them', () => {
     const h = open().start(2), five = h.view(1).hand!.dealt, three = emptySpots().with(0, five[0]!).with(3, five[1]!).with(8, five[2]!);
+    expect(h.view(1).hand!.open).toMatchObject({ turn: 0, turns: null, least: 3, place: 5 });
     expect(setTurn(h, 1, three.with(8, null)).error).toBe('bad-message');
     expect(setTurn(h, 1, three).error).toBeNull();
-    expect(h.view(1).hand).toMatchObject({ dealt: five.slice(0, 3), open: { turn: 1, least: 2, place: 3 } });
+    expect(h.view(1).hand).toMatchObject({ dealt: five.slice(0, 3), open: { turn: 1, turns: 6, least: 2, place: 2 } });
     for (const i of [0, 1]) for (const c of five.slice(3)) expect(JSON.stringify(h.view(i))).not.toContain(c);
     setTurn(h, 0);
     const now = h.view(1).hand!.dealt.slice(3), two = three.with(9, now[0]!).with(10, now[1]!);
     expect(setTurn(h, 1, two.with(11, five[3]!)).error).toBe('bad-message'); // gone is gone
-    expect(setTurn(h, 1, two).error).toBeNull(); // not made up yet
-    setTurn(h, 0); setTurn(h, 1, placeTurn(h, 1, undefined, 2)); setTurn(h, 0);
-    expect(h.view(1).hand!.open).toMatchObject({ turn: 3, least: 3, place: 3 }); // now it has to be
-    expect(setTurn(h, 1, placeTurn(h, 1, undefined, 2)).error).toBe('bad-message');
-    expect(playOut(h)).toEqual([1, 0, 1, 0]);
+    expect(setTurn(h, 1, two.with(11, now[2]!)).error).toBe('bad-message'); // never all three
+    expect(setTurn(h, 1, two).error).toBeNull();
+    // The other one had all five down, and is done a turn earlier.
+    expect([h.view(0).hand!.open!.turns, h.view(1).hand!.open!.turns]).toEqual([5, 6]);
+    expect(playOut(h)).toEqual([0, 1, 0, 1, 0, 1, 0, 1]);
     expect(h.table.showdown!.rows.map((r) => r!.flat().length)).toEqual([13, 13]);
   });
-  test('four players need all five', () => {
-    const h = open().start(4);
-    expect(h.view(1).hand!.open).toMatchObject({ least: 5, place: 5 });
-    expect(setTurn(h, 1, placeTurn(h, 1, undefined, 4)).error).toBe('bad-message');
+  test('three and four players need all five', () => {
+    for (const players of [3, 4]) {
+      const h = open().start(players);
+      expect(h.view(1).hand!.open).toMatchObject({ least: 5, place: 5 });
+      expect(setTurn(h, 1, placeTurn(h, 1, undefined, 4)).error).toBe('bad-message');
+    }
   });
 });
 
@@ -171,9 +175,9 @@ describe('giving up', () => {
     expect(h.table.turn).toBe(2);
     expect(h.view(0).seats[1]).toMatchObject({ gaveUp: true, set: true });
     const five = h.view(2).hand!.dealt;
-    setTurn(h, 2, emptySpots().with(0, five[0]!).with(1, five[1]!).with(2, five[2]!));
+    setTurn(h, 2, emptySpots().map((_, i) => five[i] ?? null));
     give(2); // not in their turn
-    expect(h.view(2).hand!.dealt).toHaveLength(3);
+    expect(h.view(2).hand!.dealt).toHaveLength(5);
     expect(h.table.turn).toBe(0);
     const was = h.stored;
     give(1);

@@ -1,22 +1,21 @@
 import { DECK, parseCards, shuffle, type Card } from 'poker-hands';
 import { describe, expect, it } from 'vitest';
 import {
-  dealtIn, earnsFantasy, earnsFantasyFrom, emptySpots, FANTASYLAND, finishTurn, isLegalTurn, OPEN_TURNS, openForm, placedCount, SPOT_COUNT, toPlace, turnNow, turnsOf, type Rows, type Spots, type TurnNow,
+  dealtIn, earnsFantasy, earnsFantasyFrom, emptySpots, FANTASYLAND, finishTurn, isLegalTurn, OPEN_TURNS, openForm, placedCount, SPOT_COUNT, sureCards, sureTurns, toPlace, turnNow, turnsIn, turnsOf, type Rows, type Spots, type Turn, type TurnNow,
 } from '../src/index.ts';
 
 const rows = (...text: string[]) => text.map(parseCards) as Rows;
 const cards = parseCards;
 
 describe('open face, the turns', () => {
-  it('places 13 in either form, in and out of Fantasyland', () => {
-    for (const turns of [...Object.values(OPEN_TURNS), ...Object.values(FANTASYLAND)]) expect(turns.reduce((n, t) => n + t.place, 0)).toBe(SPOT_COUNT);
-    expect([dealtIn(OPEN_TURNS.pineapple), dealtIn(OPEN_TURNS.standard), dealtIn(FANTASYLAND.pineapple), dealtIn(FANTASYLAND.standard)]).toEqual([17, 13, 14, 13]);
-    expect([OPEN_TURNS.pineapple.length, OPEN_TURNS.standard.length]).toEqual([5, 9]);
-    expect([dealtIn(OPEN_TURNS.pineapple, 0, 2), dealtIn(OPEN_TURNS.pineapple, 1, 2)]).toEqual([8, 3]);
+  it('places 13 in every form, in and out of Fantasyland, and takes no more turns than it has to', () => {
+    const sure = (turns: readonly Turn[]) => [sureTurns(turns), sureCards(turns)];
+    expect([OPEN_TURNS.pineapple, OPEN_TURNS.tight, OPEN_TURNS.standard, FANTASYLAND.pineapple, FANTASYLAND.tight, FANTASYLAND.standard].map(sure)).toEqual([[5, 17], [5, 17], [9, 13], [1, 14], [1, 14], [1, 13]]);
+    expect([dealtIn(OPEN_TURNS.pineapple), dealtIn(OPEN_TURNS.pineapple, 0, 2), dealtIn(OPEN_TURNS.pineapple, 1, 2)]).toEqual([20, 8, 3]);
   });
-  it('never needs more than one deck', () => {
+  it('never needs more than one deck, the extra turn included', () => {
     for (const players of [1, 2, 3, 4]) for (const fantasy of [true, false]) expect(players * dealtIn(turnsOf(openForm(players), fantasy))).toBeLessThanOrEqual(DECK.length);
-    expect([1, 2, 3, 4].map(openForm)).toEqual(['pineapple', 'pineapple', 'pineapple', 'standard']);
+    expect([1, 2, 3, 4].map(openForm)).toEqual(['pineapple', 'pineapple', 'tight', 'standard']);
   });
 });
 
@@ -29,17 +28,29 @@ describe('open face, a turn', () => {
     expect(isLegalTurn(down([9, 'Ah'], [4, 'Kh']), before, turn(), true)).toBe(true);
     expect([before, down([9, 'Ah']), down([9, 'Ah'], [4, 'Kh']), down([9, 'Ah'], [4, 'Kh'], [1, '3c'])].map((b) => toPlace(b, turn()))).toEqual([2, 1, 0, -1]);
   });
-  it('lets up to two of the first five go, and has later turns make up for them', () => {
-    const asks = (n: number, placed: number) => { const { place, least } = turnNow(plan, n, placed, []); return [least, place]; };
-    expect(asks(0, 0)).toEqual([3, 5]);
-    expect([1, 2, 3, 4].map((n) => asks(n, 5 + (n - 1) * 2))).toEqual([[2, 2], [2, 2], [2, 2], [2, 2]]); // all five down: two of three, as ever
-    // Two thrown away: twice all three. When is up to the player, until just enough turns are left.
-    expect([asks(1, 3), asks(2, 5), asks(3, 7), asks(4, 10)]).toEqual([[2, 3], [2, 3], [3, 3], [3, 3]]);
-    expect([asks(2, 6), asks(3, 9), asks(4, 11)]).toEqual([[2, 3], [2, 2], [2, 2]]); // made up early
-    expect([asks(1, 4), asks(4, 10)]).toEqual([[2, 3], [3, 3]]); // one thrown away
+  /** What each turn asks after so many of the first five went down, and how many turns that makes. */
+  const played = (first: number) => {
+    const asks: number[][] = [], turns: (number | null)[] = [];
+    for (let n = 1, placed = first; placed < SPOT_COUNT; n++) { const { place, least } = turnNow(plan, n, placed, []); asks.push([least, place]); turns.push(turnsIn(plan, n, placed)); placed += place; }
+    return { asks, turns };
+  };
+  it('lets up to two of the first five go, and has one more turn for them. No turn after the first wants three', () => {
+    expect(turnNow(plan, 0, 0, [])).toMatchObject({ least: 3, place: 5 });
+    expect(turnsIn(plan, 0, 0)).toBeNull(); // nobody knows yet
+    expect(played(5)).toEqual({ asks: Array(4).fill([2, 2]), turns: Array(4).fill(5) });
+    expect(played(4)).toEqual({ asks: [...Array(4).fill([2, 2]), [1, 1]], turns: Array(5).fill(6) });
+    expect(played(3)).toEqual({ asks: Array(5).fill([2, 2]), turns: Array(5).fill(6) });
+  });
+  it('asks no more than two, whatever a hand from before the extra turn had down', () => {
+    for (let n = 1; n < 6; n++) for (let placed = 3 + (n - 1) * 2; placed < SPOT_COUNT; placed++) {
+      const { least, place } = turnNow(plan, n, placed, []);
+      expect([least, place]).toEqual(placed === 12 ? [1, 1] : [2, 2]);
+      expect(turnsIn(plan, n, placed)).toBeLessThanOrEqual(plan.length);
+    }
   });
   it('needs all five where the deck has nothing to spare, and all but one in Fantasyland', () => {
-    expect(turnNow(OPEN_TURNS.standard, 0, 0, [])).toMatchObject({ least: 5, place: 5 });
+    for (const form of ['tight', 'standard'] as const) expect(turnNow(OPEN_TURNS[form], 0, 0, [])).toMatchObject({ least: 5, place: 5 });
+    expect([turnsIn(OPEN_TURNS.tight, 0, 0), turnsIn(OPEN_TURNS.standard, 0, 0), turnsIn(FANTASYLAND.pineapple, 0, 0)]).toEqual([5, 9, 1]);
     expect(turnNow(FANTASYLAND.pineapple, 0, 0, [])).toMatchObject({ least: 13, place: 13 });
     expect(turnNow(OPEN_TURNS.standard, 3, 7, [])).toMatchObject({ least: 1, place: 1 });
   });
@@ -56,8 +67,8 @@ describe('open face, a turn', () => {
     for (let game = 0; game < 300; game++) for (const turns of [...Object.values(OPEN_TURNS), ...Object.values(FANTASYLAND)]) {
       const deck = shuffle(DECK, dice);
       let board = emptySpots();
-      turns.forEach(({ deal }, i) => {
-        const t = turnNow(turns, i, placedCount(board), deck.splice(0, deal)), touched = [...board];
+      for (let i = 0; placedCount(board) < SPOT_COUNT; i++) {
+        const { deal } = turns[i]!, t = turnNow(turns, i, placedCount(board), deck.splice(0, deal)), touched = [...board];
         for (const card of t.now) if (dice(2)) {
           const free = touched.flatMap((c, k) => (c ? [] : [k]));
           if (free.length) touched[free[dice(free.length)]!] = card;
@@ -66,7 +77,7 @@ describe('open face, a turn', () => {
         const missing = toPlace(touched, t), next = missing === 0 && dice(2) ? touched : finishTurn(touched, t);
         if (!isLegalTurn(next, board, t, true)) throw new Error(JSON.stringify({ touched, board, t, next }));
         board = next;
-      });
+      }
       expect(placedCount(board)).toBe(SPOT_COUNT); // always, whatever was thrown away
     }
   });

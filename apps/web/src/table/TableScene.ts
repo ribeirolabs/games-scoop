@@ -552,7 +552,7 @@ export class TableScene implements Scene {
     S.drop();
     buzz(12);
     for (const c of this.bodies.values()) c.vs -= 2.5;
-    this.speak(this.props.open && this.props.open.turn + 1 < this.props.open.turns ? text.open.areSet : text.arrange.isSet);
+    this.speak(this.props.open && this.props.open.turn + 1 !== this.props.open.turns ? text.open.areSet : text.arrange.isSet);
     this.layout();
     this.props.onSet(this.spots());
   };

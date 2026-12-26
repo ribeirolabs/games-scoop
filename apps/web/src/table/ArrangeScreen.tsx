@@ -226,7 +226,7 @@ function Status({ view, others, open, double, width }: { view: TableView; others
   const empty = view.toPlace;
   if (open && width !== undefined) {
     const what = empty > 0 ? toDo(view, open, empty) : empty < 0 ? text.open.tooMany(-empty) : text.open.ready(view.cards.hand.length), long = `${open.fantasy ? `${text.open.fantasyland}.` : text.open.turn(open.turn + 1, open.turns)} ${what}`;
-    const words = open.fantasy || fitLine(long, width, 20) >= 18 ? long : `${text.open.turnShort(open.turn + 1, open.turns)} ${what}`;
+    const words = open.fantasy || fitLine(long, width, 20) >= 18 ? long : `${text.open.turnShort(open.turn + 1, open.turns)} ${what}`.trim();
     return <span data-warn={empty < 0 || undefined} style={{ fontSize: fitLine(words, width, 20) }}>{words}</span>;
   }
   if (open) return <><span>{open.fantasy ? text.open.fantasyland : `${round ? `${text.open.you} ` : ''}${text.open.turn(open.turn + 1, open.turns)}`}</span> <span data-warn={empty < 0 || undefined}>{empty > 0 ? toDo(view, open, empty) : empty < 0 ? text.open.tooMany(-empty) : text.open.ready(view.cards.hand.length)}</span></>;
