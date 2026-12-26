@@ -8,10 +8,15 @@ export type Back = (typeof BACKS)[number];
 export const ROOM_IDS = ['back-room', 'night-train', 'laundromat', 'mountain-hut', 'aquarium', 'ships-cabin', 'projection-booth', 'rooftop'] as const;
 export type RoomId = (typeof ROOM_IDS)[number];
 
+export const MUSIC_LEVELS = ['low', 'medium', 'high'] as const;
+export type MusicLevel = (typeof MUSIC_LEVELS)[number];
+
 /** Kept on the device. Read with `settings()` in canvas code and `useSettings()` in React. */
 export interface Settings {
   sound: boolean;
   music: boolean;
+  /** While the music is on. */
+  musicLevel: MusicLevel;
   vibration: boolean;
   lessMotion: boolean;
   fourColours: boolean;
@@ -21,7 +26,7 @@ export interface Settings {
 
 const KEY = 'scoop.settings';
 export const systemWantsLessMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-export const defaultSettings: Settings = { sound: true, music: true, vibration: true, lessMotion: systemWantsLessMotion, fourColours: true, back: 'lattice', room: 'back-room' };
+export const defaultSettings: Settings = { sound: true, music: true, musicLevel: 'medium', vibration: true, lessMotion: systemWantsLessMotion, fourColours: true, back: 'lattice', room: 'back-room' };
 
 let current = read();
 function read(): Settings {
@@ -29,6 +34,7 @@ function read(): Settings {
   // A back there is no picture of would stop the table from being drawn, and so would a place nobody knows.
   if (!BACKS.includes(kept.back)) kept.back = defaultSettings.back;
   if (!ROOM_IDS.includes(kept.room)) kept.room = defaultSettings.room;
+  if (!MUSIC_LEVELS.includes(kept.musicLevel)) kept.musicLevel = defaultSettings.musicLevel;
   return kept;
 }
 const listeners = new Set<() => void>();

@@ -188,21 +188,23 @@ test('on an iPhone it asks to be heard in silent mode before making audio, and n
   expect(made[0]!.state).toBe('running');
 });
 
-test('with sounds off an iPhone is left alone', async () => {
+test('with sounds and music off an iPhone is left alone', async () => {
   onPhone();
   const { S, wake, changeSettings } = await load();
-  changeSettings({ sound: false });
+  changeSettings({ sound: false, music: false });
   log.length = 0;
   touch(); wake(); S.over(); show(false); show(true); touch();
   expect(log).not.toContain('playback');
   expect(made).toHaveLength(0);
 });
 
-test('switching sounds off gives the phone its audio back, on takes it again', async () => {
+test('switching the last of the two off gives the phone its audio back, on takes it again', async () => {
   const session = onPhone();
   const { S, wake, changeSettings } = await load();
   touch();
   log.length = 0;
+  changeSettings({ music: false });
+  expect(log).toEqual([]);
   changeSettings({ sound: false });
   expect(log).toEqual(['auto', 'close']); // the other way round iOS would keep it
   changeSettings({ sound: true });

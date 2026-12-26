@@ -4,6 +4,7 @@ import { CLOCK, emptySpots, SPOT_COUNT, type Spots } from '@scoop/rules';
 import { suitOf, valueOf, type Card } from 'poker-hands';
 import { legalHand } from '../../packages/engine/test/legal.ts';
 import { en } from '../web/src/text/en.ts';
+import { boardNames } from '../web/src/table/names.ts';
 import type { Wire } from './wire.ts';
 
 /** What the screen readers hear for a card, which is how the test finds it. */
@@ -30,7 +31,11 @@ export class Player {
     this.wire = wire;
     page.on('pageerror', (error) => this.problems.push(`page error: ${error.stack ?? error}`));
     page.on('crash', () => this.problems.push('the page crashed'));
-    page.on('websocket', (ws) => ws.on('framereceived', ({ payload }) => this.read(String(payload))));
+    page.on('websocket', (ws) => {
+      ws.on('framereceived', ({ payload }) => this.read(String(payload)));
+      // What the rows are called is between a player and their own screen.
+      ws.on('framesent', ({ payload }) => { if (Object.values(en.arrange.made).some((name) => String(payload).includes(name))) this.problems.push(`sent the name of a hand: ${payload}`); });
+    });
   }
   static async open(browser: Browser, name: string, wire: Wire, size: BrowserContextOptions): Promise<Player> {
     const context = await browser.newContext({ ...size, proxy: wire.proxy });
@@ -127,6 +132,11 @@ export class Player {
     await this.button(en.menus.leave.go).click();
     await expect(this.page.getByRole('navigation', { name: en.menus.home.menu })).toBeVisible();
   }
+  /** The names of their rows, as a screen reader finds them, against the cards on the board. */
+  async rowsAreNamed(): Promise<void> {
+    const names = boardNames(await this.onBoard()), { row } = en.arrange.aloud;
+    for (const [i, name] of names.entries()) await expect(this.page.getByRole('group', { name: row(en.cards.rows[i]!, name), exact: true })).toHaveCount(1);
+  }
   async setHand(): Promise<void> {
     await this.button(en.arrange.set).click();
   }
@@ -162,6 +172,22 @@ export class Player {
     await this.button(en.standings.closeHands).click();
     await expect(hands).toHaveCount(0);
     await expect(this.button(en.standings.seeHands)).toHaveAttribute('aria-expanded', 'false');
+  }
+  /** The picture of your round, through a share sheet that only remembers what it was given. */
+  async shareRound(): Promise<void> {
+    await this.page.evaluate(() => {
+      const given: File[] = [];
+      Object.assign(window, { given });
+      Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
+      Object.defineProperty(navigator, 'share', { value: async ({ files }: { files: File[] }) => { given.push(...files); }, configurable: true });
+    });
+    await this.button(en.share.aloud).click();
+    await expect.poll(() => this.page.evaluate(async () => {
+      const [file] = (window as unknown as { given: File[] }).given;
+      if (!file) return null;
+      const { width, height } = await createImageBitmap(file);
+      return { type: file.type, width, height };
+    })).toEqual({ type: 'image/png', width: 1080, height: 1350 });
   }
   async next(round: number): Promise<void> {
     expect(this.problems, this.name).toEqual([]);

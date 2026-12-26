@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { createServer, type ViteDevServer } from 'vite';
+import { en } from '../web/src/text/en.ts';
 
 /**
  * Every button whole, and clear of the status bar, the island and the home indicator. The screens come from the demos
@@ -26,9 +27,9 @@ const SIZES: Record<string, Size> = {
   'a large computer': { width: 1920, height: 1080 },
 };
 
-interface Screen { at: string; /** Where to go from there. */ then?: string; /** Pressed once it is ready. */ press?: string; /** There once the screen has settled. */ ready: string; buttons: string; /** Nothing to scroll. */ still?: string; /** Forms scroll when the phone is on its side. */ upright?: boolean; /** With a card back just unlocked, or a back and all the places at once. */ unlock?: 'one' | 'many'; /** Where the table stands. */ room?: string }
-const result = { ready: '.result.done', buttons: '.page button', still: '.page' }, end = { ready: '.run-end.done', buttons: '.page button', still: '.page' };
-const live = { ready: '.st-button', buttons: '.st-button, .menu-key, .away-bar .key' };
+interface Screen { at: string; /** Where to go from there. */ then?: string; /** Pressed once it is ready, one after the other. */ press?: string | string[]; /** There once the screen has settled. */ ready: string; buttons: string; /** Nothing to scroll. */ still?: string; /** This may scroll on a small phone, but not from 393 by 793 up. Its buttons are whole once they are in sight. */ scrolls?: string; /** Forms scroll when the phone is on its side. */ upright?: boolean; /** With a card back just unlocked, or a back and all the places at once. */ unlock?: 'one' | 'many'; /** Where the table stands. */ room?: string; /** Share is there, clear of the points. */ share?: boolean }
+const result = { ready: '.result.done', buttons: '.page button', still: '.page', share: true }, end = { ready: '.run-end.done', buttons: '.page button', still: '.page' };
+const live = { ready: '.st-button:not(.st-share)', buttons: '.st-button, .menu-key, .away-bar .key' };
 const SCREENS: Record<string, Screen> = {
   'one hand': { at: 'solo/record', ...result },
   'two hands': { at: 'solo/two-record', ...result },
@@ -45,7 +46,11 @@ const SCREENS: Record<string, Screen> = {
   'end of a run, in the cabin': { at: 'solo/end', ...end, unlock: 'many', room: 'ships-cabin' },
   'end of a match, on the roof': { at: 'menus/finished', ...live, unlock: 'many', room: 'rooftop' },
   ...Object.fromEntries(['night-train', 'laundromat', 'mountain-hut', 'aquarium', 'ships-cabin', 'projection-booth', 'rooftop'].map((room) => [`arranging, ${room}`, { at: 'menus/arranging', ready: '.tb-place .tb-bar', buttons: '.tb-bar button, .tb-guide', room }])),
-  standings: { at: 'menus/standings', ...live },
+  standings: { at: 'menus/standings', ...live, share: true },
+  'standings, many points': { at: 'standings/22/clean', ...live, share: true },
+  'standings, many new things': { at: 'menus/standings', ...live, share: true, unlock: 'many' },
+  'last hand of a run': { at: 'solo/last', ...result },
+  'one hand, not worked out yet': { at: 'solo/time', ...result },
   'standings while away': { at: 'menus/away-standings', ...live },
   'end of a match': { at: 'menus/finished', ...live },
   'showdown while away': { at: 'menus/away-showdown', ready: '.away-bar', buttons: '.menu-key, .away-bar .key' },
@@ -55,6 +60,10 @@ const SCREENS: Record<string, Screen> = {
   'hand set, waiting': { at: 'table?others=3&state=wait&bare=1', ready: '.tb-edit', buttons: '.tb-bar button, .tb-guide' },
   'a run that went further elsewhere': { at: 'sync/further', ready: '.overtaken', buttons: '.overtaken button, .tb-bar button, .tb-guide' },
   menu: { at: 'menus/menu-over-game', ready: 'dialog[open]', buttons: 'dialog .key' },
+  settings: { at: 'menus', then: '#/settings', ready: '.set-list', buttons: '.back, .set-line', scrolls: '.sheet' },
+  ...Object.fromEntries(['you', 'cards', 'place', 'sound'].map((page) => [`settings, ${page}`, { at: 'menus', then: `#/settings/${page}`, ready: '.set-page', buttons: '.back, .set-line, .set-page :is(button, label)', scrolls: '.sheet', unlock: 'many' as const }])),
+  'settings during a game': { at: 'menus/menu-over-game', ready: 'dialog[open]', press: 'dialog .key:nth-of-type(3)', buttons: 'dialog :is(.key, .set-line)', scrolls: 'dialog', unlock: 'many' },
+  ...Object.fromEntries(['cards', 'place', 'sound'].map((page, i) => [`settings during a game, ${page}`, { at: 'menus/menu-over-game', ready: 'dialog[open]', press: ['dialog .key:nth-of-type(3)', `.set-line:nth-child(${i + 1})`], buttons: 'dialog :is(.key, .back, .switch, label)', scrolls: 'dialog', unlock: 'many' as const }])),
   'the only one left': { at: 'menus/stopped', ready: '.stopped', buttons: '.stopped .key', upright: true },
   'watching while away': { at: 'menus/away-arranging', ready: '.watching', buttons: '.watching .key', upright: true },
   'waiting room': { at: 'menus/lobby-host-ready', ready: '.lobby', buttons: '.lobby-foot .key', upright: true },
@@ -71,6 +80,21 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => vite?.close());
 
+// Where the names go is in apps/web/test/table.test.ts, which trusts this width: LONGEST_NAME in src/table/layout.ts.
+test('the names of the hands are no wider than the room for them', async ({ browser }) => {
+  const page = await open(browser, SCREENS.arranging!);
+  const room = await page.evaluate(async (file) => ((await import(file)) as { LONGEST_NAME: number }).LONGEST_NAME, `${url}src/table/layout.ts`);
+  const widest = await page.evaluate(async (names) => {
+    await document.fonts.load("100px 'Jersey 10'");
+    const g = document.createElement('canvas').getContext('2d')!;
+    g.font = "100px 'Jersey 10'";
+    return Math.max(...names.map((name) => g.measureText(name).width / 100));
+  }, [...Object.values(en.arrange.made), en.cards.royalFlush]);
+  expect(widest).toBeLessThanOrEqual(room);
+  expect(widest).toBeGreaterThan(5); // or it is not the right font
+  await page.context().close();
+});
+
 async function open(browser: Browser, screen: Screen, icon = false): Promise<Page> {
   const context = await browser.newContext({ viewport: { width: 393, height: 793 } }), page = await context.newPage();
   if (screen.unlock) await page.addInitScript((xp) => localStorage.setItem('scoop.xp', JSON.stringify({ version: 1, hands: { aaaaaaaa: xp, bbbbbbbb: xp }, told: 1 })), screen.unlock === 'one' ? 100 : 5000);
@@ -86,15 +110,25 @@ async function open(browser: Browser, screen: Screen, icon = false): Promise<Pag
     await page.evaluate((to) => { location.hash = to; }, screen.then);
   }
   await page.locator(screen.ready).first().waitFor({ timeout: 30_000 });
-  if (screen.press) await page.locator(screen.press).click();
+  for (const press of [screen.press ?? []].flat()) await page.locator(press).click();
   return page;
 }
 
 /** What is wrong with the buttons, in words. */
-async function faults(page: Page, { buttons, still }: Screen, { width, height, top = 0, bottom = 0, side = 0 }: Size): Promise<string[]> {
-  return page.evaluate(({ buttons, still, safe, phone }) => {
+async function faults(page: Page, { buttons, still, scrolls, share = false }: Screen, { width, height, top = 0, bottom = 0, side = 0 }: Size): Promise<string[]> {
+  return page.evaluate(({ buttons, still, scrolls, share, roomy, safe, phone }) => {
     const wrong: string[] = [], all = [...document.querySelectorAll<HTMLButtonElement>(buttons)];
     if (!all.length) wrong.push('no buttons');
+    if (share) {
+      const mine = all.find((e) => e.matches('.share, .st-share'))?.getBoundingClientRect();
+      if (!mine) wrong.push('no Share');
+      // The letters themselves: the lines they are on are as wide as the page.
+      for (const e of document.querySelectorAll('.st-title, .st-points, .st-round, .xp-corner, .result h1, .result header p')) {
+        const words = document.createRange();
+        words.selectNodeContents(e);
+        if (mine && [...words.getClientRects()].some((w) => w.width && mine.left < w.right && w.left < mine.right && mine.top < w.bottom && w.top < mine.bottom)) wrong.push(`Share is over ${e.textContent}`);
+      }
+    }
     // On a phone they share a bar that does not wrap; on a computer each has a place of its own.
     all.forEach((a, i) => all.slice(i + 1).forEach((b) => {
       const p = a.getBoundingClientRect(), q = b.getBoundingClientRect();
@@ -102,11 +136,16 @@ async function faults(page: Page, { buttons, still }: Screen, { width, height, t
     }));
     for (const e of all) if (e.scrollWidth > e.clientWidth) wrong.push(`${e.textContent}: too narrow for its words`);
     for (const e of all) {
+      if (scrolls) e.scrollIntoView({ block: 'center' });
       const r = e.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2), says = e.textContent || e.getAttribute('aria-label');
       // The lower edge of a button is drawn 4px under it.
       if (r.top < safe.top - 0.5 || r.bottom + 4 > safe.bottom + 0.5 || r.left < safe.left - 0.5 || r.right > safe.right + 0.5) wrong.push(`${says}: ${[r.left, r.top, r.right, r.bottom].map(Math.round)} is outside ${Object.values(safe)}`);
       if (!e.disabled && !e.contains(hit)) wrong.push(`${says}: covered`);
     }
+    const list = scrolls && document.querySelector(scrolls);
+    if (scrolls && !list) wrong.push('nothing to scroll');
+    if (list && roomy && list.scrollHeight > list.clientHeight) wrong.push(`scrolls, ${list.scrollHeight} in ${list.clientHeight}`);
+    if (list && list.scrollWidth > list.clientWidth) wrong.push('scrolls sideways');
     const page = still && document.querySelector(still);
     if (!page) return still ? [...wrong, 'no page'] : wrong;
     if (page.scrollHeight > page.clientHeight) wrong.push(`scrolls, ${page.scrollHeight} in ${page.clientHeight}`);
@@ -114,7 +153,7 @@ async function faults(page: Page, { buttons, still }: Screen, { width, height, t
     const words = boxes('.bars li, .sum, .numbers, .board');
     if (phone && boxes('.btn').some((b) => words.some((w) => w.left < b.right && b.left < w.right && w.top < b.bottom && b.top < w.bottom))) wrong.push('a button covers something');
     return wrong;
-  }, { buttons, still, safe: { left: side, top, right: width - side, bottom: height - bottom }, phone: width < 600 });
+  }, { buttons, still, scrolls, share, roomy: width >= 393 && height >= 768, safe: { left: side, top, right: width - side, bottom: height - bottom }, phone: width < 600 });
 }
 
 for (const [name, screen] of Object.entries(SCREENS)) {

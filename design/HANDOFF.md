@@ -11,7 +11,9 @@ Approved 23 December 2026. Working from a phone-first set of screens and a playa
 | `feel/` | The playable animation test. Open `index.html` | The reference for motion and sound. `page.html` is the readable source |
 | `screens/images/` | A picture of every screen | What it should look like |
 | `screens/source/` | The markup behind each picture | For exact sizes, colours and SVG paths. It uses a design-tool format, so copy values from it, not code |
+| `settings-menu/` | Pictures of three ways to arrange Settings. B was chosen on 25 December 2026 | For the record |
 | `art/sprites/` | PNG sprites at 1 pixel per pixel | Scale by whole numbers with smoothing off |
+| `hand-labels/` | The first options for naming the hand in a row. The game does it another way, see "Names of the hands" in `docs/2-screens.md` | For the record |
 | `environments/` | The prototype of the eight places, approved 24 December 2026. The game's own version is newer | For the record |
 | `art/source/` | The Python that drew the art | For the record, and for the exact pixel data. Not a build you need to run |
 
@@ -26,7 +28,7 @@ Approved 23 December 2026. Working from a phone-first set of screens and a playa
 - **Cards:** 15 dealt by default, 13 placed. 13 and 17 are options, and four players always get 13. Asked for by Igor after the pictures and the feel test were made, so those still show 13.
 - **Online clock:** 1:30 by default, 0:30 to 5:00 in steps of 15 seconds. Asked for by Igor, so the pictures still show three choices.
 - **Places:** eight, unlocked with experience. The back room is the first. Tried out in `environments/`, built in `apps/web/src/rooms`.
-- **No help** while arranging.
+- **No help** while arranging. Only the name of the hand that already lies in a row, asked for by Igor on 25 December 2026. The pictures and the feel test do not show it.
 
 ## Where the test and the real game differ
 
@@ -59,9 +61,9 @@ The feel test is a prototype of motion, so it cuts corners. The real game must n
 | More time with 17 cards? | No, same clocks |
 | Language | Screens are in English. Keep all text in one file so Portuguese is easy to add |
 | Which Scoop moment, A (slam) or B (rake)? | A, with the sweep from B, as in the feel test |
-| Music | Settings has a switch for "low and jazzy" music. Nothing is composed yet |
+| Music | The promo's tune as a loop, during games only. See "Music" in `docs/3-motion-and-sound.md`. How loud it is on a real phone is Igor's to confirm |
 
-The second is Igor's to confirm. Bonus values may still be tuned, so keep them in one table.
+The second and the last are Igor's to confirm. Bonus values may still be tuned, so keep them in one table.
 
 ## Not drawn yet
 

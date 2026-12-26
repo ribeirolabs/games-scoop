@@ -4,7 +4,7 @@ import type { SeatView } from '@scoop/protocol';
 import { emptySpots, SPOT_COUNT, type Spots } from '@scoop/rules';
 import type { Stage } from '../src/kit/index.ts';
 import { arrange, cardAt, clearBoards, emptyCount, fillRest, inOrder, isComplete, landing, moveTo, nextFree, place, sortHand, spotOf, strongestFirst, tap, together, toHand, whereIs, type Arrangement, type Place } from '../src/table/arrangement.ts';
-import { handXY, layoutTable, spotXY, type Rect } from '../src/table/layout.ts';
+import { handXY, layoutTable, nameBox, spotXY, type Rect } from '../src/table/layout.ts';
 import { HOLD, Press } from '../src/table/hold.ts';
 import { TableScene, type TableProps } from '../src/table/TableScene.ts';
 
@@ -272,6 +272,16 @@ describe('layout', () => {
       expect(line.x + line.w).toBeLessThan(set.x);
       expect(status.w).toBeGreaterThan(100); // two short lines
     }
+    // The longest name of a hand lies on the bottom edge of its own row: big enough to read, off the ranks, off the next row and off everything else.
+    for (let b = 0; b < (at.tabs ? 1 : boards!); b++) [0, 3, 8].forEach((first, row) => {
+      const r = nameBox(at, b, row, u.scale), k = at.boardScale, y = spotXY(at, b, first)[1], t = at.tables[b]!;
+      expect(r.size * u.scale).toBeGreaterThanOrEqual(13.9);
+      expect(r.y + r.h).toBeLessThan(y + (93 - 43) * k); // where the next row begins
+      if (h >= 390 && !waiting) expect(r.y).toBeGreaterThan(y + 22 * k); // the suit ends at 29, the rank long before
+      expect(r.y).toBeGreaterThan(y); // never the upper half
+      expect([r.x >= t.x, r.x + r.w <= t.x + t.w, r.y + r.h <= t.y + t.h]).toEqual([true, true, true]);
+      for (const q of [...hand, ...fixed]) expect(hits(r, q)).toBe(false);
+    });
     // Buttons stay big enough to touch.
     for (const r of [at.guide, at.bar, ...(at.tabs ?? [])]) expect(r.h * u.scale).toBeGreaterThanOrEqual(43.9);
   });
@@ -607,7 +617,7 @@ describe('the table', () => {
       scene.step(1 / 120);
       expect(look()).toMatchObject({ phase: 'over', selected: [] });
     });
-    it('says how many, and never what they make', () => {
+    it('says how many are selected, and never what they would make', () => {
       const { scene, look } = table(), said = () => look().said.text;
       scene.press({ hand: 0 });
       expect(said()).toMatch(/^\S+ of \S+ selected$/);
@@ -619,6 +629,47 @@ describe('the table', () => {
       scene.press({ board: 0, spot: 4 });
       scene.press({ hand: 0 });
       expect(said()).toBe('2 cards back in your hand');
+    });
+  });
+
+  describe('the names of the rows', () => {
+    const dealt = 'Ks Kd Kc Qh Qd 9c 8c 7c 6c 5c 4h 3h 2s'.split(' ') as Card[];
+    const to = (scene: TableScene, card: Card, spot: number, board = 0) => { scene.press({ hand: scene.snapshot().cards.hand.indexOf(card) }); scene.press({ board, spot }); };
+    it('follow the cards, and are read out once, when they change', () => {
+      const { scene } = setUp(1, 1, { dealt }), look = scene.snapshot, said = () => look().said.text;
+      to(scene, 'Ks', 0);
+      expect([look().names, said()]).toEqual([[[null, null, null]], 'King of spades to Top 1']);
+      to(scene, 'Kd', 1);
+      expect([look().names, said()]).toEqual([[['Pair', null, null]], 'King of diamonds to Top 2. Top: Pair']);
+      to(scene, 'Qh', 2);
+      expect([look().names, said()]).toEqual([[['Pair', null, null]], 'Queen of hearts to Top 3']);
+      scene.press({ hand: 0 }); // selecting says nothing about hands
+      expect([look().names, said()]).toEqual([[['Pair', null, null]], 'King of clubs selected']);
+      scene.press({ board: 0, spot: 2 });
+      expect(look().names).toEqual([['Three of a kind', null, null]]);
+      scene.press({ board: 0, spot: 0 }); scene.press({ board: 0, spot: 1 }); scene.press({ board: 0, spot: 3 });
+      expect([look().names, said()]).toEqual([[[null, 'Pair', null]], '2 cards to Middle. Top: no name, Middle: Pair']);
+    });
+    it('never change the layout, and never leave the table', () => {
+      const { scene, props } = setUp(1, 1, { dealt }), before = scene.snapshot().layout;
+      to(scene, 'Ks', 0); to(scene, 'Kd', 1);
+      scene.layout();
+      expect(scene.snapshot().layout).toEqual(before);
+      expect(vi.mocked(props.onArrange).mock.lastCall).toEqual([[['Ks', 'Kd', ...Array(11).fill(null)]]]);
+    });
+    it('of a foul are like any other', () => {
+      const { scene } = setUp(1, 1, { dealt });
+      ['Ks', 'Kd', 'Kc', 'Qh', 'Qd', '9c', '4h', '3h', '8c', '7c', '6c', '5c', '2s'].forEach((c, spot) => to(scene, c as Card, spot));
+      expect(scene.snapshot()).toMatchObject({ complete: true, names: [['Three of a kind', 'Pair', 'High card']] });
+      expect(scene.snapshot().said.text).toBe('2 of spades to Bottom 5. Bottom: High card');
+    });
+    it('each hand has its own, and while the rest is being filled only cards that have left the hand count', () => {
+      const { scene, stage } = setUp(2, 0);
+      stage.wait = () => new Promise(() => {});
+      scene.fill();
+      expect(scene.snapshot().complete).toBe(true);
+      expect(scene.snapshot().names.flat().every((n) => n === null)).toBe(true);
+      expect(scene.snapshot().said.text).toMatch(/Hand 1, .*Hand 2, /);
     });
   });
 
