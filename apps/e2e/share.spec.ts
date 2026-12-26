@@ -17,7 +17,7 @@ test.use({ ...devices['iPhone 13'], defaultBrowserType: undefined });
 const HANDS = { one: ['4c 4s 2c Ts Th Td 7c 7h Ks Kh Kd Qs Qd'], two: ['4c 4s 2c Ts Th Td 7c 7h Ks Kh Kd Qs Qd', 'Jc Jd 3h 5c 6d 7s 8c 9d 2h 5h 8h 9h Jh'] };
 interface Asked { files: { name: string; type: string; w: number; h: number }[]; keys: string[]; at: number; active: boolean }
 type Sheet = 'sends' | 'closes' | 'stays open' | 'refuses' | 'none';
-interface Spy { asked: Asked[]; tapped: number; made: number }
+interface Spy { asked: Asked[]; tapped: number; made: number; done: number }
 const spy = (page: Page) => page.evaluate(() => (window as unknown as { spy: Spy }).spy);
 const share = (page: Page) => page.getByRole('button', { name: en.share.aloud }), says = (page: Page) => page.locator('.share-news');
 
@@ -27,11 +27,11 @@ async function told(page: Page, sheet: Sheet, mode: 'one' | 'two' = 'one'): Prom
   const run = { version: 1, id: 'test', mode, cards: 15, done: [], deal: { id: 'test-1', dealt, boards }, bestRunBefore: null, over: false };
   await page.addInitScript(({ run, mode, sheet }) => {
     if (!localStorage.getItem('scoop.xp')) localStorage.setItem(`scoop.solo.run.${mode}.15`, JSON.stringify(run));
-    const spy: Spy = { asked: [], tapped: 0, made: 0 };
+    const spy: Spy = { asked: [], tapped: 0, made: 0, done: 0 };
     Object.assign(window, { spy });
     addEventListener('click', () => { spy.tapped = performance.now(); }, true);
     const make = HTMLCanvasElement.prototype.toBlob;
-    HTMLCanvasElement.prototype.toBlob = function (...of) { spy.made++; make.apply(this, of); };
+    HTMLCanvasElement.prototype.toBlob = function (...of) { spy.made++; const [then, ...how] = of; make.call(this, (blob) => { spy.done++; then(blob); }, ...how); };
     const put = (name: string, value: unknown) => Object.defineProperty(navigator, name, { value, configurable: true });
     if (sheet === 'none') { put('share', undefined); put('canShare', undefined); return; }
     let open = false;
@@ -57,7 +57,8 @@ async function told(page: Page, sheet: Sheet, mode: 'one' | 'two' = 'one'): Prom
   await page.locator('.result.done').waitFor();
   await expect(share(page)).toBeVisible();
 }
-const ready = (page: Page) => expect.poll(async () => (await spy(page)).made).toBe(1);
+/** The picture is made, not only begun. That takes a second on a slow phone. */
+const ready = (page: Page) => expect.poll(async () => (await spy(page)).done).toBe(1);
 
 test('the share sheet gets one picture, at once, also offline and on a slow phone', async ({ page, context }) => {
   const devtools = await context.newCDPSession(page);
