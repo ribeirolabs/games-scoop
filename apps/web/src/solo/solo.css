@@ -11,6 +11,7 @@
 .solo header { grid-area: title; position: relative; }
 .result h1 { padding-right: 76px; }
 .solo header p { color: var(--quiet); font-size: 20px; line-height: 22px; min-height: 22px; }
+.solo header p.pays { color: var(--gold-lit); }
 .solo dl, .solo ol { margin: 0; padding: 0; list-style: none; }
 .solo dd { margin: 0; }
 .solo b { font-weight: 400; }

@@ -7,7 +7,7 @@ import { text } from '../text/index.ts';
 import { ArrangeScreen } from '../table/ArrangeScreen.tsx';
 import { againWith, clearRun, endRun, keepSpecial, moveCards, moveHand, nextHand, onSolo, openRun, pickSpecial, playSpecial, readRun, setHand, setTurn, swapCards, useRecords } from './records.ts';
 import { ResultScreen } from './ResultScreen.tsx';
-import { bestOf, inFantasy, lengthOf, openTurn, totalOf, unitOf } from './run.ts';
+import { bestOf, inFantasy, lengthOf, openTurn, paidOf, streakOf, totalOf, unitOf } from './run.ts';
 import { RunEndScreen } from './RunEndScreen.tsx';
 import { pickedOf, tableId, useOf } from './sleeve.ts';
 
@@ -51,11 +51,12 @@ export function SoloGame({ mode, cards, onHome, onMenu }: SoloProps) {
           heading={text.solo.heading[unitOf(mode)](run.done.length + 1, lengthOf(mode))}
           short={{ heading: text.solo.headingShort[unitOf(mode)](run.done.length + 1, lengthOf(mode)), longest: text.solo.headingShort[unitOf(mode)](lengthOf(mode), lengthOf(mode)).length }}
           run={{
-            done: run.done.map((d) => d.points),
+            done: paidOf(run),
             of: lengthOf(mode),
             total,
             bestOne: best.hand,
             bestRun: best.run,
+            streak: streakOf(run),
           }}
           sleeve={special}
           barFrom={sleeve && sideOf(sleeve.held.length, size)}

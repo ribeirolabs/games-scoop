@@ -1,7 +1,7 @@
 import type { Card } from 'poker-hands';
 import { OPEN_CARDS, openPlans, type BoardResult, type Done, type HandStatus, type Mode, type Run } from '@scoop/player';
 import type { HandOrder } from '../contracts.ts';
-import { CARDS_OPTIONS, dealtIn, emptySpots, isFoul, isLegalTurn, isLegalPlacement, placedCount, rowBonuses, rowsFromSpots, SLEEVE, SOLO_RUN, SPOT_COUNT, turnNow, type Cards, type Spots, type Turn, type TurnNow, withMore } from '@scoop/rules';
+import { CARDS_OPTIONS, dealtIn, emptySpots, isFoul, isLegalTurn, isLegalPlacement, placedCount, rowBonuses, rowsFromSpots, SLEEVE, SOLO_RUN, SPOT_COUNT, streakPays, turnNow, type Cards, type Spots, type Turn, type TurnNow, withMore } from '@scoop/rules';
 
 /**
  * A solo run, with no screen or storage of its own. Everything returns a new run.
@@ -30,9 +30,20 @@ export const bestOf = (mode: Mode, records: Records): { hand: number | null; run
 export const unitOf = (mode: Mode): 'one' | 'two' => (mode === 'two' ? 'two' : 'one');
 export const cardsIn = ({ mode, cards }: Game): number => (mode === 'two' ? 2 : 1) * cards;
 export const lengthOf = (mode: Mode): number => SOLO_RUN[mode];
-export const totalOf = (run: Run): number => run.done.reduce((sum, d) => sum + d.points, 0);
-export const averageOf = (run: Run): number => (run.done.length ? totalOf(run) / run.done.length : 0);
-export const cleanHands = (run: Run): number => run.done.filter((d) => d.boards.every((b) => b.status === 'played')).length;
+/** Open face: after each finished hand, how many in a row were without a foul. Worked out from the hands, so nothing of it is saved. All 0 in the closed games. */
+function streaks({ mode, done }: Run): number[] {
+  let n = 0;
+  return done.map((d) => (n = mode === 'open' && isClean(d) ? n + 1 : 0));
+}
+export const streakOf = (run: Run): number => streaks(run).at(-1) ?? 0;
+/** What each hand gave the run: its points, and in open face what the streak pays. The hand itself stays worth its own points, also as a record and for XP. */
+export const paidOf = (run: Run): number[] => streaks(run).map((n, i) => run.done[i]!.points + streakPays(n));
+export const totalOf = (run: Run): number => sum(paidOf(run));
+/** Of the hands themselves, without the streak. */
+export const averageOf = ({ done }: Run): number => (done.length ? sum(done.map((d) => d.points)) / done.length : 0);
+const sum = (all: number[]): number => all.reduce((a, b) => a + b, 0);
+const isClean = (d: Done): boolean => d.boards.every((b) => b.status === 'played');
+export const cleanHands = (run: Run): number => run.done.filter(isClean).length;
 export const isLast = (run: Run): boolean => run.done.length >= lengthOf(run.mode);
 /** A first score is not a broken record, and neither is nothing. */
 export const beats = (points: number, before: number | null): boolean => before !== null && points > before;

@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { rankOf, suitOf, valueOf, type Card } from 'poker-hands';
-import { ROW_INDEXES, rowsFromSpots, SLEEVE } from '@scoop/rules';
+import { ROW_INDEXES, rowsFromSpots, SLEEVE, streakPays } from '@scoop/rules';
 import { S, StageView, wake } from '../kit/index.ts';
 import { fitLine, Held, sideOf, sideways, upright, useHeldSize } from '../sleeve/Held.tsx';
 import { useMedia } from '../ui/hooks.ts';
 import { handName, plain, signed, text } from '../text/index.ts';
 import { BoardScene, type Progress } from './BoardScene.ts';
-import { averageOf, beats, bestOf, cleanHands, count, gaveUp, inFantasy, isLast, isPending, lengthOf, totalOf, unitOf, type BoardResult, type Done, type Records, type Run } from './run.ts';
+import { averageOf, beats, bestOf, cleanHands, count, gaveUp, inFantasy, isLast, isPending, lengthOf, paidOf, streakOf, totalOf, unitOf, type BoardResult, type Done, type Records, type Run } from './run.ts';
 import { useOf } from './sleeve.ts';
 import { unseen } from '../xp/store.ts';
 import { soloEarned } from '../xp/xp.ts';
@@ -61,7 +61,7 @@ export function ResultScreen({ run, records: kept, onNext, onHome, onAgain, best
     return () => clearTimeout(timer);
   }, [done]);
 
-  const { heading, line } = words(run, hand, record), best = bestOf(mode, records), share = done && !gaveUp(hand.boards[0]!) && <ShareButton what={sharedHand(mode, hand)} className="btn share" />;
+  const { heading, line, pays } = words(run, hand, record), best = bestOf(mode, records), share = done && !gaveUp(hand.boards[0]!) && <ShareButton what={sharedHand(mode, hand)} className="btn share" />;
   // What the hand before this one gave shows here too, when it had to wait.
   const last = run.done.at(-2), [late] = useState(() => { const earned = run.sleeve && last ? soloEarned(last) : null; return unseen(earned) ? earned : null; });
   // In open face nobody knew the cards to come, so what they could have made says nothing.
@@ -72,7 +72,7 @@ export function ResultScreen({ run, records: kept, onNext, onHome, onAgain, best
       <div className="page" ref={page}>
         <header>
           <h1 ref={title} tabIndex={-1}>{done ? heading : t.heading[unit](run.done.length, lengthOf(mode))}</h1>
-          <p>{done ? line : '\u00a0'}</p>
+          <p className={done && pays ? 'pays' : ''}>{done ? line : '\u00a0'}</p>
           <button className="btn quiet home" onClick={onHome}>{t.home}</button>
           {low && share}
         </header>
@@ -83,7 +83,7 @@ export function ResultScreen({ run, records: kept, onNext, onHome, onAgain, best
         </div>
 
         {unit === 'one' && <Numbers run={run} records={records} fresh={record && done} />}
-        <RunBars mode={mode} points={run.done.map((d) => d.points)} counted={done || progress.rows >= hand.boards.length * 3 ? run.done.length : run.done.length - 1} latest={run.done.length - 1}>
+        <RunBars mode={mode} points={paidOf(run)} counted={done || progress.rows >= hand.boards.length * 3 ? run.done.length : run.done.length - 1} latest={run.done.length - 1}>
           <span className="quiet-text">{t.runAfter[unit](run.done.length)}</span>
           <b>{plain(totalOf(run))}</b>
           {low ? most : <span className="quiet-text">{unit === 'one' ? best.run !== null && t.bestRunIs(best.run) : records.two.bestRound !== null && t.bestRoundIs(records.two.bestRound)}</span>}
@@ -171,10 +171,14 @@ function Numbers({ run, records, fresh }: { run: Run; records: Records; fresh: b
 
 export const oneDecimal = (n: number): string => String(Math.round(n * 10) / 10);
 
-function words(run: Run, hand: Done, record: boolean): { heading: string; line: string } {
+function words(run: Run, hand: Done, record: boolean): { heading: string; line: string; pays?: boolean } {
   const unit = unitOf(run.mode), clean = hand.boards.filter((b) => b.status === 'played').length;
+  // What the streak pays is in the run and not in the hand, so it is said whatever else there is to say.
+  const streak = streakOf(run), more = streakPays(streak);
+  if (more) return { heading: record ? t.newBest[unit] : t.points(hand.points), line: text.open.streakPays(streak, more), pays: true };
   if (record) return { heading: t.newBest[unit], line: t.beatBy(hand.points, hand.points - hand.bestBefore!) };
   if (!clean) {
+    if (streakOf({ ...run, done: run.done.slice(0, -1) }) > 1) return { heading: t.foul, line: gaveUp(hand.boards[0]!) ? text.open.gaveUpStreak : text.open.foulStreak };
     const late = hand.boards.some((b) => b.status === 'out-of-time');
     return { heading: late ? t.timeUp : t.foul, line: late ? t.timeWhy : gaveUp(hand.boards[0]!) ? text.open.gaveUpWhy : hand.double ? t.foulCosts(-hand.points) : t.foulWhy };
   }

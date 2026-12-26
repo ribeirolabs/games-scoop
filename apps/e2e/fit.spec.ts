@@ -35,6 +35,8 @@ const SCREENS: Record<string, Screen> = {
   'two hands': { at: 'solo/two-record', ...result },
   'open face, Fantasyland next': { at: 'solo/open-fantasy', ...result },
   'open face, Fantasyland next, a new back': { at: 'solo/open-stays', ...result, unlock: 'one' },
+  'open face, a streak': { at: 'solo/open-streak', ...result },
+  'open face, a streak over': { at: 'solo/open-streak-over', ...result },
   'end of a run of open face': { at: 'solo/end-open', ...end },
   'two hands, a foul': { at: 'solo/two-foul', ...result },
   'one hand, not sure of the most': { at: 'solo/unsure', ...result },
@@ -63,6 +65,7 @@ const SCREENS: Record<string, Screen> = {
     .map(([name, at]) => [`arranging, ${name}`, { at: `table?${at}&bare=1`, ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide, .tb-tab' }])),
   'arranging alone': { at: 'table?others=0&state=play&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide, .tb-tab' },
   'open face, a turn': { at: 'table?others=0&open=3&state=full&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide, .tb-tab' },
+  'open face, a turn on a streak': { at: 'table?others=0&open=2&state=play&bare=1&streak=9', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide' },
   'open face, Fantasyland': { at: 'table?others=0&open=14&state=play&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide, .tb-tab' },
   'open face, the first cards': { at: 'table?others=0&open=1&state=deal&bare=1', ready: '.tb-bar', buttons: '.tb-bar button, .tb-guide' },
   ...Object.fromEntries([['two friends', 'others=2&open=4&state=full'], ['two thrown away', 'others=2&open=3&state=play&out=2'], ['three friends', 'others=3&open=5&state=play'], ['their turn', 'others=3&open=3&state=play&wait=1'], ['Fantasyland with friends', 'others=3&open=14&state=play'], ['someone in Fantasyland', 'others=2&open=3&state=full&fantasy=1']]
@@ -138,7 +141,7 @@ async function open(browser: Browser, screen: Screen, icon = false): Promise<Pag
 
 /** What is wrong with the buttons, in words. */
 async function faults(page: Page, { buttons, still, scrolls, share = false }: Screen, { width, height, top = 0, bottom = 0, side = 0 }: Size): Promise<string[]> {
-  return page.evaluate(({ buttons, still, scrolls, share, roomy, safe, phone }) => {
+  return page.evaluate(({ buttons, still, scrolls, share, roomy, safe, phone, tall }) => {
     const wrong: string[] = [], all = [...document.querySelectorAll<HTMLButtonElement>(buttons)];
     if (!all.length) wrong.push('no buttons');
     if (share) {
@@ -172,7 +175,7 @@ async function faults(page: Page, { buttons, still, scrolls, share = false }: Sc
     for (const e of document.querySelectorAll<HTMLElement>('.tb-status')) if (e.scrollWidth > e.clientWidth || e.scrollHeight > e.clientHeight + 6) wrong.push(`${e.textContent}: no room for the line`);
     // Buttons on the table and in the bar cover no card, in the hand or on the board.
     const cards = [...document.querySelectorAll('.tb-key[data-id]')].map((e) => e.getBoundingClientRect());
-    if (document.querySelector('.tb')) for (const e of all) { const r = e.getBoundingClientRect(); if (cards.some((c) => c.left < r.right - 1 && r.left < c.right - 1 && c.top < r.bottom - 1 && r.top < c.bottom - 1)) wrong.push(`${e.textContent || e.getAttribute('aria-label')} covers a card`); }
+    for (const e of all.filter((e) => e.closest('.tb') || (tall && e.closest('.overtaken')))) { const r = e.getBoundingClientRect(); if (cards.some((c) => c.left < r.right - 1 && r.left < c.right - 1 && c.top < r.bottom - 1 && r.top < c.bottom - 1)) wrong.push(`${e.textContent || e.getAttribute('aria-label')} covers a card`); }
     // Special cards run off the bottom, and cover nothing that can be pressed or read. A lifted one may.
     const lines = [...document.querySelectorAll('.held-bar p, .tb-status span')];
     for (const e of document.querySelectorAll('.held button[aria-pressed=false]')) {
@@ -194,7 +197,7 @@ async function faults(page: Page, { buttons, still, scrolls, share = false }: Sc
     for (const e of document.querySelectorAll('.held button[aria-pressed=false]')) { const r = e.getBoundingClientRect(); if (words.some((w) => w.left < r.right - 4 && r.left < w.right - 4 && w.top < r.bottom - 4 && r.top < w.bottom - 4)) wrong.push('a special card covers the page'); }
     if (phone && boxes('.btn').some((b) => words.some((w) => w.left < b.right && b.left < w.right && w.top < b.bottom && b.top < w.bottom))) wrong.push('a button covers something');
     return wrong;
-  }, { buttons, still, scrolls, share, roomy: width >= 393 && height >= 768, safe: { left: side, top, right: width - side, bottom: height - bottom }, phone: width < 600 });
+  }, { buttons, still, scrolls, share, roomy: width >= 393 && height >= 768, safe: { left: side, top, right: width - side, bottom: height - bottom }, phone: width < 600, tall: width < height });
 }
 
 for (const [name, screen] of Object.entries(SCREENS)) {

@@ -19,6 +19,8 @@ export interface SoloRun {
   /** Records, null while there is none. `bestOne` is a single hand, or a round of two. */
   bestOne: number | null;
   bestRun: number | null;
+  /** Open face: hands in a row without a foul. From two on it stands where the best run does. */
+  streak?: number;
 }
 
 /** The cards still in the hand, left to right, and what they were last sorted by. */

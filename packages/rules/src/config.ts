@@ -56,4 +56,8 @@ export const SHOWDOWN_SECONDS = 60;
 export const STANDINGS_SECONDS = 45;
 export const SOLO_RUN = { one: 10, two: 5, open: 10, sleeve: 10 } as const;
 
+/** Open face alone: what the first, second, third hand in a row without a foul adds to the run. The last one goes for every hand after it. A first guess. */
+export const STREAK = [0, 2, 3, 4, 5] as const;
+export const streakPays = (inARow: number): number => (inARow > 0 ? STREAK[Math.min(inARow, STREAK.length) - 1]! : 0);
+
 export const POINTS = { row: 1, scoop: 3, foul: 6 } as const;

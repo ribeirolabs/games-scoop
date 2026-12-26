@@ -57,7 +57,7 @@
 
 .tb-chalk { container-type: size; background: #1d2b2a; color: #a9c0b4; }
 .tb-chalk b { font-weight: 400; color: #e9efe2; }
-.tb-chalk b.tb-gold { color: var(--gold-lit); }
+.tb-chalk .tb-gold, .tb-corner .tb-gold { color: var(--gold-lit); }
 .tb-chalk h1 { font-size: 1em; }
 .tb-hands { display: grid; gap: calc(var(--u) * 5.6); margin: 0; padding: 0; list-style: none; text-align: center; color: #e9efe2; }
 .tb-hands li { display: grid; place-items: center; box-shadow: inset 0 0 0 2px #3a4d49; }

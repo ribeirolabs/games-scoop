@@ -4,6 +4,9 @@ import { text } from '../text/index.ts';
 
 const t = text.arrange.run;
 
+/** One hand is not a streak yet. */
+export const onStreak = ({ streak = 0 }: SoloRun): boolean => streak > 1;
+
 /** The solo chalkboard. Points of finished hands only: nothing here knows about the cards on the table. */
 export function RunBoard({ run, two, style }: { run: SoloRun; two: boolean; style: CSSProperties }) {
   const mode = two ? 'two' : 'one', at = run.done.length;
@@ -34,7 +37,7 @@ export function RunBoard({ run, two, style }: { run: SoloRun; two: boolean; styl
       {boxes}
       <hr />
       {best(t.bestOne.one, run.bestOne)}
-      {best(t.bestRun, run.bestRun)}
+      {onStreak(run) ? <p className="tb-gold">{text.open.streak(run.streak!)}</p> : best(t.bestRun, run.bestRun)}
     </div>
   );
 }

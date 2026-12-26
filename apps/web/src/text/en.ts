@@ -77,6 +77,7 @@ export const en = {
       best: (n: number) => `Best ${n}`,
       none: 'None',
       short: (run: number, best: number | null) => (best === null ? `Run ${run}` : `Run ${run}, best ${best}`),
+      shortStreak: (run: number) => `Run ${run},`,
       finished: { one: 'Finished hands', two: 'Finished rounds' },
       points: { one: (n: number, points: number) => `Hand ${n}: ${points}`, two: (n: number, points: number) => `Round ${n}: ${points}` },
     },
@@ -133,6 +134,9 @@ export const en = {
     giveUp: 'Give up this hand', giveUpSay: 'It counts as a foul.', theyGaveUp: 'gave up', gaveUp: 'You gave up', gaveUpWhy: 'You gave up. No points.',
     takeBack: 'Take back', askReset: 'Take them back?',
     hintReset: 'Hold the table to take them back',
+    /** Hands without a foul, one after the other. On the table, and after the hand. */
+    streak: (n: number) => `${n} in a row`, streakPays: (n: number, points: number) => `${n} in a row without a foul: +${points}`,
+    foulStreak: 'A row beats the one below it. Streak over.', gaveUpStreak: 'You gave up. Streak over.',
     /** Under a hand that opens it. */
     next: 'Next hand',
     /** On the dealer's name. */
