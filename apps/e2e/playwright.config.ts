@@ -4,6 +4,9 @@ import { defineConfig } from '@playwright/test';
 /** Claude's cloud machines come with this one. Everywhere else: npx playwright install chromium */
 const installed = '/opt/pw-browsers/chromium';
 
+// Serving the built game sets this to production for the whole process, and then a later file's dev server has no #/dev pages.
+process.env.NODE_ENV = 'development';
+
 export default defineConfig({
   testDir: '.',
   // One test with real minutes in it: the held seat, and a clock that runs out.
