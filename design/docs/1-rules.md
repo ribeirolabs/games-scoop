@@ -64,10 +64,11 @@ Round: You +40, Bia +8, Marina −1, Teo −47. Match so far: You +54, Marina +2
 ## Open face
 Asked for by Igor, by the usual rules of open-face Chinese poker. Not in the pictures or the feel test. Rows, fouls, points and bonuses are the ones above; what differs is how the cards come. The code is in `packages/rules/src/open.ts`.
 
-1. **Pineapple**, up to three players: first 5 cards, at least 3 of them placed. Then four turns of 3 cards: place 2, discard 1 face down. 17 cards each.
+1. **Pineapple**, up to three players: first 5 cards, at least 3 of them placed. Then turns of 3 cards: place 2, discard 1 face down, until all 13 spots are full. That is four turns and 17 cards, and one turn more, 20 cards, for whoever threw some of the first five away.
 2. **Standard**, four players, because 4 times 17 is more than a deck: first 5 cards, all placed, then 1 a turn, eight times, always placed. 13 cards each.
 3. A card stays where it is once its turn is set. Within a turn the new cards move freely.
-   - **Throwing away early:** asked for by Igor on 26 December 2026. The usual rules want all five down at once. Here one or two of the first five may be discarded instead. The 13 spots are still filled from 17 cards, so there are four discards in all. Whoever used two at the start has two later turns in which all three cards go down, and one when they used one. They choose which turns, until just enough are left. With four players every card is needed, so there all five go down.
+   - **Throwing away early:** asked for by Igor on 26 December 2026. The usual rules want all five down at once. Here one or two of the first five may be discarded instead. An extra turn makes up for them, the sixth. After two thrown away it is 2 of 3 again. After one a single spot is left, so it is 1 of 3, and two go out. No turn after the first five ever asks for all three. Igor's words: "I should not be required to place all 3 in any round, only on the first 5, so yeah, add an extra turn." For a few hours on that day there was no extra turn, and later turns took all three. Hands saved then play on by the rule above, and their finished turns of three stay as they are.
+   - **Three players: open, to be decided by Igor before open face with friends is switched on.** With an extra turn each could take 20 cards, 60 in all, more than a deck. Until then the first five all go down with three players, as with four, so no more than 51 cards are needed. With two everything is as above.
    - **Giving up:** also asked for by Igor. At any moment, in your turn or not, a player may end the hand as a foul: 6 points to each opponent, no bonuses, and the others play on. It cannot be taken back. Alone it is a hand with 0 points. It gives no experience, because not all 13 were placed.
 4. **Fantasyland:** a hand without a foul and with queens or better on top (a pair of queens, kings or aces, or three of a kind) is rewarded in the next hand: 14 cards at once, 13 placed, 1 discarded. In the standard form 13.
 5. **Staying there:** three of a kind on top, or four of a kind or better at the bottom, again without a foul. Sources disagree on whether the middle row counts too, and with what. Our choice: it does not.
@@ -83,7 +84,7 @@ Alone there is no clock. A run is 10 hands, always Pineapple, with a best hand a
 
 **The streak**, alone: hands in a row without a foul, Fantasyland too. The second pays 2 points, the third 3, the fourth 4 and each one after that 5 (`STREAK` in `packages/rules/src/config.ts`). A foul or giving up ends it, and it starts again from nothing. It counts for the run and its best, not for the hand: not for the best hand, the average or XP. It is worked out from the finished hands and never saved. Asked for by Igor on 26 December 2026, because it is easier to foul here. The numbers are a first guess.
 
-**Special cards**, alone, in runs with records of their own: Slip, Lost and found, Fresh deal and Rewind. What they do is in `design/sleeve/README.md`. A hand still ends with 13 of 17 cards down, whatever is played. None works in Fantasyland.
+**Special cards**, alone, in runs with records of their own: Slip, Lost and found, Fresh deal and Rewind. What they do is in `design/sleeve/README.md`. A hand still ends with 13 cards down, and no turn asks for all three, whatever is played. None works in Fantasyland.
 
 ## Solo
 Offline, against your own records. A hand scores its bonuses. A foul scores 0.

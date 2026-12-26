@@ -131,7 +131,7 @@ The same corner, meter, pick and taps. Only these four and the blank come up the
 - Marks for each number of cards: 12, 28 and 45 with 13, 20, 45 and 75 with 15, 30, 70 and 120 with 17. The meter runs to the last one.
 - Open face: 10, 25 and 40, streak included, not 20, 45 and 75 as in the pictures. Simulated: a player who fouls 1 hand in 9 makes about 65 in a run with the cards and passes them around hands 3, 5 and 7, the last one before the last hand in 80% of runs. One who fouls 1 in 5 makes 56 and gets there in 69%, one who fouls 1 in 4 makes 47 and gets there in 54%. 75 came before the last hand in 1 run in 10 to 5.
 - Two of the first five can be thrown away, so Lost and found can work from the second turn. With nothing left out it says "none left out". Cards that burned under Fresh deal cannot be found.
-- Whoever threw cards away early may put more down in a later turn, and that stays so after each of the four. Lost and found then gives one more card to choose from, never fewer to place.
+- No turn after the first asks for more than two, with an extra turn for whoever threw cards away early: see `design/docs/1-rules.md`. None of the four changes how many go down or how many turns there are. Lost and found gives one more card to choose from, Fresh deal other cards, and Rewind the same turn again, and then the same cards after it, also in the extra turn. Only Rewind to the first turn opens the question again: with all five down there is no extra turn.
 - A card that Lost and found took from the last turn goes back to that turn with Rewind.
 - The picked cards light up where they lie. They do not rise, so the row above stays in sight.
 - The cards left out take the place of the hand on a short phone, on a computer, and when there are four.

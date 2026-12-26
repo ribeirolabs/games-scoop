@@ -5,7 +5,7 @@ import type { Cards, Move, Special, SpecialMode, Spots } from '@scoop/rules';
 export type Mode = 'one' | 'two' | 'open' | SpecialMode;
 /** Open face, with or without special cards. */
 export const isOpen = (mode: Mode): boolean => mode === 'open' || mode === 'opensleeve';
-/** Open face says 17 for its cards: what a hand outside Fantasyland takes. There is no other choice. */
+/** Open face says 17 for its cards: what a hand outside Fantasyland takes when nothing is thrown away early. There is no other choice. */
 export const OPEN_CARDS = 17 satisfies Cards;
 /** Solo once had a clock. Nothing runs out of time now, but hands that did are still in people's runs. */
 export type HandStatus = 'played' | 'foul' | 'out-of-time';
@@ -13,7 +13,7 @@ export type HandStatus = 'played' | 'foul' | 'out-of-time';
 export interface Deal {
   /** Says which cards these are, not only which hand of the run: two devices can each deal hand 3. */
   id: string;
-  /** In open face every card of the hand, in the order they come. The player has seen those up to and with this `turn`. */
+  /** In open face every card of the hand, in the order they come. The player has seen those up to and with this `turn`. The three of an extra turn are drawn when it begins. */
   dealt: Card[];
   boards: Spots[];
   /** Open face only, from 0. Cards of earlier turns are on the board for good, or were discarded. */

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { CARDS_OPTIONS, cardsEach, CLOCK, OPEN_TURNS, OPEN_WITH_FRIENDS, openForm, ROUNDS_OPTIONS, SEATS_OPTIONS, TURN_CLOCK, type TableSettings } from '@scoop/rules';
+import { CARDS_OPTIONS, cardsEach, CLOCK, OPEN_TURNS, OPEN_WITH_FRIENDS, openForm, ROUNDS_OPTIONS, SEATS_OPTIONS, sureTurns, TURN_CLOCK, type TableSettings } from '@scoop/rules';
 import { text } from '../text/index.ts';
 import { Button, Choice, clockText, Dialog, Stepper } from '../ui/index.ts';
 
@@ -28,7 +28,7 @@ export function TableForm({ value, onChange, taken = 0 }: { value: TableSettings
 
 /** From the design: every hand takes its whole clock, plus half a minute to watch. In open face, every turn of everyone. */
 export const about = ({ rounds, clock, open, turn, seats }: TableSettings): string =>
-  text.menus.table.about(Math.round((rounds * ((open ? turn * seats * OPEN_TURNS[openForm(seats)].length : clock) + 30)) / 60));
+  text.menus.table.about(Math.round((rounds * ((open ? turn * seats * sureTurns(OPEN_TURNS[openForm(seats)]) : clock) + 30)) / 60));
 
 /** Picks this close together go to the server as one, ms. Holding a button of the clock makes many. */
 const SETTLES = 300;

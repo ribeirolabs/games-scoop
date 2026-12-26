@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { devices, expect, test, type Page } from '@playwright/test';
 import { DECK, parseCards, suitOf, valueOf, type Card } from 'poker-hands';
 import { preview, type PreviewServer } from 'vite';
+import saved from '../web/test/open-saved.json' with { type: 'json' };
 import { en } from '../web/src/text/en.ts';
 
 /** Open face, alone, in the built game and without a network: fingers for the first hand, the keyboard after that. */
@@ -56,7 +57,7 @@ test.describe('on a phone', () => {
 
     for (const [turn, spots] of TURNS.entries()) {
       await expect(inHand(page)).toHaveCount(turn ? 3 : 5);
-      await expect(page.locator('.tb-status')).toContainText(t.turn(turn + 1, 5));
+      await expect(page.locator('.tb-status')).toContainText(t.turn(turn + 1, turn ? 5 : null));
       const set = button(page, t.set(spots.length));
       if (turn === 1) {
         // A placed card does not come up again, and holding the hand does nothing.
@@ -134,32 +135,81 @@ test('on a computer: the keyboard goes along to the next cards, and a reload cha
   await expect(spot(page, 9)).toHaveAttribute('aria-label', `Bottom 2, ${t.stays(spoken(BOARD[9]!))}`);
 });
 
-test('two of the first five thrown away, then all three in a later turn, and a hand can be given up', async ({ page }) => {
+test('two of the first five thrown away: two of three in every turn, a sixth one, and a hand can be given up', async ({ page }) => {
   await open(page);
   for (const i of [8, 9, 3]) { await card(page, BOARD[i]!).press('Enter'); await spot(page, i).press('Enter'); }
   await expect(page.locator('.tb-status').first()).toContainText(t.ready(2));
   await button(page, t.set(5)).click();
   await expect(inHand(page)).toHaveCount(3);
   await ready(page);
-  // All three may go down now, so the button fills, and after a reload it still knows.
-  await button(page, en.arrange.fill).click();
-  await expect(button(page, t.set(3))).toBeEnabled();
+  const status = page.locator('.tb-status').first(), put = async (n: number) => {
+    for (; n; n--) {
+      const free = (await kept(page)).deal!.boards[0]!.lastIndexOf(null);
+      await page.locator('.tb-key[data-id="h0"]').press('Enter');
+      await spot(page, free).press('Enter');
+      await expect(spot(page, free)).not.toHaveAttribute('aria-label', /empty/);
+    }
+  };
+  for (let turn = 2; turn <= 5; turn++) {
+    await expect(status).toContainText(`${t.turn(turn, 6)} ${t.asks(2, 2, 3)}`);
+    // Three down is one too many, always, and the button does not fill.
+    await expect(button(page, en.arrange.fill)).toHaveCount(0);
+    if (turn === 2) {
+      await put(3);
+      await expect(status).toContainText(t.tooMany(1));
+      await expect(button(page, t.set(2))).toBeDisabled();
+      await button(page, t.takeBack).click();
+      await page.locator('.tb-ask .tb-yes').click();
+    }
+    await put(2);
+    await button(page, t.set(2)).click();
+    await expect.poll(async () => (await kept(page)).deal!.turn).toBe(turn);
+    await ready(page);
+  }
+  // The extra turn. Its cards were kept before they were seen, so closing the app changes nothing.
+  const { dealt } = (await kept(page)).deal!;
+  expect([dealt.slice(0, 17), new Set(dealt).size]).toEqual([DEALT, 20]);
   await page.reload();
-  await expect(button(page, t.set(3))).toBeEnabled();
-  await expect(page.locator('.tb-status').first()).toContainText(t.ready(0));
-  await expect(inHand(page)).toHaveCount(0);
+  await ready(page);
+  expect((await kept(page)).deal!.dealt).toEqual(dealt);
+  await expect(status).toContainText(`${t.turn(6, 6)} ${t.asks(2, 2, 3)}`);
+  await put(2);
+  await button(page, en.arrange.set).or(button(page, t.set(2))).click();
+  await page.locator('.result.done').waitFor();
+  expect((await kept(page)).done).toHaveLength(1);
+  await button(page, en.solo.next.one).click();
+  await ready(page);
   // In the menu, which says what it is. Going on changes nothing.
   await button(page, en.menus.game.menu).click();
-  await expect(page.getByRole('heading', { name: `${en.menus.alone.openFace}. ${en.solo.heading.one(1, 10)}`, exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: `${en.menus.alone.openFace}. ${en.solo.heading.one(2, 10)}`, exact: true })).toBeVisible();
   await expect(page.getByText(t.giveUpSay)).toBeVisible();
   await button(page, en.menus.game.goOn).click();
-  expect((await kept(page)).done).toEqual([]);
+  expect((await kept(page)).done).toHaveLength(1);
   await button(page, en.menus.game.menu).click();
   await button(page, t.giveUp).click();
   await page.locator('.result.done').waitFor();
   await expect(page.getByText(t.gaveUpWhy).first()).toBeVisible();
-  expect((await kept(page)).done).toMatchObject([{ points: 0 }]);
+  expect((await kept(page)).done[1]).toMatchObject({ points: 0 });
   await button(page, en.solo.next.one).click();
   await ready(page);
   await expect(inHand(page)).toHaveCount(5);
+});
+
+test('a hand saved when three could go down, with the whole board full: one comes back, and an extra turn ends it', async ({ page }) => {
+  const old = saved['the whole board full with a last turn of three, not set yet'];
+  await page.addInitScript(([key, run]) => { if (!localStorage.getItem(key)) localStorage.setItem(key, run); }, [KEY, JSON.stringify(old)] as const);
+  await page.goto(`${url}#/alone/open`);
+  const status = page.locator('.tb-status').first();
+  await expect(status).toContainText(`${t.turn(5, 6)} ${t.tooMany(1)}`);
+  const last = old.deal.boards[0]!.findIndex((c) => c === old.deal.dealt.at(-1));
+  await spot(page, last).press('Enter');
+  await page.locator('.tb-key[data-id="back"]').press('Enter');
+  await button(page, t.set(2)).click();
+  await expect(status).toContainText(`${t.turn(6, 6)} ${t.asks(1, 1, 3)}`);
+  await ready(page);
+  await page.locator('.tb-key[data-id="h0"]').press('Enter');
+  await spot(page, last).press('Enter');
+  await button(page, t.set(1)).click();
+  await page.locator('.result.done').waitFor();
+  expect((await kept(page)).done).toMatchObject([{ dealt: { length: 20 } }]);
 });
