@@ -24,6 +24,11 @@
 .home-note { text-align: center; color: var(--quiet); padding-top: 12px; }
 .home-small { display: flex; align-items: center; justify-content: center; gap: 20px; }
 .home-small a { display: flex; align-items: center; min-height: 48px; color: var(--cream); text-decoration: underline; text-underline-offset: 4px; }
+/* Without news it takes no room, but it stays there: a screen reader only reads what comes into a place it knows. */
+.home-news { display: flex; justify-content: center; }
+.home-news:empty { margin-top: -6px; }
+/* Upright there is no room under the menu, so it goes on the edge of the table. */
+.front.tall .home-news { position: absolute; left: 0; right: 0; bottom: calc(100% + 10px); margin: 0; }
 .home-me { position: absolute; display: flex; align-items: center; gap: 14px; color: var(--cream); text-decoration: none; line-height: 22px; }
 .home-me > span:last-child > span { display: block; }
 .home-me .quiet { font-size: 20px; line-height: 20px; }

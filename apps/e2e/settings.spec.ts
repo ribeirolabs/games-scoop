@@ -158,3 +158,38 @@ test('says which version it is, and brings the newer one', async ({ browser }) =
   await page.reload();
   await expect(shows).toContainText(v.newest.unknown);
 });
+
+/** Installed, it stays open for days and has no reload button. */
+test('Home says so when a newer version comes while the game is open', async ({ browser }) => {
+  const page = await open(browser, '#/'), old = '0ld0000 2026-12-01T10:00:00+00:00', fresh = 'f4e5400 2026-12-02T10:00:00+00:00';
+  let opens = old, site = old;
+  await page.route(url, async (route) => {
+    const response = await route.fetch(), version = route.request().isNavigationRequest() ? opens : site;
+    await route.fulfill({ response, body: (await response.text()).replace('<head>', `<head><meta name="version" content="${version}">`) });
+  });
+  const update = page.getByRole('button', { name: en.version.news }), back = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  const menu = () => page.locator('.front nav a, .home-me').evaluateAll((all) => all.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }));
+  for (const size of [{ width: 393, height: 793 }, { width: 375, height: 553 }, { width: 360, height: 640 }, { width: 852, height: 393 }, { width: 667, height: 331 }, { width: 820, height: 1180 }, { width: 1280, height: 800 }]) {
+    await page.setViewportSize(size);
+    opens = site = old;
+    const asked = page.waitForResponse((r) => r.url() === url && !r.request().isNavigationRequest());
+    await page.reload();
+    await asked;
+    await expect(page.locator('.front nav')).toBeVisible();
+    await expect(update).toHaveCount(0);
+    const before = await menu();
+    site = fresh;
+    await back();
+    await expect(update).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath(`home-${size.width}.png`) });
+    expect(await menu()).toEqual(before);
+    const it = (await update.boundingBox())!;
+    expect(it.y + it.height).toBeLessThanOrEqual(size.height);
+    for (const [x, y, w, h] of before) expect(it.x + it.width <= x! || it.x >= x! + w! || it.y + it.height <= y! || it.y >= y! + h!, `${size.width}: over ${[x, y, w, h]}`).toBe(true);
+  }
+  opens = fresh;
+  await update.click();
+  await expect(page.locator('.front nav')).toBeVisible();
+  await expect.poll(() => page.locator('meta[name=version]').getAttribute('content')).toBe(fresh);
+  await expect(update).toHaveCount(0);
+});
