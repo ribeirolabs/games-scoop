@@ -73,6 +73,8 @@ export const en = {
       nth: (n: number, of: number) => `${n} of ${of}`,
       bestOne: { one: 'Best hand', two: 'Best round' },
       bestRun: 'Best run',
+      /** On the table, under the points: the best run, or the best round of two. */
+      best: (n: number) => `Best ${n}`,
       none: 'None',
       short: (run: number, best: number | null) => (best === null ? `Run ${run}` : `Run ${run}, best ${best}`),
       finished: { one: 'Finished hands', two: 'Finished rounds' },
@@ -357,7 +359,7 @@ export const en = {
     leave: { title: 'Leave the table?', waiting: 'Your seat goes to whoever sits down next.', playing: 'The game goes on without you. The same link brings you back.',
       /** You are one of the last two, or the last one. */
       lastTwo: 'That leaves one player, so the game stops. The same link brings you back.', stopped: 'The same link brings you back.', stay: 'Stay', go: 'Leave' },
-    game: { round: (round: number, rounds: number) => `Round ${round} of ${rounds}`, sittingDown: 'Sitting down',
+    game: { round: (round: number, rounds: number) => `Round ${round} of ${rounds}`, roundShort: (round: number, rounds: number) => `Round ${round}/${rounds}`, sittingDown: 'Sitting down',
       menu: 'Menu', goOn: 'Go on', clockGoesOn: 'The clock keeps going', leave: 'Leave the table', home: 'Home',
       soloKept: 'The run is kept, and the hand on the table waits for you.',
       calledOff: 'That round is called off. New cards.',
@@ -513,6 +515,8 @@ export const en = {
     points: (n: number) => (n === 0 ? 'No points' : n === 1 ? '1 point' : `${n} points`),
     /** Above the table. */
     heading: { one: (n: number, of: number) => `Hand ${n} of ${of}`, two: (n: number, of: number) => `Round ${n} of ${of}` },
+    /** On the table, where "6 of 10" would touch the first card. */
+    headingShort: { one: (n: number, of: number) => `Hand ${n}/${of}`, two: (n: number, of: number) => `Round ${n}/${of}` },
 
     // After a hand
     foul: 'Foul',

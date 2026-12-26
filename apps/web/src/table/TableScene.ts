@@ -15,7 +15,7 @@ import { drawLook, drawOpenSeat, newCards, type OpenSeat } from './openBoards.ts
 import { drawOval, makeOval, type Oval } from './oval.ts';
 import { blend, clockText, drawPanel, frame, panelShape, type Seat } from './panel.ts';
 
-export type TableProps = Omit<ArrangeProps, 'heading' | 'run' | 'onMenu'>;
+export type TableProps = Omit<ArrangeProps, 'heading' | 'short' | 'run' | 'onMenu'>;
 /** `over`: the clock ran out. Nothing moves until the server says what happens. */
 export type TablePhase = 'deal' | 'play' | 'wait' | 'over';
 /** What React needs to draw the buttons and the spoken layer. A new object on every change. */
@@ -187,7 +187,7 @@ export class TableScene implements Scene {
     if (props === was) return;
     this.props = props;
     if (props.open && (props.open.turn !== was.open?.turn || props.dealt.join() !== was.dealt.join())) this.nextTurn();
-    let changed = false;
+    let changed = props.barFrom !== was.barFrom;
     if (props.deadline !== was.deadline) {
       this.left = this.timeLeft();
       if (this.over && this.left !== 0) { this.over = false; changed = true; }
@@ -296,7 +296,7 @@ export class TableScene implements Scene {
     if (!stage) return;
     const { props } = this, boards = props.boards.length === 2 ? 2 : 1, first = !this.at || !this.seats.length;
     const was = this.at, scale = this.pixels();
-    const at = (this.at = layoutTable({ W: stage.W, H: stage.H, scale, boards, cards: this.inTurns ? 5 : props.dealt.length, others: props.others.length, waiting: this.isSet, clock: props.deadline !== null || !!props.open?.round, turns: this.inTurns, showing: !!props.open?.round }));
+    const at = (this.at = layoutTable({ W: stage.W, H: stage.H, scale, boards, cards: this.inTurns ? 5 : props.dealt.length, others: props.others.length, waiting: this.isSet, clock: props.deadline !== null || !!props.open?.round, turns: this.inTurns, showing: !!props.open?.round, barFrom: props.barFrom }));
     const target = at.tables[0]!, resized = first || !was || was.kind !== at.kind || was.bar.y !== at.bar.y || was.tables[0]!.w !== target.w;
     if (this.seats.length !== props.others.length) this.seats = props.others.map((view, i) => ({ view, shape: panelShape(at.panels[i]!), hop: 0, v: 0, setAt: -9 }));
     if (resized || still) {
@@ -868,10 +868,11 @@ export class TableScene implements Scene {
   private drawPlace(part: number, hot: boolean): void {
     const stage = this.stage!, at = this.at!, { W, H } = stage, { front } = room(), P = 3, seated = this.seats.length;
     if (at.kind === 'tall') {
-      const { y, h } = this.table, clock = at.clock ? at.clock.x + 44 : at.guide.x - 84;
-      drawRoom(stage, { kind: 'tall', hx: (clock + at.guide.x) / 2 }, y);
+      // Alone the table is all there is. Otherwise the room shows around the friends, most of it right of the last one.
+      const { y, h } = this.table, last = at.panels.at(-1), end = last && last.x + last.w;
+      if (y > 0) drawRoom(stage, { kind: 'tall', hx: end && W - end > 40 ? (W + end) / 2 : W / 2 }, y);
       drawSlab(stage, y);
-      if (!at.tabs && !this.isSet) drawThing(stage, W - Math.max(48, (W / 2 - 96 * at.boardScale) / 2), spotXY(at, 0, 0)[1]);
+      if (at.thing) drawThing(stage, at.thing.x, at.thing.y);
       stage.box(-40, y + h, W + 80, H - y - h + 40, front);
       drawRim(stage, -40, y + h, W + 80);
       if (part > 0) {
@@ -900,8 +901,7 @@ export class TableScene implements Scene {
   }
   /** Words never lie on the room itself. In a wide one their own box is drawn here, because it goes under your face. */
   private plates(): void {
-    const stage = this.stage!, { clock, you, kind } = this.at!;
-    if (clock && !clock.box) stage.box(clock.x - 42, clock.y - 20, 84, 38, COL.night);
+    const stage = this.stage!, { you, kind } = this.at!;
     if (kind !== 'wide' || !this.seats.length) return;
     // The words are HTML and never smaller than 18 pixels, so on a phone on its side they are wide for the table.
     const u = this.pixels();
@@ -985,19 +985,19 @@ export class TableScene implements Scene {
       });
     });
   }
-  /** What a tap does now, and how to do the two things that have no button, where they have none. */
+  /** What a tap does now, and how to reset where there is no button for it. */
   private drawHints(): void {
     if (this.phase !== 'play' || this.drag || this.asking) return;
     const stage = this.stage!, at = this.at!, picked = this.selected[0], { length } = this.cards.hand;
     if (this.complete && !this.late) {
-      if (at.keys && !picked) return;
+      if (at.reset && !picked) return;
       // Under the cards left over, or beside them in the tray.
       const say = !picked ? (this.inTurns ? text.open.hintReset : text.arrange.hintReset) : (whereIs(this.cards, picked) === 'hand' ? text.arrange.hintSwap : text.arrange.hintBack)[how], [x, y] = length ? handXY(at, 0, length) : [at.hand.x, at.tray ? at.tray.y + at.tray.h / 2 : at.hand.y];
       if (length && at.tray) return stage.text(say, x - (CW / 2) * at.handScale - 24, y, 20, COL.lilac, { align: 'right' });
       const under = length ? y + (CH / 2) * at.handScale + 26 : y;
       // On a short phone friends' boards leave no room for it.
-      if (at.status && under + 12 > at.status.y) return;
-      return stage.text(say, at.hand.x, under, 20, COL.lilac);
+      if (at.kind === 'tall' && under + 12 > at.status.y) return;
+      stage.text(say, at.hand.x, under, 20, COL.lilac);
     }
   }
   /** Dots that light up around a held finger. With less motion they are all lit at once and stay so. */
@@ -1016,14 +1016,14 @@ export class TableScene implements Scene {
   private drawClock(hot: boolean): void {
     const { clock } = this.at!;
     if (!clock || this.left === null) return;
-    const stage = this.stage!, { x, y, box } = clock, g = stage.g, k = Math.ceil(this.left), hop = this.clockHop;
+    const stage = this.stage!, { x, y, box, size, hot: big } = clock, g = stage.g, k = Math.ceil(this.left), hop = this.clockHop;
     if (box) frame(stage, box, hot ? '#8c2b26' : '#0c0812', hot ? COL.coral : '#4b3668', undefined, 3);
     const z = 1 + hop * (feel().shake ? 0.55 : 0.2) * (box ? 0.5 : 1);
     g.save();
     g.translate(x, y);
     g.scale(z, z);
     g.rotate(hop * (k % 2 ? 0.1 : -0.1) * feel().tilt);
-    stage.text(hot ? String(k) : clockText(this.left), 0, 0, box ? 36 : hot ? 54 : 38, hot && !box ? COL.coral : COL.cream, { shadow: '#0c0812' });
+    stage.text(hot ? String(k) : clockText(this.left), 0, 0, hot ? big : size, hot && !box ? COL.coral : COL.cream, { shadow: '#0c0812' });
     g.restore();
   }
   /** The room closes in. */

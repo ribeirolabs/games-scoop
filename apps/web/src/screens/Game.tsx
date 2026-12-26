@@ -163,7 +163,7 @@ export function LiveTable({ view, clockOffset, send, onLeave, onAskLeave = onLea
             deadline={view.open && me.fantasy && view.open.turn !== null ? null : local(view.deadline) ?? Date.now() + settings.clock * 1000}
             clock={!view.open ? settings.clock : settings.turn * (view.open.turn === null ? FANTASY_TURNS : 1)} isSet={me.set || (!!view.open && !me.fantasy && view.open.turn !== you)}
             me={{ name: me.name, face: me.face, total: me.total }} others={othersAfter(view).map((s) => ({ ...s, heldUntil: local(s.heldUntil) }))}
-            heading={text.menus.game.round(round, settings.rounds)}
+            heading={text.menus.game.round(round, settings.rounds)} short={{ heading: text.menus.game.roundShort(round, settings.rounds), longest: text.menus.game.roundShort(settings.rounds, settings.rounds).length }}
             onArrange={([spots]) => send({ type: 'arrange', round, spots: spots!, ...turn })} onSet={([spots]) => send({ type: 'set', round, spots: spots!, ...turn })}
             onEdit={() => send({ type: 'edit', round })} onMenu={() => setMenu(true)}
           />

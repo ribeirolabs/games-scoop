@@ -9,6 +9,7 @@ import { ArrangeScreen } from '../table/ArrangeScreen.tsx';
  * `#/dev/table?others=3&two=1&state=last10&bare=1`. States: deal, play, full, wait, last10, last5, lost, away, waiting-for-you.
  * `cards=15` or 17 deals more than are placed.
  * `open=1` to 5 is that turn of open face, `open=14` Fantasyland. `state=full` has that turn's cards down.
+ * `from=12`, 110 or 178 is where the button begins with special cards in the corner. `total=-128` is your points with friends.
  * `out=2`: two of the first five were thrown away.
  * Alone there is no clock, so no last10 or last5. `first` is a first run, without records. `bare` hides the strip of switches, for screenshots.
  */
@@ -83,8 +84,9 @@ export default function TableDemo() {
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       <div style={{ position: 'relative', flex: 1, minHeight: 0 }}>
         <ArrangeScreen
-          {...now} {...openProps} me={{ name: 'Igor', face: 'you', total: 14 }}
-          heading={two ? 'Round 2 of 5' : n ? 'Round 4 of 10' : 'Hand 4 of 10'} {...(two ? { run: { done: [19], of: 5, total: 19, bestOne: 27, bestRun: null } } : n ? {} : { run: query.has('first') ? { done: [], of: 10, total: 0, bestOne: null, bestRun: null } : { done: [6, 14, 0], of: 10, total: 20, bestOne: 16, bestRun: 84 } })}
+          {...now} {...openProps} me={{ name: 'Igor', face: 'you', total: Number(query.get('total') ?? 14) }}
+          heading={two ? 'Round 2 of 5' : n ? 'Round 4 of 10' : 'Hand 4 of 10'} short={{ heading: two ? 'Round 2/5' : n ? 'Round 4/10' : 'Hand 4/10', longest: two ? 9 : n ? 11 : 10 }}
+          barFrom={query.has('from') ? Number(query.get('from')) : undefined} {...(two ? { run: { done: [19], of: 5, total: 19, bestOne: 27, bestRun: null } } : n ? {} : { run: query.has('first') ? { done: [], of: 10, total: 0, bestOne: null, bestRun: null } : { done: [6, 14, 0], of: 10, total: 20, bestOne: 16, bestRun: 84 } })}
           onArrange={() => {}} onSet={() => setTimeout(() => change((q) => ({ ...q, isSet: true })), 120)} onMenu={() => {}}
           {...(two || !n ? {} : { onEdit: () => setTimeout(() => change((q) => ({ ...q, isSet: false })), 120) })}
         />

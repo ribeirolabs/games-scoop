@@ -7,39 +7,43 @@
 .tb-over button:not(.tb-key) { pointer-events: auto; }
 .tb-over > * { position: absolute; }
 
-.tb-button { flex: 1; height: 100%; padding: 0 .5em; background: var(--panel-shade); box-shadow: 0 -4px 0 var(--panel-shade), 0 4px 0 var(--panel-low); white-space: nowrap; }
-.tb-button:active:enabled:not(:where([aria-disabled=true])) { transform: translateY(4px); box-shadow: 0 -4px 0 var(--panel-shade); }
+.tb-button { padding: 0; background: var(--panel-shade); box-shadow: 0 -4px 0 var(--panel-shade), 0 4px 0 var(--panel-low); white-space: nowrap; }
+.tb-button:active:not(:disabled, [aria-disabled=true]) { transform: translateY(4px); box-shadow: 0 -4px 0 var(--panel-shade); }
 .tb-button:disabled, .tb-button[aria-disabled=true] { color: #a798b4; cursor: default; }
-.tb-set, .tb-edit { flex: 1.9; font-size: 1.2em; }
-.tb-set[data-fill]:enabled { background: #4c3b5e; box-shadow: 0 -4px 0 #4c3b5e, 0 4px 0 var(--panel-low); }
-.tb-set:enabled:not([data-fill]) { background: var(--gold); color: var(--ink); box-shadow: 0 -4px 0 var(--gold), 0 4px 0 var(--gold-shade); }
-.tb-set:active:enabled:not([data-fill]) { box-shadow: 0 -4px 0 var(--gold); }
+.tb-main, .tb-edit { font-size: 1.3em; }
+.tb-set[aria-disabled=false] { background: var(--gold); color: var(--ink); box-shadow: 0 -4px 0 var(--gold), 0 4px 0 var(--gold-shade); }
+.tb-set[aria-disabled=false]:active { box-shadow: 0 -4px 0 var(--gold); }
 .tb-edit { background: #4c3b5e; box-shadow: 0 -4px 0 #4c3b5e, 0 4px 0 var(--panel-low); }
+/* The lower edge is inside, so that what can be touched is all in sight. */
+.tb-sort { display: grid; place-items: center; padding: 0 0 4px; background: var(--panel-shade); box-shadow: inset 0 -4px 0 var(--panel-low); }
+.tb-sort:not([aria-pressed=true]) path { fill: var(--cream); }
+.tb-sort[aria-pressed=true] { background: var(--cream); box-shadow: inset 0 -4px 0 #c9a97c; }
+.tb-sort[aria-disabled=true] { cursor: default; }
+.tb-sort[aria-disabled=true] svg { opacity: .5; }
+.tb-sort:active:not([aria-disabled=true]) { padding: 4px 0 0; box-shadow: none; }
+.tb-guide { display: grid; place-items: center; padding: 0; background: var(--panel-shade); }
+.tb-guide:active { background: var(--panel-low); }
+/* A card being dragged goes under these, so they let it show. */
+[data-dragging] :is(.tb-guide, .tb-sort, .tb-corner) { opacity: .3; }
 .tb-ask { display: grid; place-items: center; z-index: 2; }
 .tb-ask > div { pointer-events: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; padding: 18px 18px 22px; background: var(--night); box-shadow: 0 0 0 4px var(--panel-edge), 0 8px 0 4px #0a060f; }
 .tb-ask h2 { grid-column: 1 / -1; text-align: center; font-size: 1.4em; }
-.tb-ask .tb-button { height: 48px; min-width: 104px; }
+.tb-ask .tb-button { height: 48px; min-width: 104px; padding: 0 .5em; }
 .tb-ask .tb-yes { display: flex; align-items: center; justify-content: center; gap: .5em; background: #8c2b36; box-shadow: 0 -4px 0 #8c2b36, 0 4px 0 #571722; }
-.tb-ask .tb-yes:active:enabled { box-shadow: 0 -4px 0 #8c2b36; }
-.tb-guide, .tb-guide:active:enabled { box-shadow: none; }
+.tb-ask .tb-yes:active { box-shadow: 0 -4px 0 #8c2b36; }
 
-.tb-bar { display: flex; gap: 8px; }
-[data-kind=wide] .tb-bar { gap: calc(var(--u) * 10); }
-[data-kind=wide] .tb-bar .tb-button { flex: none; padding: 0 calc(var(--u) * 11); }
-[data-kind=wide] .tb-bar > :last-child { width: var(--set); padding: 0; }
-[data-kind=wide] .tb-bar > .tb-set:last-child, [data-kind=wide] .tb-bar > .tb-edit:last-child { font-size: 1.1em; }
+.tb-bar { inset: 0; }
+.tb-bar > * { position: absolute; }
 .tb-status { display: flex; justify-content: center; align-items: center; gap: .3em .8em; color: var(--quiet); white-space: nowrap; overflow: hidden; }
 .tb-status [data-warn] { color: var(--coral); }
-[data-kind=wide] .tb-bar .tb-status { flex: 1; justify-content: flex-end; }
-/* The buttons together in the middle. The layout gives every part its place, so nothing moves when words change. */
-.tb-bar[data-desk] > * { position: absolute; }
-[data-kind=wide] .tb-bar[data-desk] .tb-button { padding: 0; }
-[data-kind=wide] .tb-bar[data-desk] .tb-status { flex-wrap: wrap; align-content: center; gap: 0 .6em; font-size: .9em; line-height: 1; text-align: right; white-space: normal; text-wrap: balance; }
+[data-kind=wide] .tb-main, [data-kind=wide] .tb-edit { font-size: 1.15em; }
+[data-kind=wide] .tb-status { justify-content: flex-end; flex-wrap: wrap; align-content: center; gap: 0 .6em; line-height: 1; text-align: right; white-space: normal; text-wrap: balance; }
 
+/* On the table, beside the top row. The layout and the length of the words say how large. */
+.tb-corner { color: var(--room-ink); line-height: 1.111; white-space: nowrap; }
+.tb-corner b { display: block; font-weight: 400; color: var(--gold-lit); }
+.tb-corner b[data-low] { color: var(--coral); }
 .tb-you { display: flex; flex-direction: column; justify-content: center; white-space: nowrap; color: var(--quiet); }
-/* Words on the room get a plate. On a computer the canvas draws it, under your face. */
-.tb-place [data-kind=tall] .tb-you { margin-left: -8px; padding: 0 8px; background: var(--night); }
-.tb-you h1 { font-size: 1em; overflow: hidden; text-overflow: ellipsis; }
 .tb-you p { overflow: hidden; text-overflow: ellipsis; }
 .tb-total { color: var(--cream); }
 .tb-total b { font-weight: 400; font-size: 1.6em; line-height: 1; color: var(--gold-lit); }
