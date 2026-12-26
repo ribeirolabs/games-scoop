@@ -27,11 +27,14 @@ export interface OpenTable {
   /** From 0. */
   turn: number;
   turns: number;
-  /** How many of the cards that came this turn are to be placed, exactly. */
+  /** How many of the cards that came this turn are to be placed: `least` at least, `place` at most. */
   place: number;
+  least: number;
   /** On the board for good. */
   fixed: Card[];
   fantasy: boolean;
+  /** Ended as a foul, by the player. The others go on. */
+  gaveUp?: boolean | undefined;
   /** With friends: everyone's set cards are on the table, in `others`. */
   round?: { deal: number; dealer: SeatIndex; /** Whose turn it is. null when only Fantasyland is left. */ turn: SeatIndex | null; you: SeatIndex };
 }

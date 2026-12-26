@@ -5,7 +5,7 @@ import { changeSettings, useSettings } from '../settings.ts';
 import { ResultScreen } from '../solo/ResultScreen.tsx';
 import { RunEndScreen } from '../solo/RunEndScreen.tsx';
 import { readCards } from '../solo/records.ts';
-import { deal, endTurn, finish, lengthOf, newRun, NO_RECORDS, OPEN_CARDS, openTurn, planOf, type Mode, type Records, type Run } from '../solo/run.ts';
+import { deal, endTurn, finish, giveUp, lengthOf, newRun, NO_RECORDS, OPEN_CARDS, openTurn, planOf, type Mode, type Records, type Run } from '../solo/run.ts';
 import { SoloGame } from '../solo/SoloGame.tsx';
 
 /**
@@ -64,6 +64,7 @@ const RESULTS: Record<string, () => { run: Run; records: Records }> = {
   'nothing-placed': () => made('one', [...before, [emptySpots()]], best(30, 84)),
   last: () => made('one', full([H.six, H.record, H.fourteen]), best(30, 84)),
   open: () => opened([H.six, H.foul, H.nothing], bestOpen(30, 84)),
+  'open-gave-up': () => { const { run, records } = opened([H.six, H.fourteen], bestOpen(30, 84)), next = deal(run, DECK); return giveUp(next, records, next.deal!.id); },
   'open-fantasy': () => opened([H.six, H.fourteen], bestOpen(16, 84)),
   'open-stays': () => opened([H.six, H.fourteen, H.royal], bestOpen(90, 84)),
   two: () => made('two', [[cards(H.record), cards(H.other)], [cards(H.record), cards(H.other)]], two(60)),

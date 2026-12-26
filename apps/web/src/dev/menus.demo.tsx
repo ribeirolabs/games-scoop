@@ -75,6 +75,7 @@ const STATES: Record<string, () => ReactNode> = {
   'stopped-and-away': live(between({ seats: all([meAway, {}, away, away]) })),
   'stopped-nobody': live(between({ seats: all([meAway, away, away, away]) })),
   'finished-at-zero': live(between({ phase: 'finished', round: 0, showdown: null, facts: { bestRound: null, mostBonus: null, mostFouls: null }, seats: all([{ total: 0 }, { ...away, total: 0 }]).slice(0, 2) })),
+  'menu-open-face': () => <>{live(arranging)()}<GameMenu heading="Round 4 of 10" deadline={arranging.deadline} leave="Leave the table" onLeave={nothing} onGiveUp={nothing} onClose={nothing} /></>,
   'menu-over-game': () => <>{live(arranging)()}<GameMenu heading="Round 4 of 10" deadline={arranging.deadline} leave="Leave the table" onLeave={nothing} onClose={nothing} /></>,
   'no-table': error('no-table'), full: error('full'), started: error('started'), 'too-many-tries': error('too-many-tries'), 'old-version': error('old-version'),
   'bad-message': error('bad-message'), 'not-allowed': error('not-allowed'), 'no-signal': error('no-signal'), elsewhere: error('elsewhere'),

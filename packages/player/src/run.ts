@@ -20,6 +20,7 @@ export interface Deal {
   hand?: { cards: Card[]; sort: 'rank' | 'suit' | null };
 }
 export interface BoardResult {
+  /** Full, unless time ran out or the player gave up a hand of open face, which is a foul. */
   spots: Spots;
   status: HandStatus;
   /** Top, middle, bottom. All 0 unless played. */

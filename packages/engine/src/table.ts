@@ -6,7 +6,7 @@ import {
 import { DECK, shuffle, type Card, type RandomInt } from 'poker-hands';
 import { count, newTally, type Tally } from './facts.ts';
 import { isFace } from './messages.ts';
-import { arrangeOpen, dealOpen, nextHands, nextTurn, runOut, type OpenPart } from './open.ts';
+import { arrangeOpen, dealOpen, giveUp, nextHands, nextTurn, runOut, type OpenPart } from './open.ts';
 
 const SECOND = 1000, MINUTE = 60 * SECOND;
 /** A hand sent just before the clock ends still counts when it lands this much later. */
@@ -188,8 +188,14 @@ function receive(t: Table, from: SeatIndex | null, m: ClientMessage | null, env:
       break;
     }
 
+    case 'give-up':
+      if (t.phase !== 'arranging' || m.round !== t.round || !me.hand?.open || me.hand.set || me.away) return;
+      giveUp(me.hand);
+      if (t.turn === from) nextTurn(t, env.now);
+      break;
+
     case 'edit':
-      if (t.phase !== 'arranging' || m.round !== t.round || !me.hand || me.away || (me.hand.open && !me.hand.open.fantasy)) return;
+      if (t.phase !== 'arranging' || m.round !== t.round || !me.hand || me.away || (me.hand.open && (!me.hand.open.fantasy || me.hand.open.gaveUp))) return;
       me.hand.set = false;
       break;
 
@@ -388,6 +394,7 @@ function cutShort(t: Table, now: number): void {
 function reveal(t: Table, now: number, short = false): void {
   const dealt = t.seats.filter((s) => s.hand);
   const entries = dealt.map((s): Entry => {
+    if (s.hand!.open?.gaveUp) return { status: 'gave-up' };
     const rows = short && !isDone(s) ? null : rowsFromSpots(s.hand!.spots);
     return rows ? { status: 'played', rows } : { status: s.connected && !s.away && !short ? 'out-of-time' : 'sat-out' };
   });

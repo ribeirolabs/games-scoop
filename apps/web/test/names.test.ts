@@ -48,3 +48,11 @@ describe('the name of a row', () => {
     for (const word of [...Object.values(text.arrange.made), text.cards.royalFlush]) expect(word).toMatch(/^[A-Z][a-z]+( [a-z]+)*$/);
   });
 });
+
+describe('what a turn of open face asks', () => {
+  it('says how many go down and out before the first card', () => {
+    const { asks } = text.open;
+    expect([asks(3, 5, 5), asks(5, 5, 5), asks(2, 2, 3), asks(2, 3, 3), asks(3, 3, 3), asks(1, 1, 1)])
+      .toEqual(['Place 3, 4 or all 5', 'Place all 5', 'Place 2, 1 goes out', 'Place 2 or all 3', 'Place all 3', 'Place it']);
+  });
+});

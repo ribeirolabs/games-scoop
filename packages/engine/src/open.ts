@@ -1,6 +1,6 @@
 import type { ClientMessage, OpenHand, SeatIndex } from '@scoop/protocol';
 import {
-  dealtIn, earnsFantasy, emptySpots, FANTASY_TURNS, finishTurn, isLegalTurn, openForm, placedCount, turnsOf, type Entry, type OpenForm, type Spots, type Turn,
+  dealtIn, earnsFantasy, emptySpots, FANTASY_TURNS, finishTurn, isLegalTurn, openForm, placedCount, turnNow, turnsOf, type Entry, type OpenForm, type Spots, type Turn, type TurnNow,
 } from '@scoop/rules';
 import type { Card } from 'poker-hands';
 import type { Hand, Seat, Table } from './table.ts';
@@ -21,11 +21,13 @@ export interface OpenPart {
   turn: number;
   /** The board as last set. Everyone sees it, except in Fantasyland, where it stays empty. */
   before: Spots;
+  gaveUp?: boolean;
 }
 const SECOND = 1000;
 
 const planOf = (o: OpenPart): readonly Turn[] => turnsOf(o.form, o.fantasy);
 const cardsNow = (o: OpenPart): Card[] => o.cards.slice(dealtIn(planOf(o), 0, o.turn), dealtIn(planOf(o), 0, o.turn + 1));
+const nowOf = (o: OpenPart): TurnNow => turnNow(planOf(o), o.turn, placedCount(o.before), cardsNow(o));
 const onBoard = (spots: Spots): Card[] => spots.filter((c) => c !== null);
 
 export function dealOpen(t: Table, deck: Card[]): void {
@@ -65,8 +67,8 @@ export function arrangeOpen(t: Table, me: Seat, m: Extract<ClientMessage, { type
   const hand = me.hand!, open = hand.open!;
   // Late ones are normal when a clock ends. Nothing to complain about.
   if ((m.turn ?? 0) !== open.turn || hand.set || (!open.fantasy && t.turn !== me.seat)) return 'quiet';
-  const done = m.type === 'set', { place } = planOf(open)[open.turn]!;
-  if (!isLegalTurn(m.spots, open.before, cardsNow(open), done ? place : undefined)) return 'refused';
+  const done = m.type === 'set';
+  if (!isLegalTurn(m.spots, open.before, nowOf(open), done)) return 'refused';
   const placed = placedCount(hand.spots);
   hand.spots = m.spots;
   if (open.fantasy) {
@@ -86,12 +88,20 @@ function endTurn(hand: Hand): void {
   hand.set = open.turn >= planOf(open).length;
 }
 
+/** Over, as a foul. What was set stays in sight, and the rest is gone. */
+export function giveUp(hand: Hand): void {
+  const open = hand.open!;
+  open.gaveUp = hand.set = true;
+  hand.spots = [...open.before];
+  hand.dealt = onBoard(open.before);
+}
+
 /** The clock ended: the turn is finished for whoever had it, or for everyone still in Fantasyland. */
 export function runOut(t: Table): void {
   for (const s of t.seats) {
     const { hand } = s, open = hand?.open;
     if (!hand || !open || hand.set || s.away || (t.turn === null ? !open.fantasy : s.seat !== t.turn)) continue;
-    hand.spots = finishTurn(hand.spots, open.before, cardsNow(open), planOf(open)[open.turn]!.place);
+    hand.spots = finishTurn(hand.spots, nowOf(open));
     if (open.fantasy) hand.set = true;
     else endTurn(hand);
   }
@@ -110,6 +120,6 @@ export function nextHands(t: Table, dealt: readonly Seat[], entries: readonly En
 export const openBoard = (open: OpenPart): Spots => [...open.before];
 /** For its owner. */
 export function openHand(open: OpenPart): OpenHand {
-  const plan = planOf(open), turn = Math.min(open.turn, plan.length - 1);
-  return { turn, turns: plan.length, place: plan[turn]!.place, fixed: onBoard(open.before) };
+  const plan = planOf(open), turn = Math.min(open.turn, plan.length - 1), { place, least } = turnNow(plan, turn, placedCount(open.before), []);
+  return { turn, turns: plan.length, place, least, fixed: onBoard(open.before) };
 }

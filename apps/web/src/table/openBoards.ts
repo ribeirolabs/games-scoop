@@ -86,11 +86,11 @@ export function drawOpenSeat(stage: Stage, r: Rect, seat: OpenSeat, { turn, deal
     miniCard(stage, card, -g.w / 2, -g.h / 2, g.w, g.h);
     c.restore();
   });
-  if (gone) { c.globalAlpha = 0.45; stage.box(r.x, r.y + g.head, r.w, r.h - g.head, '#1d1428'); c.globalAlpha = 1; }
-  if (view.fantasy) {
+  if (gone || view.gaveUp) { c.globalAlpha = 0.45; stage.box(r.x, r.y + g.head, r.w, r.h - g.head, '#1d1428'); c.globalAlpha = 1; }
+  if (view.fantasy || view.gaveUp) {
     const at = r.x + r.w / 2, mid = r.y + g.head + (r.h - g.head) / 2, s = Math.min(22, r.w / 6);
     stage.box(at - s * 2.5, mid - s * 0.65, s * 5, s * 1.3, COL.night);
-    stage.text(text.open.fantasyland, at, mid + 1, s, COL.lit);
+    stage.text(view.gaveUp ? text.showdown.foul : text.open.fantasyland, at, mid + 1, s, view.gaveUp ? COL.coral : COL.lit);
   }
   c.restore();
 }

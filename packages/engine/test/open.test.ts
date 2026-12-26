@@ -1,7 +1,7 @@
-import { DEFAULT_SETTINGS, earnsFantasy, emptySpots, isLegalTurn, placedCount, settle, type Entry } from '@scoop/rules';
+import { DEFAULT_SETTINGS, earnsFantasy, emptySpots, isLegalTurn, OPEN_WITH_FRIENDS, placedCount, settle, type Entry } from '@scoop/rules';
 import { parseCards, type Card } from 'poker-hands';
 import { describe, expect, test } from 'vitest';
-import { GRACE_MS, readSettings, restoreTable, type Table } from '../src/index.ts';
+import { GRACE_MS, readMessage, readSettings, restoreTable, type Table } from '../src/index.ts';
 import { Host, placeTurn, setTurn } from './harness.ts';
 
 const open = (more: object = {}, seed = 1) => new Host({ open: true, turn: 30, ...more }, seed);
@@ -67,7 +67,7 @@ describe('open face', () => {
 
   test('refuses moved cards, too few, too many and cards to come. Out of turn or late is quietly nothing', () => {
     const h = open().start(2), round = 1, first = placeTurn(h, 1);
-    expect(setTurn(h, 1, first.with(12, null).with(0, null)).error).toBe('bad-message');
+    expect(setTurn(h, 1, first.map((c, i) => (i < 2 ? c : null))).error).toBe('bad-message');
     setTurn(h, 1, first);
     const was = h.stored;
     expect(h.say(1, { type: 'set', round, spots: first, turn: 1 }).error).toBeNull(); // not their turn
@@ -140,6 +140,69 @@ describe('open face', () => {
   });
 });
 
+describe('the first five', () => {
+  test('three may do. The others are gone for good, unseen, and later turns take all three instead', () => {
+    const h = open().start(2), five = h.view(1).hand!.dealt, three = emptySpots().with(0, five[0]!).with(3, five[1]!).with(8, five[2]!);
+    expect(setTurn(h, 1, three.with(8, null)).error).toBe('bad-message');
+    expect(setTurn(h, 1, three).error).toBeNull();
+    expect(h.view(1).hand).toMatchObject({ dealt: five.slice(0, 3), open: { turn: 1, least: 2, place: 3 } });
+    for (const i of [0, 1]) for (const c of five.slice(3)) expect(JSON.stringify(h.view(i))).not.toContain(c);
+    setTurn(h, 0);
+    const now = h.view(1).hand!.dealt.slice(3), two = three.with(9, now[0]!).with(10, now[1]!);
+    expect(setTurn(h, 1, two.with(11, five[3]!)).error).toBe('bad-message'); // gone is gone
+    expect(setTurn(h, 1, two).error).toBeNull(); // not made up yet
+    setTurn(h, 0); setTurn(h, 1, placeTurn(h, 1, undefined, 2)); setTurn(h, 0);
+    expect(h.view(1).hand!.open).toMatchObject({ turn: 3, least: 3, place: 3 }); // now it has to be
+    expect(setTurn(h, 1, placeTurn(h, 1, undefined, 2)).error).toBe('bad-message');
+    expect(playOut(h)).toEqual([1, 0, 1, 0]);
+    expect(h.table.showdown!.rows.map((r) => r!.flat().length)).toEqual([13, 13]);
+  });
+  test('four players need all five', () => {
+    const h = open().start(4);
+    expect(h.view(1).hand!.open).toMatchObject({ least: 5, place: 5 });
+    expect(setTurn(h, 1, placeTurn(h, 1, undefined, 4)).error).toBe('bad-message');
+  });
+});
+
+describe('giving up', () => {
+  test('a foul at once, in your turn or not, for good, and the others go on', () => {
+    const h = open().start(3), give = (seat: number) => h.say(seat, { type: 'give-up', round: 1 });
+    give(1); // in their turn
+    expect(h.table.turn).toBe(2);
+    expect(h.view(0).seats[1]).toMatchObject({ gaveUp: true, set: true });
+    const five = h.view(2).hand!.dealt;
+    setTurn(h, 2, emptySpots().with(0, five[0]!).with(1, five[1]!).with(2, five[2]!));
+    give(2); // not in their turn
+    expect(h.view(2).hand!.dealt).toHaveLength(3);
+    expect(h.table.turn).toBe(0);
+    const was = h.stored;
+    give(1);
+    h.say(1, { type: 'edit', round: 1 });
+    expect(h.stored).toBe(was);
+    expect(playOut(h)).toEqual([0, 0, 0, 0, 0]);
+    const { rows, result } = h.table.showdown!;
+    expect(rows.map(Boolean)).toEqual([true, false, false]);
+    expect(result.players.slice(1)).toMatchObject([{ status: 'foul' }, { status: 'foul' }]);
+    expect(result.pairs[1]![2]).toMatchObject({ foul: 0, total: 0 });
+  });
+  test('leaving afterwards does not undo it, and a round everyone gave up is over', () => {
+    const h = open().start(3);
+    h.say(1, { type: 'give-up', round: 1 });
+    h.say(1, { type: 'leave' });
+    playOut(h);
+    expect(h.table.showdown!.result.players[1]).toMatchObject({ status: 'foul' });
+    const two = open().start(2);
+    for (const i of [0, 1]) two.say(i, { type: 'give-up', round: 1 });
+    expect(two.table.phase).toBe('showdown');
+    expect(two.table.showdown!.result.players.map((p) => p.points)).toEqual([0, 0]);
+  });
+  test('means nothing in the closed game', () => {
+    const h = new Host().start(2), was = h.stored;
+    expect(h.say(0, { type: 'give-up', round: 1 }).error).toBeNull();
+    expect(h.stored).toBe(was);
+  });
+});
+
 describe('Fantasyland', () => {
   const QUEENS = 'Qc Qs 2c 5h 5d 8c 9d 9h Ks Kh Kd 4s 4d', PLAIN = '3c 4c 6c Jh Jd 7s 8s 9s Ac Ad 7d 8d 9c';
   /** Seat 0 of two goes to Fantasyland for round 2. */
@@ -188,6 +251,16 @@ describe('Fantasyland', () => {
   });
 });
 
+describe('until Igor says yes', () => {
+  const settings = { ...DEFAULT_SETTINGS, open: true };
+  test('no table can be set to open face', () => {
+    expect(OPEN_WITH_FRIENDS).toBe(false); // turning it on is a decision: change this with it
+    expect(readSettings(settings)).toBeNull();
+    expect(readMessage(JSON.stringify({ type: 'settings', settings }))).toBeNull();
+    expect(readSettings(DEFAULT_SETTINGS)).toEqual(DEFAULT_SETTINGS);
+  });
+});
+
 describe('older games', () => {
   test('one that does not know open face cannot sit down there, and keeps the host from switching to it', () => {
     const hello = (h: Host) => h.run({ type: 'message', seat: null, message: { type: 'hello', version: 1, token: null, name: 'Old', face: 'teo' } });
@@ -202,8 +275,8 @@ describe('older games', () => {
   test('settings without it mean the closed game, and a stored table goes on', () => {
     const { open: _, turn: __, ...older } = DEFAULT_SETTINGS;
     expect(readSettings(older)).toEqual(DEFAULT_SETTINGS);
-    for (const turn of [0, 14, 31, 95, '30', null]) expect(readSettings({ ...older, open: true, turn })).toBeNull();
-    expect(readSettings({ ...older, open: 'yes' })).toBeNull();
+    for (const turn of [0, 14, 31, 95, '30', null]) expect(readSettings({ ...older, open: true, turn }, true)).toBeNull();
+    expect(readSettings({ ...older, open: 'yes' }, true)).toBeNull();
     const h = new Host().start(2), t = JSON.parse(h.stored) as Table;
     Object.assign(t, { settings: older });
     expect(restoreTable(t)!.settings).toEqual(DEFAULT_SETTINGS);
@@ -223,12 +296,13 @@ describe('random matches', () => {
       else if (chance(2)) h.drop(me);
       else if (chance(1) && chance(40)) h.say(me, { type: 'leave' });
       else if (t.phase !== 'arranging') h.next(me);
+      else if (s.hand && !s.hand.set && chance(1)) h.say(me, { type: 'give-up', round: t.round });
       else if (s.hand && !s.hand.set && (t.turn === me || s.hand.open!.fantasy)) {
         // Sometimes queens and aces on top, so that Fantasyland comes up.
-        const { fixed } = h.view(me).hand!.open!, high = s.hand.dealt.filter((c) => !fixed.includes(c)).sort((a, b) => 'AKQ'.includes(b[0]!) ? 1 : 'AKQ'.includes(a[0]!) ? -1 : 0);
-        const spots = [...s.hand.open!.before], { place } = h.view(me).hand!.open!, free = spots.flatMap((c, k) => (c ? [] : [k]));
+        const { fixed, place, least } = h.view(me).hand!.open!, high = s.hand.dealt.filter((c) => !fixed.includes(c)).sort((a, b) => 'AKQ'.includes(b[0]!) ? 1 : 'AKQ'.includes(a[0]!) ? -1 : 0);
+        const spots = [...s.hand.open!.before], n = least + h.random(place - least + 1), free = spots.flatMap((c, k) => (c ? [] : [k]));
         if (chance(50)) free.reverse();
-        for (const c of high.slice(0, place)) spots[free.shift()!] = c;
+        for (const c of high.slice(0, n)) spots[free.shift()!] = c;
         if (chance(80)) expect(setTurn(h, me, spots).error).toBeNull();
         else h.say(me, { type: 'arrange', round: t.round, spots: spots.map((c, k) => (s.hand!.open!.before[k] ? c : chance(50) ? null : c)), turn: h.view(me).hand!.open!.turn });
       }
@@ -241,14 +315,14 @@ describe('random matches', () => {
         });
         const all = now.seats.flatMap((p) => p.hand?.open?.cards ?? []);
         expect(new Set(all).size).toBe(all.length);
-        for (const p of now.seats) if (p.hand) expect(isLegalTurn(p.hand.spots, p.hand.open!.before, p.hand.dealt.filter((c) => !p.hand!.open!.before.includes(c)))).toBe(true);
+        for (const p of now.seats) if (p.hand) expect(isLegalTurn(p.hand.spots, p.hand.open!.before, { now: p.hand.dealt.filter((c) => !p.hand!.open!.before.includes(c)), place: 13, least: 0 })).toBe(true);
         expect(now.turn === null || now.seats.find((p) => p.seat === now.turn)!.away === false).toBe(true);
         expect(now.deadline).toBeGreaterThan(h.now - GRACE_MS);
       }
       const { showdown: end } = now;
       if (end && now.round > settled) {
         settled = now.round;
-        const entries = end.rows.map((rows, k): Entry => (rows ? { status: 'played', rows } : { status: end.result.players[k]!.status as 'sat-out' }));
+        const entries = end.rows.map((rows, k): Entry => (rows ? { status: 'played', rows } : { status: end.result.players[k]!.status === 'foul' ? 'gave-up' : 'sat-out' }));
         expect(end.result).toEqual(settle(entries));
         expect(end.result.players.some((p) => p.status === 'out-of-time')).toBe(false);
         if (now.round < 5) for (const [k, rows] of end.rows.entries()) if (rows && earnsFantasy(rows, true) && earnsFantasy(rows, false)) expect(end.fantasy).toContain(end.seats[k]);

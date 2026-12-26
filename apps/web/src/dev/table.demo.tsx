@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { DECK, shuffle, type Card } from 'poker-hands';
 import type { SeatView } from '@scoop/protocol';
-import { emptySpots, OPEN_TURNS, type Spots } from '@scoop/rules';
+import { emptySpots, OPEN_TURNS, turnNow, type Spots } from '@scoop/rules';
 import { changeSettings, useSettings } from '../settings.ts';
 import { ArrangeScreen } from '../table/ArrangeScreen.tsx';
 
@@ -10,6 +10,7 @@ import { ArrangeScreen } from '../table/ArrangeScreen.tsx';
  * `cards=15` or 17 deals more than are placed.
  * `open=1` to 5 is that turn of open face, `open=14` Fantasyland. `state=full` has that turn's cards down.
  * `from=12`, 110 or 178 is where the button begins with special cards in the corner. `total=-128` is your points with friends.
+ * `out=2`: two of the first five were thrown away.
  * Alone there is no clock, so no last10 or last5. `first` is a first run, without records. `bare` hides the strip of switches, for screenshots.
  */
 const query = new URLSearchParams(location.hash.split('?')[1]);
@@ -42,12 +43,12 @@ function start(others: number, two: boolean, state: State) {
 /** Open face: turns before this one are on the board. */
 function openAt(turn: number, full: boolean) {
   const spots = emptySpots(), order = [8, 9, 3, 4, 0, 10, 5, 11, 1, 12, 6, 7, 2], rest = [...EXAMPLE, ...SECOND];
-  if (turn > 5) return { boards: [spots] as [Spots], dealt: rest.slice(0, 14), open: { turn: 0, turns: 1, place: 13, fixed: [], fantasy: true } };
-  const { deal, place } = OPEN_TURNS.pineapple[turn - 1]!, before = turn === 1 ? 0 : 5 + (turn - 2) * 2;
+  if (turn > 5) return { boards: [spots] as [Spots], dealt: rest.slice(0, 14), open: { turn: 0, turns: 1, place: 13, least: 13, fixed: [], fantasy: true } };
+  const plan = OPEN_TURNS.pineapple, { deal } = plan[turn - 1]!, before = turn === 1 ? 0 : 5 + (turn - 2) * 2 - Number(query.get('out') ?? 0);
   for (const i of order.slice(0, before)) spots[i] = EXAMPLE[(i + 5) % 13]!;
-  const fixed = spots.filter((c) => c !== null), now = rest.filter((c) => !fixed.includes(c)).slice(-deal);
+  const fixed = spots.filter((c) => c !== null), now = rest.filter((c) => !fixed.includes(c)).slice(-deal), { place, least } = turnNow(plan, turn - 1, before, now);
   if (full) order.slice(before, before + place).forEach((i, k) => { spots[i] = now[k]!; });
-  return { boards: [spots] as [Spots], dealt: [...fixed, ...now], open: { turn: turn - 1, turns: 5, place, fixed, fantasy: false } };
+  return { boards: [spots] as [Spots], dealt: [...fixed, ...now], open: { turn: turn - 1, turns: 5, place, least, fixed, fantasy: false } };
 }
 
 /** Friends' boards for that turn. The last one is in Fantasyland with `&fantasy=1`. `wait=1` makes it the first friend's turn. */

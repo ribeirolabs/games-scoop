@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { devices, expect, test } from '@playwright/test';
-import { emptySpots, FILL_ORDER, finishTurn, isLegalTurn, type Spots } from '@scoop/rules';
+import { DEFAULT_SETTINGS, FILL_ORDER, finishTurn, type Spots } from '@scoop/rules';
 import type { TableView } from '@scoop/protocol';
 import { createTestHarness } from 'wrangler';
 import { en } from '../web/src/text/en.ts';
@@ -9,7 +9,7 @@ import { wire, type Wire } from './wire.ts';
 
 /** Open face on the real server: three people, a phone, a small phone and a computer. `Player` reads every message for cards that are not theirs. */
 const { defaultBrowserType: _, ...phone } = devices['iPhone 13'], { menus } = en, t = en.open;
-const server = createTestHarness({ workers: [{ configPath: fileURLToPath(new URL('../server/wrangler.jsonc', import.meta.url)), vars: { ALLOWED_ORIGINS: '*' } }] });
+const server = createTestHarness({ workers: [{ configPath: fileURLToPath(new URL('../server/wrangler.jsonc', import.meta.url)), vars: { ALLOWED_ORIGINS: '*', OPEN_WITH_FRIENDS: 'test' } }] });
 let wires: Wire[] = [], players: Player[] = [];
 test.beforeAll(async () => {
   const port = Number((await server.listen()).url.port);
@@ -57,16 +57,16 @@ test('three play a round one after another, through a missed clock and lost sign
   const [igor, marina, bia] = players as [Player, Player, Player];
 
   await test.step('a table for open face', async () => {
+    // Not in the menus yet. The server of this test lets one be made.
     await igor.page.goto(`${igor.wire.url}#/new`);
     await igor.nameYourself();
     await igor.button(menus.who.next).click();
-    await igor.page.getByRole('radio', { name: menus.table.openFace }).check();
-    await expect(igor.page.getByText(t.formSay(4))).toBeVisible();
-    await expect(igor.page.getByRole('spinbutton', { name: menus.table.turn })).toHaveAttribute('aria-valuenow', '30');
-    await igor.page.getByRole('group', { name: menus.table.seats }).getByRole('radio', { name: '3', exact: true }).check();
-    await expect(igor.page.getByText(t.formSay(3))).toBeVisible();
-    await igor.button(menus.table.create).click();
-    const code = await igor.page.locator('.code-big').innerText();
+    await expect(igor.button(menus.table.create)).toBeVisible();
+    await expect(igor.page.getByRole('radio', { name: menus.table.openFace })).toHaveCount(0);
+    const code = await igor.page.evaluate(async (settings) => ((await (await fetch('/api/tables', { method: 'POST', body: JSON.stringify({ settings }) })).json()) as { code: string }).code, { ...DEFAULT_SETTINGS, open: true, seats: 3 });
+    await igor.page.goto(`${igor.wire.url}#/t/${code}`);
+    await igor.button(menus.join.sit).click();
+    await igor.sees('a seat', (v) => v.seats.length === 1);
     for (const p of [marina, bia]) {
       await p.page.goto(`${p.wire.url}#/t/${code}`);
       await p.nameYourself();
@@ -83,7 +83,7 @@ test('three play a round one after another, through a missed clock and lost sign
   await test.step('turn 1: left of the dealer first, and a set turn is on everyone’s screen', async () => {
     await marina.sees('the first turn', (v) => v.open?.turn === 1 && v.open.dealer === 0, 60_000);
     await expect(igor.page.locator('.tb-status').first()).toContainText(t.turnOf('Marina'));
-    await expect(igor.button(t.set(5))).toBeDisabled();
+    await expect(igor.page.locator('.tb-set')).toBeDisabled();
     expect(igor.view.hand!.dealt).toEqual([]);
     await takeTurn(marina);
     await igor.sees('Marina’s five', () => igor.seat('Marina').placed === 5);
@@ -96,7 +96,7 @@ test('three play a round one after another, through a missed clock and lost sign
     await marina.sees('her turn', mine);
     const before = [...boardOf(marina, marina)] as Spots, dealt = marina.view.hand!.dealt.filter((c) => !before.includes(c));
     await igor.sees('seven of Marina', () => igor.seat('Marina').placed === 7, 45_000);
-    expect(boardOf(igor, marina)).toEqual(finishTurn(before, before, dealt, 2));
+    expect(boardOf(igor, marina)).toEqual(finishTurn(before, { now: dealt, place: 2, least: 2 }));
     await takeTurn(bia);
     await takeTurn(igor);
   });
@@ -134,12 +134,21 @@ test('three play a round one after another, through a missed clock and lost sign
     await igor.page.touchscreen.tap(box.width / 2, box.height / 2);
   });
 
+  await test.step('Bia gives up when it is not her turn, and the others go on without her', async () => {
+    await bia.button(menus.game.menu).click();
+    await bia.button(t.giveUp).click();
+    await igor.sees('that Bia gave up', () => !!igor.seat('Bia').gaveUp);
+    await bia.button(menus.game.menu).click();
+    await expect(bia.button(t.giveUp)).toHaveCount(0);
+    await bia.button(menus.game.goOn).click();
+  });
+
   await test.step('the last turns, the showdown and the next round', async () => {
-    for (let turn = 0; turn < 2; turn++) for (const p of [marina, bia, igor]) await takeTurn(p);
+    for (let turn = 0; turn < 2; turn++) for (const p of [marina, igor]) await takeTurn(p);
     for (const p of players) await p.sees('the showdown', (v) => v.phase === 'showdown', 30_000);
-    const { rows } = igor.view.showdown!;
-    expect(rows.map((r) => r!.flat().length)).toEqual([13, 13, 13]);
-    expect(isLegalTurn(rows[1]!.flat(), emptySpots(), rows[1]!.flat(), 13)).toBe(true);
+    const { rows, result } = igor.view.showdown!;
+    expect(rows.map((r) => r?.flat().length)).toEqual([13, 13, undefined]);
+    expect(result.players[2]!.status).toBe('foul');
     await Promise.all(players.map((p) => p.next(1)));
     await igor.sees('round 2, with Marina dealing', (v) => v.round === 2 && v.open?.dealer === 1, 90_000);
     for (const p of players) expect(p.problems, p.name).toEqual([]);

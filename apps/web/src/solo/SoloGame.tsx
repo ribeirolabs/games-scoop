@@ -23,7 +23,7 @@ export function SoloGame({ mode, cards, onHome, onMenu }: SoloProps) {
       <ArrangeScreen
         dealId={deal.id}
         dealt={open ? [...fixed, ...open.now] : deal.dealt}
-        open={open ? { turn: open.turn, turns: open.turns, place: open.place, fixed, fantasy: inFantasy(run) } : undefined}
+        open={open ? { turn: open.turn, turns: open.turns, place: open.place, least: open.least, fixed, fantasy: inFantasy(run) } : undefined}
         boards={deal.boards as [Spots] | [Spots, Spots]}
         hand={deal.hand}
         deadline={null}
@@ -41,7 +41,7 @@ export function SoloGame({ mode, cards, onHome, onMenu }: SoloProps) {
         }}
         onArrange={(boards) => moveCards(game, deal.id, boards)}
         onHand={(hand) => moveHand(game, deal.id, hand)}
-        onSet={(boards) => (open && open.turn + 1 < open.turns ? setTurn(game, deal.id, boards[0]!) : setHand(game, deal.id, boards))}
+        onSet={(boards) => (open && !open.last ? setTurn(game, deal.id, boards[0]!) : setHand(game, deal.id, boards))}
         onMenu={onMenu}
       />
     );

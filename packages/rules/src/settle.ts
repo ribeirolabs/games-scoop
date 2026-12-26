@@ -8,6 +8,8 @@ export type Entry =
   | { status: 'played'; rows: Rows }
   /** Connected, but the clock ended with cards in hand. Counts as a foul. */
   | { status: 'out-of-time' }
+  /** Open face: ended their hand themselves. A foul, with no rows to show for it. */
+  | { status: 'gave-up' }
   /** Lost signal with cards missing. No points either way. */
   | { status: 'sat-out' };
 
@@ -37,7 +39,7 @@ export interface RoundResult {
 /** Score a round. Points always add up to 0. */
 export function settle(entries: readonly Entry[], { bonuses = true }: { bonuses?: boolean } = {}): RoundResult {
   const sides = entries.map((entry) => {
-    const status: PlayerResult['status'] = entry.status === 'played' && isFoul(entry.rows) ? 'foul' : entry.status;
+    const status: PlayerResult['status'] = entry.status === 'gave-up' || (entry.status === 'played' && isFoul(entry.rows)) ? 'foul' : entry.status;
     const clean = entry.status === 'played' && status === 'played';
     return {
       status,

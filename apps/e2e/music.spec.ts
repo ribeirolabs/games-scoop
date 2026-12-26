@@ -63,7 +63,7 @@ async function browserFor(browser: Browser): Promise<{ context: BrowserContext; 
 async function playAlone(page: Page): Promise<void> {
   await page.locator('a[href="#/alone"]').first().click();
   await page.locator('a[href^="#/alone/one/"]').click();
-  await expect(button(page, en.arrange.fill)).toHaveAttribute('aria-disabled', 'false');
+  await expect(button(page, en.arrange.fill)).toBeEnabled();
 }
 async function settingsInGame(page: Page): Promise<void> {
   await button(page, en.menus.game.menu).click();
@@ -88,7 +88,7 @@ test('alone: from the deal, over the next hand, with every combination of the sw
   await button(page, en.arrange.set).click();
   await expect(page.locator('.result.done')).toBeVisible();
   await page.locator('.btn.next').click();
-  await expect(button(page, en.arrange.fill)).toHaveAttribute('aria-disabled', 'false');
+  await expect(button(page, en.arrange.fill)).toBeEnabled();
   await heard(page, { made: 1, started: 1 });
 
   await settingsInGame(page);
