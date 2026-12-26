@@ -176,6 +176,12 @@ describe('runs with special cards', () => {
     expect(doubled(-10, 'foul')!.done[0]!.points).toBe(-10);
     for (const odd of [doubled(2, 'played'), doubled(-10, 'played'), doubled(4, 'foul')]) expect(odd).toBeNull();
   });
+  it('marks of its own go with version 2, so that a game that does not know them leaves the run alone', () => {
+    const r = special('a', 5), own = { ...r, version: 2, sleeve: { ...r.sleeve!, marks: [35, 80, 140] } } satisfies Run;
+    expect(readRun(JSON.parse(JSON.stringify(own)))).toEqual(own);
+    expect(readRun(r)).toEqual(r);
+    for (const odd of [{ ...own, version: 1 }, { ...r, version: 2 }, { ...run('b', 1), version: 2 }, ...[[], [35, 35], [0, 5], [80, 35], ['35'], 35].map((marks) => ({ ...own, sleeve: { ...own.sleeve, marks } }))]) expect(readRun(odd)).toBeNull();
+  });
   it('nothing odd gets in', () => {
     const r = special('a', 5), s = r.sleeve!;
     const { sleeve: _, ...none } = r;
@@ -183,7 +189,7 @@ describe('runs with special cards', () => {
       { ...r, deal: { ...r.deal, out: [r.deal!.dealt[0]] } }, { ...r, deal: { ...r.deal, dealt: DECK.slice(0, 16) } }]) expect(readRun(odd)).toBeNull();
     expect(readSave({ ...NOTHING, runs: { a: at(1, r) } })).toBeNull(); // never among the others
     // One that cannot be read, from a newer game perhaps, leaves the rest of what was sent alone.
-    expect(readSave({ ...NOTHING, hands: { abcd1234: 24 }, sleeves: { a: at(1, r), b: { at: 1, run: { ...r, id: 'b', version: 2 } } } })).toEqual(some({ hands: { abcd1234: 24 }, sleeves: { a: at(1, r) } }));
+    expect(readSave({ ...NOTHING, hands: { abcd1234: 24 }, sleeves: { a: at(1, r), b: { at: 1, run: { ...r, id: 'b', version: 3 } } } })).toEqual(some({ hands: { abcd1234: 24 }, sleeves: { a: at(1, r) } }));
   });
   it('a copy from before them has none, and takes none away', () => {
     const { sleeves: _, ...old } = some({ hands: { abcd1234: 24 } }), read = readSave(old)!;

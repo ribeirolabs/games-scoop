@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { hasSpecials, marksFor, withMore, type Spots } from '@scoop/rules';
+import { withMore, type Spots } from '@scoop/rules';
 import type { SoloProps, TableSleeve } from '../contracts.ts';
 import { sideOf, useHeldSize } from '../sleeve/Held.tsx';
 import { WinScreen } from '../sleeve/WinScreen.tsx';
@@ -9,7 +9,7 @@ import { againWith, clearRun, endRun, keepSpecial, moveCards, moveHand, nextHand
 import { ResultScreen } from './ResultScreen.tsx';
 import { bestOf, inFantasy, isOpen, lengthOf, openTurn, paidOf, streakOf, totalOf, unitOf } from './run.ts';
 import { RunEndScreen } from './RunEndScreen.tsx';
-import { lastTurnOf, leftOutOf, pickedOf, tableId, useOf } from './sleeve.ts';
+import { lastTurnOf, leftOutOf, marksOf, pickedOf, tableId, useOf } from './sleeve.ts';
 
 /** How the table comes back after winning a special card: whether one falls into the corner. null when it was not away. */
 type Won = { fresh: boolean } | null;
@@ -23,7 +23,7 @@ export function SoloGame({ mode, cards, onHome, onMenu }: SoloProps) {
   useEffect(() => openRun(game), [game]);
 
   if (!run) return null;
-  const { deal, sleeve } = run, win = sleeve?.win, total = totalOf(run), marks = hasSpecials(mode) ? marksFor(mode, cards) : [];
+  const { deal, sleeve } = run, win = sleeve?.win, total = totalOf(run), marks = marksOf(run);
   if (deal || win) {
     const open = openTurn(run), best = bestOf(mode, records), fixed = open?.before.filter((c) => c !== null) ?? [];
     const special: TableSleeve | undefined = sleeve && {

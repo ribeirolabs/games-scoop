@@ -59,6 +59,8 @@ export interface Sleeve {
   step: number;
   /** As they lie in the corner. */
   held: Special[];
+  /** The points at which a card is won, as they were when the run began. Without them it is from before they could change. */
+  marks?: readonly number[];
   /** How many marks were passed. None is passed twice. */
   passed: number;
   /** Two more was played: the next hand is larger. */
@@ -68,7 +70,8 @@ export interface Sleeve {
 }
 /** When this changes in a way older games would get wrong, raise `version`: they leave such a run alone. */
 export interface Run {
-  version: 1;
+  /** 2 is a run with marks of its own: a game that does not know them would go on with others. */
+  version: 1 | 2;
   id: string;
   mode: Mode;
   cards: Cards;

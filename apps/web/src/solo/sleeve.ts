@@ -1,5 +1,5 @@
 import type { Card } from 'poker-hands';
-import { emptySpots, freshDeal, leftOut, marksFor, rewind, SLEEVE, slip, SWAPS, takeBack, type OpenHandNow, type Special, type SpecialMode } from '@scoop/rules';
+import { emptySpots, freshDeal, leftOut, firstMarksFor, rewind, SLEEVE, slip, SWAPS, takeBack, type OpenHandNow, type Special, type SpecialMode } from '@scoop/rules';
 import { deal, isFouled, isLast, lengthOf, openHand, openTurn, planOf, totalOf, type Run, type Sleeve } from './run.ts';
 
 /**
@@ -97,12 +97,15 @@ export function tryAgain(run: Run, at: number): Run {
   });
 }
 
+/** Where this run wins a card. It keeps the marks it began with, whatever they are for a new one. */
+export const marksOf = ({ mode, cards, sleeve }: Run): readonly number[] => sleeve ? sleeve.marks ?? firstMarksFor(mode as SpecialMode, cards) : [];
+
 export interface Chance { offer(): (Special | null)[]; shuffled(): readonly Card[] }
 /** On to the next hand, or first to the cards of a mark that was passed. One mark after the other. */
 export function goOn(run: Run, chance: Chance): Run {
   const { sleeve } = run;
   if (!sleeve || run.deal || sleeve.win || isLast(run)) return run;
-  const mark = marksFor(run.mode as SpecialMode, run.cards)[sleeve.passed];
+  const mark = marksOf(run)[sleeve.passed];
   return mark !== undefined && totalOf(run) >= mark ? change(run, { passed: sleeve.passed + 1, win: { offered: chance.offer(), picked: null } }) : deal(run, chance.shuffled());
 }
 /** Turns one over. There is no other try. */

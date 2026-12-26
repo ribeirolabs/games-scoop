@@ -23,9 +23,9 @@ In places other than the back room, a thing is painted at the top right of the t
 - **Open face:** the same table, with "Set cards". Give up is in the menu, asked for by Igor in another session, so the bottom left stays free.
 
 ## The meter
-- It lies on the table's top edge, 15 high, the fill 8 high in `--gold` with a lit line on top. It shows the run's points, from 0 to 75, to scale.
-- Marks at 20, 45 and 75 (to be tuned): plates of 30 by 23 with the number. The next one has a gold rim, later ones a wooden rim. A passed one is gold with a small diamond instead of the number.
-- Past 75 it stays full.
+- It lies on the table's top edge, 15 high, the fill 8 high in `--gold` with a lit line on top. It shows the run's points, from 0 to the last mark, to scale.
+- Marks at 20, 45 and 75 in the pictures; the real ones are under "Decided while building". Plates of 30 by 23 with the number. The next one has a gold rim, later ones a wooden rim. A passed one is gold with a small diamond instead of the number.
+- Past the last mark it stays full.
 - Online the edge is the clock. Alone there is no clock, so the two never meet.
 - Only in runs with special cards. Otherwise the edge is plain wood.
 
@@ -128,7 +128,8 @@ The same corner, meter, pick and taps. Only these four and the blank come up the
 ## Decided while building
 - Two more goes up to 17 cards, so with 17 it does not come up.
 - After Double or nothing "×2" stands beside the line.
-- Marks for each number of cards: 12, 28 and 45 with 13, 20, 45 and 75 with 15, 30, 70 and 120 with 17. The meter runs to the last one.
+- Marks for each number of cards: 20, 45 and 80 with 13, 35, 80 and 140 with 15, 50, 120 and 200 with 17. The meter runs to the last one. See "The marks of One hand" below.
+- A run keeps the marks it began with. One from before they were raised goes on with the first ones: 12, 28 and 45, 20, 45 and 75, 30, 70 and 120.
 - Open face: 10, 25 and 40, streak included, not 20, 45 and 75 as in the pictures. Simulated: a player who fouls 1 hand in 9 makes about 65 in a run with the cards and passes them around hands 3, 5 and 7, the last one before the last hand in 80% of runs. One who fouls 1 in 5 makes 56 and gets there in 69%, one who fouls 1 in 4 makes 47 and gets there in 54%. 75 came before the last hand in 1 run in 10 to 5.
 - Two of the first five can be thrown away, so Lost and found can work from the second turn. With nothing left out it says "none left out". Cards that burned under Fresh deal cannot be found.
 - Whoever threw cards away early may put more down in a later turn, and that stays so after each of the four. Lost and found then gives one more card to choose from, never fewer to place.
@@ -136,6 +137,19 @@ The same corner, meter, pick and taps. Only these four and the blank come up the
 - The picked cards light up where they lie. They do not rise, so the row above stays in sight.
 - The cards left out take the place of the hand on a short phone, on a computer, and when there are four.
 - Beside special cards the line may say "1/5." for "Turn 1 of 5."
+
+## The marks of One hand
+From `marks.ts`, which plays whole runs with the special cards in them. For someone who plays well the first mark falls around hand 3, the second around 6, the third around 8 or 9 of 10, and in at least half of the runs the third is not reached in time. The first has to come in nearly every run of a weaker player.
+
+The good player finds the best arrangement two times in three and otherwise 60 to 95% of its points, and fouls 3 hands in 100. That was checked against one real run: with 15 cards and the old marks, 75 was passed on hand 5, and the simulated one does so on hand 5 as well. The weaker one makes 25 to 85% of the best and fouls 12 in 100.
+
+| Cards | Marks | Good player: hand | Reach the third | Weaker player: hand | Reach first, second, third |
+|---|---|---|---|---|---|
+| 13 | 20, 45, 80 | 3, 6, 8 | 43% | 5, 8, never | 98%, 33%, 0% |
+| 15 | 35, 80, 140 | 3, 6, 8 | 39% | 5, 8, never | 99%, 42%, 0% |
+| 17 | 50, 120, 200 | 3, 6, 9 | 50% | 5, 8, never | 100%, 33%, 0% |
+
+The hand is the middle one of the runs that got there. A mark passed on the last hand gives nothing, so it is not counted.
 
 ## Still open
 - **Second look after "Most possible":** the player knows how much was possible, not how. Drawn that way. Igor was asked whether it is too much help.

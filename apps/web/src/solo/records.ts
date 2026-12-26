@@ -244,7 +244,7 @@ function load(): void {
 /** Runs from when solo had a clock also hold a `deadline` and the time they were last `seen`. Both mean nothing now, however late it is. */
 function loadRun(game: Game): Run | null {
   const kept = readJson<Run & { seen?: number; deal: { deadline?: number } | null }>(runKey(game));
-  if (kept?.version !== 1 || kept.mode !== game.mode || !Array.isArray(kept.done) || !(kept.deal || kept.done.length) || hasSpecials(game.mode) !== !!kept.sleeve) return null;
+  if ((kept?.version !== 1 && kept?.version !== 2) || kept.mode !== game.mode || !Array.isArray(kept.done) || !(kept.deal || kept.done.length) || hasSpecials(game.mode) !== !!kept.sleeve) return null;
   const { seen: _, ...run } = kept;
   if (!run.deal) return { ...run, cards: game.cards };
   const { deadline: __, ...deal } = run.deal;

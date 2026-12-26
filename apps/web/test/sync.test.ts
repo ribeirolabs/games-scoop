@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { marksFor } from '@scoop/rules';
 import type { Game } from '../src/solo/run.ts';
+import { marksOf } from '../src/solo/sleeve.ts';
+import { LIVE_RUN, playOut } from './live-run.ts';
 import { Device, fakeServer } from './devices.ts';
 
 const GAME: Game = { mode: 'one', cards: 15 };
@@ -138,6 +141,23 @@ describe('from then on', () => {
     await settle(a, b);
     expect((await same(a, b)).runs).toEqual({});
     expect(await a.on((g) => g.readRecords(15).one.bestRun)).not.toBeNull();
+  });
+  it('a run with special cards keeps the marks it began with on both, also one from before they were raised', async () => {
+    const game: Game = { mode: 'sleeve', cards: 15 }, kept = 'scoop.solo.run.sleeve.15';
+    a.kept.set(kept, LIVE_RUN);
+    await a.open();
+    await linked();
+    const read = (d: Device) => d.on((g) => g.readRun(game)!);
+    expect(marksOf(await read(b))).toEqual([20, 45, 75]);
+    await b.on((g) => { later(); const { id, dealt } = g.readRun(game)!.deal!; g.setHand(game, id, [dealt.slice(0, 13)]); g.nextHand(game); });
+    await settle(b, a);
+    expect(await read(a)).toEqual(await read(b));
+    expect((await read(a)).sleeve).toMatchObject({ passed: 1, win: { picked: null } });
+    // The next one begins with the new marks, and has them on the other device too.
+    await b.on((g) => { later(); playOut(g, game); g.openRun(game); });
+    await settle(b, a);
+    const { id } = await read(b), there = (await a.look()).runs[id]!;
+    expect([there.version, there.sleeve!.marks]).toEqual([2, marksFor('sleeve', 15)]);
   });
   it('one run played on both while offline: the one that is further stays, and every hand counts', async () => {
     await linked();

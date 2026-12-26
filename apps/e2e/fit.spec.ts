@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { createServer, type ViteDevServer } from 'vite';
+import { SLEEVE } from '@scoop/rules';
 import { en } from '../web/src/text/en.ts';
 import { xpFor } from '../web/src/xp/xp.ts';
 
@@ -149,6 +150,12 @@ test('the names of the hands are no wider than the room for them', async ({ brow
   }, [...Object.values(en.arrange.made), en.cards.royalFlush]);
   expect(widest).toBeLessThanOrEqual(room);
   expect(widest).toBeGreaterThan(5); // or it is not the right font
+  // The marks on the edge, in plates of one width: the letters of three figures, as drawMeter in src/sleeve/meter.ts writes them.
+  const mark = await page.evaluate((marks) => {
+    const g = document.createElement('canvas').getContext('2d')!;
+    return Math.max(...marks.map((m) => { g.font = `${m > 99 ? 16 : 19}px 'Jersey 10'`; return g.measureText(String(m)).width; }));
+  }, Object.values(SLEEVE.marks).flatMap((of) => Object.values(of).flat()));
+  expect(mark).toBeLessThanOrEqual(24);
   await page.context().close();
 });
 
