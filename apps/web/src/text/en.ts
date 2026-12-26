@@ -114,6 +114,21 @@ export const en = {
     },
   },
 
+  /** Open face: a few cards at a time, and a placed card stays. */
+  open: {
+    set: (n: number) => (n === 1 ? 'Set card' : 'Set cards'),
+    turn: (n: number, of: number) => `Turn ${n} of ${of}.`,
+    fantasyland: 'Fantasyland',
+    tooMany: (n: number) => (n === 1 ? 'One too many' : `${n} too many`),
+    ready: (leftOut: number) => (leftOut === 0 ? 'Ready' : `Ready, ${leftOut} goes out`),
+    takeBack: 'Take back', askReset: 'Take them back?',
+    hintReset: 'Hold the table to take them back',
+    /** Under a hand that opens it. */
+    next: 'Next hand',
+    // Read aloud
+    areSet: 'Cards set', stays: (card: string) => `set, ${card}`, nextAloud: 'The next hand is in Fantasyland',
+  },
+
   /** Showdown, bonuses, scoop, foul. */
   showdown: {
     label: 'The showdown. Hold anywhere on the table to speed it up.',
@@ -279,7 +294,8 @@ export const en = {
       bestHand: 'Best hand', bestRun: 'Best run', bestRound: 'Best round', lastRun: 'Last run',
       cards: 'Cards for each hand',
       cardsSay: (cards: number) => `${cards === 13 ? 'You place all 13.' : `You place 13 and leave ${cards - 13} out.`} Each number has its own records.`,
-      reset: 'Reset solo records', resetAsk: 'Reset your solo records?', resetSay: 'Best hands, rounds and runs, with 13, 15 and 17 cards. This can’t be undone.',
+      openFace: 'Open face', openSay: (hands: number) => `5 cards, then 3 at a time: place 2, leave 1. ${hands} hands in a run.`, openShort: (hands: number) => `17 cards, ${hands} hands.`, openHow: 'How it works',
+      reset: 'Reset solo records', resetAsk: 'Reset your solo records?', resetSay: 'Best hands, rounds and runs, with 13, 15 and 17 cards, and in open face. This can’t be undone.',
       resetKeeps: 'A run in progress is kept.', keep: 'Keep them', resetYes: 'Reset',
       open: (cards: number) => `Your run with ${cards} cards is still open.`,
     },
@@ -290,6 +306,13 @@ export const en = {
         { title: 'Make three hands', say: '3 cards on top, 5 in the middle, 5 at the bottom. Each row has to beat the one above, or you foul.' },
         { title: 'Compare row by row', say: 'Win a row, win a point from that player. Win all three and that is a scoop: 3 more points. Strong hands pay a bonus.' },
       ],
+      which: 'The game', closed: 'All at once', open: 'Open face',
+      openSteps: [
+        { title: 'Five cards first', say: 'Place all five, in any row: 3 on top, 5 in the middle, 5 at the bottom. A card you have set stays where it is.' },
+        { title: 'Then three at a time', say: 'Place two and leave one out, four times. Then all 13 are down. Rows, fouls, points and bonuses are the same as ever.' },
+        { title: 'Fantasyland', say: 'Queens or better on top, and no foul: your next hand comes all at once, 14 cards for 13 spots. Three of a kind on top or four at the bottom, and you stay.' },
+      ],
+      comes: 'Three come', placed: 'two go down', out: 'one goes out',
       pair: 'Pair', straight: 'beaten by a straight', flush: 'beaten by a flush',
     },
     points: {

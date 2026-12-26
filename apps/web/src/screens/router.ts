@@ -1,26 +1,29 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { CARDS_OPTIONS, type Cards } from '@scoop/rules';
-import { codeFromPath } from '@scoop/player';
+import { codeFromPath, type Mode } from '@scoop/player';
 import { CODE_ALPHABET, CODE_LENGTH } from '@scoop/protocol';
 
 /** The pages of Settings. A new one also needs a line in `useLines`, in SettingsPage.tsx. */
 export const SETTINGS_PAGES = ['you', 'cards', 'place', 'sound'] as const;
 export type SettingsPageName = (typeof SETTINGS_PAGES)[number];
 
+const MODES: readonly Mode[] = ['one', 'two', 'open'];
 /** Routes live in the hash, because the site may run from a subfolder. */
 export type Route =
-  | { name: 'home' | 'new' | 'join' | 'how' | 'points' }
+  | { name: 'home' | 'new' | 'join' | 'points' }
+  | { name: 'how'; /** Open face, and not the closed game. */ open: boolean }
   | { name: 'settings'; /** null is the list. */ page: SettingsPageName | null }
   | { name: 'table'; code: string }
-  | { name: 'alone'; mode: 'one' | 'two' | null; /** null when the address does not say. */ cards: Cards | null };
+  | { name: 'alone'; mode: Mode | null; /** null when the address does not say. */ cards: Cards | null };
 
 export function parseRoute(hash: string): Route {
   const [name = '', part = '', more] = hash.replace(/^#?\/?/, '').split(/[?&]/)[0]!.split('/');
   switch (name) {
-    case 'new': case 'join': case 'how': case 'points': return { name };
+    case 'new': case 'join': case 'points': return { name };
+    case 'how': return { name, open: part === 'open' };
     case 'settings': return { name, page: SETTINGS_PAGES.find((p) => p === part) ?? null };
     case 't': return { name: 'table', code: part.toUpperCase() };
-    case 'alone': return { name, mode: part === 'one' || part === 'two' ? part : null, cards: CARDS_OPTIONS.find((n) => String(n) === more) ?? null };
+    case 'alone': return { name, mode: MODES.find((m) => m === part) ?? null, cards: CARDS_OPTIONS.find((n) => String(n) === more) ?? null };
     default: return { name: 'home' };
   }
 }

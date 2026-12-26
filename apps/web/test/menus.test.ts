@@ -20,6 +20,8 @@ describe('routes', () => {
     expect(parseRoute('#/t/K7Q2?x=1')).toEqual({ name: 'table', code: 'K7Q2' });
     expect(parseRoute('#/alone')).toEqual({ name: 'alone', mode: null, cards: null });
     expect(parseRoute('#/alone/two')).toEqual({ name: 'alone', mode: 'two', cards: null });
+    expect(parseRoute('#/alone/open')).toEqual({ name: 'alone', mode: 'open', cards: null });
+    expect(parseRoute('#/how/open')).toEqual({ name: 'how', open: true });
     expect(parseRoute('#/alone/two/17')).toEqual({ name: 'alone', mode: 'two', cards: 17 });
     expect(parseRoute('#/alone/one/52')).toEqual({ name: 'alone', mode: 'one', cards: null });
     expect(parseRoute('#/settings')).toEqual({ name: 'settings', page: null });

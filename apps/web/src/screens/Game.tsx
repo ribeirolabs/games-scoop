@@ -7,7 +7,7 @@ import { ShowdownScreen } from '../show/ShowdownScreen.tsx';
 import { StandingsScreen } from '../show/StandingsScreen.tsx';
 import { cardsFor, onSolo, readRun } from '../solo/records.ts';
 import { SoloGame } from '../solo/SoloGame.tsx';
-import { lengthOf } from '../solo/run.ts';
+import { lengthOf, unitOf, type Mode } from '../solo/run.ts';
 import { ArrangeScreen } from '../table/ArrangeScreen.tsx';
 import { text } from '../text/index.ts';
 import { Button, Dialog, useLanding } from '../ui/index.ts';
@@ -28,8 +28,8 @@ import { useTable } from './useTable.ts';
 /** From the deal to the last result. It plays on between hands. */
 const useMusic = (playing: boolean) => useEffect(() => (playing ? playMusic() : undefined), [playing]);
 
-export function Solo({ mode, cards: asked }: { mode: 'one' | 'two'; cards: Cards | null }) {
-  const [cards] = useState(() => asked ?? cardsFor(mode)), game = { mode, cards };
+export function Solo({ mode, cards: asked }: { mode: Mode; cards: Cards | null }) {
+  const [cards] = useState(() => (mode === 'open' ? null : asked) ?? cardsFor(mode)), game = { mode, cards };
   const [menu, setMenu] = useState(false);
   const [caught, setCaught] = useState(0);
   useMusic(true);
@@ -40,7 +40,7 @@ export function Solo({ mode, cards: asked }: { mode: 'one' | 'two'; cards: Cards
       <Overtaken game={game} onCatchUp={() => setCaught(caught + 1)} />
       {menu && run && (
         <GameMenu
-          heading={`${text.menus.alone[mode]}. ${text.solo.heading[mode](Math.max(1, run.done.length + (run.deal ? 1 : 0)), lengthOf(mode))}`} deadline={null}
+          heading={`${text.menus.alone[mode]}. ${text.solo.heading[unitOf(mode)](Math.max(1, run.done.length + (run.deal ? 1 : 0)), lengthOf(mode))}`} deadline={null}
           leave={text.menus.game.home} leaveSay={text.menus.game.soloKept} onLeave={home} onClose={() => setMenu(false)}
         />
       )}

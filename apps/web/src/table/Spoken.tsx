@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import type { SeatView } from '@scoop/protocol';
 import { ROW_INDEXES, rowOfSpot } from '@scoop/rules';
 import { signed, text } from '../text/index.ts';
-import type { Spot } from './arrangement.ts';
+import { isFixed, type Spot } from './arrangement.ts';
 import { CH, CW } from '../kit/index.ts';
 import { handXY, spotXY } from './layout.ts';
 import { cardName, spotName, type TableScene, type TableView } from './TableScene.ts';
@@ -23,7 +23,7 @@ export function Spoken({ scene, view, others }: { scene: TableScene; view: Table
 
   const boards: Key[][] = at ? cards.boards.map((spots, board) => (at.tabs && board !== view.board ? [] : spots.map((c, spot) => {
     const [x, y] = spotXY(at, board, spot);
-    return { id: `b${board}-${spot}`, target: { board, spot }, x, y, k: at.boardScale, label: say.spot(spotName(spot).split(' ')[0]!, Number(spotName(spot).split(' ')[1]), c && cardName(c)), picked: !!c && view.selected.includes(c) };
+    return { id: `b${board}-${spot}`, target: { board, spot }, x, y, k: at.boardScale, label: say.spot(spotName(spot).split(' ')[0]!, Number(spotName(spot).split(' ')[1]), c && (isFixed(cards, c) ? text.open.stays(cardName(c)) : cardName(c))), picked: !!c && view.selected.includes(c) };
   }))) : [];
   const hand: Key[] = at ? cards.hand.map((c, i) => {
     const [x, y] = handXY(at, i, cards.hand.length);
@@ -41,6 +41,13 @@ export function Spoken({ scene, view, others }: { scene: TableScene; view: Table
     const to = hand.length && !view.complete ? card(hand.at(-1)!.id) : document.querySelector<HTMLElement>('.tb-set:enabled') ?? card(all[0]?.id ?? '');
     to?.focus();
   });
+
+  // Open face: the next cards are here, and the button that set the last ones is dark.
+  const { deal } = view;
+  useEffect(() => {
+    const now = document.activeElement;
+    if (deal > 1 && phase === 'play' && (now === document.body || now?.classList.contains('tb-set'))) card('h0')?.focus({ preventScroll: true });
+  }, [deal, phase]);
 
   if (!at) return null;
   const go = (id: string) => card(id)?.focus();

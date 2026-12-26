@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import { DECK, shuffle, type Card } from 'poker-hands';
 import type { SeatView } from '@scoop/protocol';
-import { emptySpots, type Spots } from '@scoop/rules';
+import { emptySpots, OPEN_TURNS, type Spots } from '@scoop/rules';
 import { changeSettings, useSettings } from '../settings.ts';
 import { ArrangeScreen } from '../table/ArrangeScreen.tsx';
 
 /**
  * `#/dev/table?others=3&two=1&state=last10&bare=1`. States: deal, play, full, wait, last10, last5, lost, away, waiting-for-you.
  * `cards=15` or 17 deals more than are placed.
+ * `open=1` to 5 is that turn of open face, `open=14` Fantasyland. `state=full` has that turn's cards down.
  * Alone there is no clock, so no last10 or last5. `first` is a first run, without records. `bare` hides the strip of switches, for screenshots.
  */
 const query = new URLSearchParams(location.hash.split('?')[1]);
@@ -37,6 +38,17 @@ function start(others: number, two: boolean, state: State) {
   };
 }
 
+/** Open face: turns before this one are on the board. */
+function openAt(turn: number, full: boolean) {
+  const spots = emptySpots(), order = [8, 9, 3, 4, 0, 10, 5, 11, 1, 12, 6, 7, 2], rest = [...EXAMPLE, ...SECOND];
+  if (turn > 5) return { boards: [spots] as [Spots], dealt: rest.slice(0, 14), open: { turn: 0, turns: 1, place: 13, fixed: [], fantasy: true } };
+  const { deal, place } = OPEN_TURNS.pineapple[turn - 1]!, before = turn === 1 ? 0 : 5 + (turn - 2) * 2;
+  for (const i of order.slice(0, before)) spots[i] = EXAMPLE[(i + 5) % 13]!;
+  const fixed = spots.filter((c) => c !== null), now = rest.filter((c) => !fixed.includes(c)).slice(-deal);
+  if (full) order.slice(before, before + place).forEach((i, k) => { spots[i] = now[k]!; });
+  return { boards: [spots] as [Spots], dealt: [...fixed, ...now], open: { turn: turn - 1, turns: 5, place, fixed, fantasy: false } };
+}
+
 export default function TableDemo() {
   const [n, setN] = useState(Number(query.get('others') ?? 3)), [two, setTwo] = useState(query.get('two') === '1');
   const [state, setState] = useState((query.get('state') ?? 'deal') as State), [take, again] = useState(0);
@@ -50,7 +62,7 @@ export default function TableDemo() {
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       <div style={{ position: 'relative', flex: 1, minHeight: 0 }}>
         <ArrangeScreen
-          {...now} me={{ name: 'Igor', face: 'you', total: 14 }}
+          {...now} {...(query.has('open') && openAt(Number(query.get('open')), state === 'full'))} me={{ name: 'Igor', face: 'you', total: 14 }}
           heading={two ? 'Round 2 of 5' : n ? 'Round 4 of 10' : 'Hand 4 of 10'} {...(two ? { run: { done: [19], of: 5, total: 19, bestOne: 27, bestRun: null } } : n ? {} : { run: query.has('first') ? { done: [], of: 10, total: 0, bestOne: null, bestRun: null } : { done: [6, 14, 0], of: 10, total: 20, bestOne: 16, bestRun: 84 } })}
           onArrange={() => {}} onSet={() => setTimeout(() => change((q) => ({ ...q, isSet: true })), 120)} onMenu={() => {}}
           {...(two || !n ? {} : { onEdit: () => setTimeout(() => change((q) => ({ ...q, isSet: false })), 120) })}
