@@ -88,7 +88,7 @@ export class Player {
   }
   async button(words: string): Promise<void> {
     const box = await this.page.evaluate((say) => {
-      const all = [...document.querySelectorAll<HTMLElement>('button, a, label')].filter((b) => !b.classList.contains('tb-key') && (b.innerText.trim() === say || b.innerText.trim().startsWith(`${say}\n`)));
+      const all = [...document.querySelectorAll<HTMLElement>('button, a, label')].filter((b) => !b.classList.contains('tb-key') && (b.innerText.trim() === say || b.ariaLabel === say || b.innerText.trim().startsWith(`${say}\n`)));
       const r = all.at(-1)?.getBoundingClientRect();
       return r && { x: r.x + r.width / 2, y: r.y + r.height / 2 };
     }, words);

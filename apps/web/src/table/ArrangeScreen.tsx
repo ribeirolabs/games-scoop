@@ -3,24 +3,24 @@ import type { ArrangeProps, SoloRun } from '../contracts.ts';
 import { StageView, wake } from '../kit/index.ts';
 import { useSettings } from '../settings.ts';
 import { signed, text } from '../text/index.ts';
-import { Reset } from '../art/icons.tsx';
+import { AceToTwo, Menu, Reset, Suits, SuitsTwo } from '../art/icons.tsx';
 import './arrange.css';
 import { loose, placed } from './arrangement.ts';
-import type { Rect } from './layout.ts';
+import { cornerSize, pointsSize, type Layout, type Rect } from './layout.ts';
 import { onStreak, RunBoard } from './RunBoard.tsx';
 import { clockText } from './panel.ts';
 import { Spoken } from './Spoken.tsx';
-import { TableScene, type TableView } from './TableScene.ts';
+import { placeOf, TableScene, type TableView } from './TableScene.ts';
 
 const t = text.arrange;
 
 /** The canvas draws the table and moves the cards. This adds the buttons, the words and the spoken layer. */
 export function ArrangeScreen(props: ArrangeProps) {
-  const { dealId, others, me, heading, run, open, onEdit, onMenu } = props;
+  const { dealId, others, me, heading, short, run, open, onEdit, onMenu } = props;
   const scene = useMemo(() => new TableScene(props), [dealId]); // the scene owns the arrangement until the next deal
   useLayoutEffect(() => scene.sync(props));
   const view = useSyncExternalStore(scene.subscribe, scene.snapshot);
-  const root = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null), { room, fourColours } = useSettings();
   useEffect(() => {
     const el = root.current!, off = new AbortController(), { signal } = off, all = { signal, capture: true };
     addEventListener('pointerdown', (e) => scene.otherFinger(e.pointerId), all);
@@ -33,86 +33,99 @@ export function ArrangeScreen(props: ArrangeProps) {
     el.addEventListener('touchstart', (e) => { if (e.cancelable && !(e.target as Element).closest('button')) e.preventDefault(); }, { signal, passive: false });
     return () => off.abort();
   }, [scene]);
-  const { layout: at, scale, phase } = view, two = view.cards.boards.length === 2, wide = at?.kind === 'wide', keys = at?.keys;
+  const { layout: at, scale, phase } = view, two = view.cards.boards.length === 2, wide = at?.kind === 'wide';
   const box = (r: Rect): CSSProperties => ({ left: r.x * scale, top: r.y * scale, width: r.w * scale, height: r.h * scale });
   const free = phase === 'play', slow = arranging(others), turns = !!open && !open.fantasy;
 
-  // Around the top and the bottom row of the board in use, and the middle of the table.
+  // Around the top row of the board in use, and the middle of the table.
   const x = at?.boardX[at.tabs ? view.board : 0] ?? 0, k = at?.boardScale ?? 1;
-  const lines = (row: number): Rect => ({ x: x - 158 * k, y: at!.boardY + (93 * row - 43) * k, w: 316 * k, h: 86 * k });
+  const top: Rect = { x: x - 94 * k, y: (at?.boardY ?? 0) - 43 * k, w: 188 * k, h: 86 * k };
   const middle: Rect = at ? { x: at.tables[0]!.x, y: at.boardY - 43 * k, w: at.tables.at(-1)!.x + at.tables.at(-1)!.w - at.tables[0]!.x, h: 272 * k } : { x: 0, y: 0, w: 0, h: 0 };
 
   // Open face: between your turns the button waits, dark, where it is. A hand of Fantasyland can be taken back, like any other.
-  const waiting = !(open?.round && !open.fantasy) && phase === 'wait' && (!keys || others.length > 0); // alone on a computer the buttons stay, dark, until the result
-  const inBar = (r?: Rect) => (r && at ? { style: box({ ...r, x: r.x - at.bar.x, y: 0 }) } : {});
+  const waiting = !(open?.round && !open.fantasy) && phase === 'wait' && others.length > 0; // alone the button stays, dark, until the result
   const fills = scene.fills && view.toPlace > 0 && !view.filling && phase !== 'wait';
-  const main = waiting ? (
-    onEdit && others.length > 0 && <button type="button" className="tb-button tb-edit" {...inBar(keys?.set)} disabled={!slow.length} onClick={scene.editHand}>{t.edit}</button>
-  ) : (
-    // One button for both: what is missing first, then set. It fills only while something has to go down.
-    <button type="button" className="tb-button tb-set" data-fill={fills || undefined} {...inBar(keys?.set)} disabled={!free || view.filling || (!fills && !view.complete)} onClick={fills ? scene.fill : scene.setHand}>
-      {fills ? t.fill : two ? t.setBoth : turns ? text.open.set(open!.place) : t.set}
+  // None of these is ever `disabled`: that would throw the keyboard's focus away.
+  const button = (r: Rect, label: ReactNode, on: boolean, act: () => void, look = '') => <button type="button" className={`tb-button ${look}`} style={box(r)} aria-disabled={!on} onClick={() => { if (on) act(); }}>{label}</button>;
+  // One button for both: it fills the spots, then it sets. While the cards land it waits, so that a second tap cannot set by accident.
+  const main = !at ? null : waiting ? onEdit && button(at.main, t.edit, slow.length > 0, scene.editHand, 'tb-edit')
+    : fills ? button(at.main, t.fill, scene.canFill(), scene.fill, 'tb-main')
+      : button(at.main, two ? t.setBoth : turns ? text.open.set(open!.place) : t.set, free && view.complete && !view.filling, scene.setHand, 'tb-main tb-set');
+  const reset = turns ? text.open.takeBack : two ? t.resetBoth : t.reset;
+  // The lit one is how the hand lies now. Just dealt, neither is.
+  const sort = (by: 'suit' | 'rank') => (
+    <button key={by} type="button" className="tb-sort" style={box(at!.sorts[by])} aria-label={by === 'rank' ? t.byRank : t.bySuit} aria-pressed={view.sort === by && view.cards.hand.length > 0} aria-disabled={!free || !view.cards.hand.length} onClick={() => { if (view.cards.hand.length) scene.sortBy(by); }}>
+      {by === 'rank' ? <AceToTwo /> : fourColours ? <Suits /> : <SuitsTwo />}
     </button>
   );
-  const reset = turns ? text.open.takeBack : two ? t.resetBoth : t.reset;
-  const by = view.sort === 'rank' ? 'suit' : 'rank'; // the button says what a press will do
-  const plain = (r: Rect, label: string, on: boolean, act: () => void) => <button type="button" className="tb-button" {...inBar(r)} aria-disabled={!on} onClick={() => { if (on) act(); }}>{label}</button>;
-  const showSort = keys ? !waiting : phase !== 'wait' || wide || turns;
-  const sort = showSort && (
-    <button type="button" className="tb-button" {...inBar(keys?.sort)} disabled={!free || !view.cards.hand.length} onClick={() => scene.sortBy(by)}>{by === 'rank' ? t.byRank : t.bySuit}</button>
-  );
   // Elsewhere a hold means nothing to a keyboard or a screen reader, so they get an unseen button, about where the gesture is.
-  // It is never `disabled`: that would throw the keyboard's focus away.
   const key = (r: Rect, label: string, on: boolean, act: () => void) => (
     <button type="button" className="tb-key" style={box(r)} aria-label={label} aria-disabled={!on} onClick={act} />
   );
 
   return (
-    <div ref={root} className={`tb${useSettings().room === 'back-room' ? '' : ' tb-place'}`} style={at ? { '--front-from': `${(at.kind === 'wide' ? at.bar.y - 10 : at.hand.y) * scale}px` } as CSSProperties : undefined} onPointerDown={wake}>
+    <div ref={root} className={`tb${room === 'back-room' ? '' : ' tb-place'}`} style={at ? { '--front-from': `${(at.kind === 'wide' ? at.bar.y - 10 : at.hand.y) * scale}px` } as CSSProperties : undefined} onPointerDown={wake}>
       <div className="tb-inner">
         <div aria-hidden="true"><StageView scene={scene} label="" /></div>
         {at && (
-          <div className="tb-over" style={{ '--u': `${scale}px`, '--set': `${at.setWidth * scale}px` } as CSSProperties} data-kind={at.kind}>
+          <div className="tb-over" style={{ '--u': `${scale}px` } as CSSProperties} data-kind={at.kind} data-dragging={(!wide && view.dragging) || undefined}>
             {wide && run ? <RunBoard run={run} two={two} style={box(at.you)} /> : (
-              <div className="tb-you" style={wide ? box(at.you) : { ...box(at.you), width: undefined, maxWidth: at.you.w * scale }} data-two={(run && two) || undefined} data-face={(wide && others.length > 0) || undefined}>
-                {run && two && <p className="tb-title">{t.run.twoHands}</p>}
-                <h1>{heading}{run && two && `. ${soFar(run)}`}</h1>
-                {run && !two && <p>{onStreak(run) ? <>{t.run.shortStreak(run.total)} <span className="tb-gold">{text.open.streak(run.streak!)}</span></> : soFar(run)}</p>}
-                {others.length > 0 && <p className="tb-total">{text.common.you} <b data-low={me.total < 0 || undefined}>{signed(me.total)}</b></p>}
+              <Corner of={{ at, scale, me, others, run, heading, short }} />
+            )}
+            {(!wide || !run) && (
+              <div className="tb-unseen">
+                <h1>{run && two && `${t.run.twoHands}. `}{heading}</h1>
+                {run && <p>{soFar(run)}</p>}
+                {others.length > 0 && <p>{text.common.you} {signed(me.total)}</p>}
               </div>
             )}
-            <button type="button" className="tb-button tb-guide" style={box(at.guide)} data-menu onClick={onMenu}>{text.menus.game.menu}</button>
+            <button type="button" className="tb-guide" style={box(at.guide)} aria-label={text.menus.game.menu} data-menu onClick={onMenu}><Menu pixel={at.guide.w * scale > 54 ? 4 : 3} /></button>
             {at.tabs?.map((r, board) => (
               <button key={board} type="button" className="tb-tab" style={box(r)} aria-pressed={view.board === board} onClick={() => scene.show(board)}>
                 <span>{t.hand(board + 1)}</span> <small>{t.placed(placed(view.cards, board))}</small>
               </button>
             ))}
             <Spoken scene={scene} view={view} others={others} />
-            {!keys && phase === 'play' && key(lines(0), reset, scene.canReset(), scene.askReset)}
+            {!at.reset && phase === 'play' && key(top, reset, scene.canReset(), scene.askReset)}
             {view.asking && <Asking {...(turns ? { ask: text.open.askReset, yes: text.open.takeBack } : { ask: two ? t.askResetBoth : t.askReset, yes: t.reset })} at={box(middle)} answer={scene.answer} />}
-            {at.status && <div className="tb-status" style={box(at.status)}><Status view={view} others={others} open={open} /></div>}
             {wide && phase === 'wait' && !open && others.length > 0 && at.tray && (
               <div className="tb-isset" style={box(at.tray)}>
                 <h2>{t.isSet}</h2>
                 {onEdit && slow.length > 0 && <p>{t.canChange(t.and(slow.map((o) => o.name)), slow.length > 1)}</p>}
               </div>
             )}
-            {keys ? (
-              <div className="tb-bar" style={box(at.bar)} data-desk>
-                <div className="tb-status" {...inBar(waiting ? keys.waiting : keys.status)}><Status view={view} others={others} open={open} /></div>
-                {!waiting && plain(keys.reset, reset, scene.canReset(), scene.askReset)}
-                {sort}
-                {main}
-              </div>
-            ) : <div className="tb-bar" style={box(at.bar)}>
-              {sort}
-              {wide && <div className="tb-status"><Status view={view} others={others} open={open} /></div>}
-              {at.clock?.box && <span style={{ flex: 'none', width: (at.clock.box.w + 4) * scale }} />}
-              {main || (wide && <span />)}
-            </div>}
+            <div className="tb-bar">
+              {!waiting && (['suit', 'rank'] as const).map(sort)}
+              <div className="tb-status" style={box(waiting ? at.waiting : at.status)}><Status view={view} others={others} open={open} /></div>
+              {at.reset && !waiting && button(at.reset, reset, scene.canReset(), scene.askReset, 'tb-reset')}
+              {main}
+            </div>
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * How it goes, for the eye only. Upright it lies on the table beside the top row: the points, then two short lines. On a
+ * computer, with friends, it stands beside your face.
+ */
+function Corner({ of: { at, scale, me, others, run, heading, short } }: { of: Pick<ArrangeProps, 'me' | 'others' | 'run' | 'heading' | 'short'> & { at: Layout; scale: number } }) {
+  const place: CSSProperties = { left: at.you.x * scale, top: at.you.y * scale, width: at.you.w * scale, height: at.you.h * scale };
+  if (at.kind === 'wide') return (
+    <div className="tb-you" style={place} data-face aria-hidden="true">
+      <p>{heading}</p>
+      <p className="tb-total">{text.common.you} <b data-low={me.total < 0 || undefined}>{signed(me.total)}</b></p>
+    </div>
+  );
+  const totals = [me.total, ...others.map((o) => o.total)], points = run ? String(run.total) : signed(me.total), best = run ? run.bestRun ?? run.bestOne : null;
+  const size = cornerSize(at, short.longest);
+  return (
+    <div className="tb-corner" style={{ ...place, fontSize: size * scale }} aria-hidden="true">
+      <b data-low={(!run && me.total < 0) || undefined} style={{ fontSize: pointsSize(at, size, points.length) * scale, lineHeight: `${(size * scale * 40) / 18}px` }}>{points}</b>
+      <p>{short.heading}</p>
+      {run && onStreak(run) ? <p className="tb-gold">{text.open.streak(run.streak!)}</p> : run ? best !== null && <p>{t.run.best(best)}</p> : new Set(totals).size > 1 && <p>{placeOf(me.total, totals)}</p>}
     </div>
   );
 }
@@ -145,7 +158,7 @@ function Asking({ ask, yes, at, answer }: { ask: string; yes: string; at: CSSPro
 /** Those everyone is waiting for. Nobody waits for someone who is away. */
 const arranging = (others: ArrangeProps['others']) => others.filter((o) => !o.away && !o.set);
 
-const soFar = (run: SoloRun) => t.run.short(run.total, run.bestRun ?? run.bestOne);
+const soFar = (run: SoloRun) => (onStreak(run) ? `${t.run.shortStreak(run.total)} ${text.open.streak(run.streak!)}` : t.run.short(run.total, run.bestRun ?? run.bestOne));
 
 /** What a turn asks, before the first card is down: how many go down, and how many out. After that, what is still missing. */
 function toDo({ cards }: TableView, { least, place, fixed, fantasy }: NonNullable<ArrangeProps['open']>, missing: number): string {

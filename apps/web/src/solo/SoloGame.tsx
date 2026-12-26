@@ -31,6 +31,7 @@ export function SoloGame({ mode, cards, onHome, onMenu }: SoloProps) {
         me={{ name: text.common.you, face: 'you', total: totalOf(run) }}
         others={[]}
         heading={text.solo.heading[unitOf(mode)](run.done.length + 1, lengthOf(mode))}
+        short={{ heading: text.solo.headingShort[unitOf(mode)](run.done.length + 1, lengthOf(mode)), longest: text.solo.headingShort[unitOf(mode)](lengthOf(mode), lengthOf(mode)).length }}
         run={{
           done: paidOf(run),
           of: lengthOf(mode),

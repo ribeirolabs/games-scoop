@@ -38,7 +38,7 @@ export function Spoken({ scene, view, others }: { scene: TableScene; view: Table
   // The last card of the hand is gone: move to the one before it, or with nothing left to place to the button that comes next.
   useEffect(() => {
     if (!inHand.current || document.activeElement !== document.body) return;
-    const to = hand.length && !view.complete ? card(hand.at(-1)!.id) : document.querySelector<HTMLElement>('.tb-set:enabled') ?? card(all[0]?.id ?? '');
+    const to = hand.length && !view.complete ? card(hand.at(-1)!.id) : document.querySelector<HTMLElement>('.tb-set[aria-disabled=false]') ?? card(all[0]?.id ?? '');
     to?.focus();
   });
 
@@ -46,7 +46,7 @@ export function Spoken({ scene, view, others }: { scene: TableScene; view: Table
   const { deal } = view;
   useEffect(() => {
     const now = document.activeElement;
-    if (deal > 1 && phase === 'play' && (now === document.body || now?.classList.contains('tb-set'))) card('h0')?.focus({ preventScroll: true });
+    if (deal > 1 && phase === 'play' && (now === document.body || now?.classList.contains('tb-main'))) card('h0')?.focus({ preventScroll: true });
   }, [deal, phase]);
 
   if (!at) return null;
