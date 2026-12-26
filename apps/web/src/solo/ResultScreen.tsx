@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { rankOf, suitOf, valueOf, type Card } from 'poker-hands';
-import { ROW_INDEXES, rowBonuses, rowsFromSpots, type Rows } from '@scoop/rules';
+import { ROW_INDEXES, rowsFromSpots } from '@scoop/rules';
 import { StageView } from '../kit/index.ts';
 import { handName, signed, text } from '../text/index.ts';
-import { BoardScene, type Place, type Progress } from './BoardScene.ts';
+import { BoardScene, type Progress } from './BoardScene.ts';
 import { averageOf, beats, cleanHands, isLast, lengthOf, totalOf, type BoardResult, type Done, type Records, type Run } from './run.ts';
 import { soloEarned } from '../xp/xp.ts';
 import { XpLine } from '../xp/XpLine.tsx';
@@ -12,7 +12,6 @@ import { sharedHand } from '../share/words.ts';
 import { RunBars } from './RunBars.tsx';
 import type { Best } from './best.ts';
 import { useBest } from './useBest.ts';
-import { useMedia } from './useMedia.ts';
 import './solo.css';
 
 const t = text.solo;
@@ -23,57 +22,39 @@ export interface ResultProps {
   onNext(): void;
   onHome(): void;
   /** For showing a state on its own. Worked out from the cards when left out. */
-  best?: Best;
+  best?: Pick<Best, 'points' | 'exact'>;
 }
 
 /** One hand (or round) after it ends: what it was, what it paid, and where the run stands. */
 export function ResultScreen({ run, records, onNext, onHome, best: given }: ResultProps) {
   const { mode } = run, hand = run.done.at(-1)!;
   const page = useRef<HTMLDivElement>(null), title = useRef<HTMLHeadingElement>(null);
-  const wide = useMedia('(min-width: 900px)');
-  /** One hand on a wide screen has room for both arrangements next to each other. */
-  const beside = wide && mode === 'one';
   const record = beats(hand.points, hand.bestBefore);
 
   const [progress, setProgress] = useState<Progress>({ rows: 0, stage: 'reading' });
-  const [open, setOpen] = useState(false);
   const scene = useMemo(() => new BoardScene(() => page.current, hand.boards, record ? t.newBest[mode] : null, setProgress), [hand.id]);
   const found = useBest(hand.dealt, hand.boards.length), best = given ?? found;
-  const ready = typeof best === 'object' ? best : null;
   const done = progress.stage === 'done';
 
   useEffect(() => title.current?.focus({ preventScroll: true }), []);
 
-  const show = (next: boolean) => {
-    if (!ready) return;
-    setOpen(next);
-    if (next && beside) title.current?.focus({ preventScroll: true }); // the button makes way for the cards
-    // After the page has made room, so the cards know where to go.
-    requestAnimationFrame(() => scene.place(places(hand.boards, next ? ready : null, beside)));
-  };
-  useEffect(() => { if (open) show(false); }, [beside]);
-
-  const swapped = open && !beside && ready;
   const { heading, line } = words(run, hand, record);
   return (
     <main className={`solo result ${mode} ${progress.stage}`}>
       <StageView scene={scene} label={t.boardAfter} />
       <div className="page" ref={page}>
         <header>
-          <h1 ref={title} tabIndex={-1}>{swapped ? bestTitle(ready) : done ? heading : t.heading[mode](run.done.length, lengthOf(mode))}</h1>
-          <p>{swapped ? bestLine(ready, hand) : done ? line : '\u00a0'}</p>
+          <h1 ref={title} tabIndex={-1}>{done ? heading : t.heading[mode](run.done.length, lengthOf(mode))}</h1>
+          <p>{done ? line : '\u00a0'}</p>
           <button className="btn quiet home" onClick={onHome}>{t.home}</button>
         </header>
         <p className="sr" role="status">{done ? `${heading}. ${line}` : ''}</p>
 
         <div className="boards">
-          {hand.boards.map((b, i) => (swapped
-            ? <Board key={i} index={i} label={hand.boards.length > 1 ? t.hand(i + 1) : t.best} board={asBoard(ready.boards[i]!)} shown={3} unsure={!ready.exact && hand.boards.length === 1} />
-            : <Board key={i} index={i} label={hand.boards.length > 1 ? t.hand(i + 1) : t.yours} board={b} shown={progress.rows - i * 3} />))}
-          {beside && open && ready && <Board index={1} label={t.best} board={asBoard(ready.boards[0]!)} shown={3} unsure={!ready.exact} note={bestLine(ready, hand)} />}
+          {hand.boards.map((b, i) => <Board key={i} index={i} label={hand.boards.length > 1 ? t.hand(i + 1) : t.yours} board={b} shown={progress.rows - i * 3} />)}
         </div>
 
-        {mode === 'one' && !(beside && open) && <Numbers run={run} records={records} fresh={record && done} />}
+        {mode === 'one' && <Numbers run={run} records={records} fresh={record && done} />}
         <RunBars mode={mode} points={run.done.map((d) => d.points)} counted={done || progress.rows >= hand.boards.length * 3 ? run.done.length : run.done.length - 1} latest={run.done.length - 1}>
           <span className="quiet-text">{t.runAfter[mode](run.done.length)}</span>
           <b>{totalOf(run)}</b>
@@ -81,11 +62,7 @@ export function ResultScreen({ run, records, onNext, onHome, best: given }: Resu
         </RunBars>
 
         <XpLine earned={[soloEarned(hand)]} shown={done} />
-        {!(beside && open) && (
-          <button className="btn best" disabled={!ready} onClick={() => show(!open)}>
-            {best === 'failed' ? t.noBest : !ready ? t.looking : open ? t.showYours : beside ? t.showBest : t.showBestShort}
-          </button>
-        )}
+        <Most best={best} points={hand.points} shown={done} />
         {done && <ShareButton what={sharedHand(mode, hand)} className="btn share" />}
         <button className="btn gold next" onClick={onNext}>{isLast(run) ? t.seeRun : t.next[mode]}</button>
       </div>
@@ -93,14 +70,25 @@ export function ResultScreen({ run, records, onNext, onHome, best: given }: Resu
   );
 }
 
-function Board({ index, label, board, shown, unsure = false, note }: { index: number; label: string; board: BoardResult; shown: number; unsure?: boolean; note?: string }) {
+/** The most these cards could have paid. Only the number: how is for the player to work out. Its place is there before it is. */
+function Most({ best, points, shown }: { best: Pick<Best, 'points' | 'exact'> | 'looking' | 'failed'; points: number; shown: boolean }) {
+  const known = typeof best === 'object' ? best : null, says = !known ? (best === 'failed' ? '–' : '…') : `${known.points}${known.exact ? '' : '+'}`;
+  return (
+    <div className={`most${shown ? '' : ' waits'}`}>
+      <p aria-hidden="true"><span>{t.most}</span><b className={known?.exact && known.points === points ? 'pays' : ''}>{says}</b></p>
+      <p className="sr" role="status">{shown && known ? t.mostAloud(known.points, known.exact) : ''}</p>
+    </div>
+  );
+}
+
+function Board({ index, label, board, shown }: { index: number; label: string; board: BoardResult; shown: number }) {
   const rows = rowsFromSpots(board.spots), read = shown >= 3;
   const why = board.status === 'foul' ? t.foul : board.status === 'out-of-time' ? t.timeUp : null;
   return (
     <section className="board" data-felt={index} aria-label={`${label}: ${read ? why ?? t.points(board.points) : ''}`}>
       <div className="tally" aria-hidden="true">
         <span>{label}</span>
-        <b className={board.points ? 'pays' : ''}>{read ? (unsure ? `${board.points}+` : board.points) : ''}</b>
+        <b className={board.points ? 'pays' : ''}>{read ? board.points : ''}</b>
       </div>
       {ROW_INDEXES.map((r) => {
         const cards = rows?.[r], bonus = board.bonuses[r];
@@ -117,7 +105,6 @@ function Board({ index, label, board, shown, unsure = false, note }: { index: nu
           </div>
         );
       })}
-      {note && <p className="sr" role="status">{t.bestPoints(board.points)}. {note}</p>}
     </section>
   );
 }
@@ -147,17 +134,4 @@ function words(run: Run, hand: Done, record: boolean): { heading: string; line: 
   if (!hand.points) return { heading, line: clean === hand.boards.length ? t.nothing : t.foulWhy };
   return { heading, line: hand.bestBefore === null ? t.first : t.toBeat(hand.bestBefore) };
 }
-const bestTitle = (best: Best) => (best.exact ? t.bestPoints(best.points) : t.bestAtLeast(best.points));
-const bestLine = (best: Best, hand: Done) => (!best.exact ? t.bestUnsure : best.points > hand.points ? t.bestMissed(best.points - hand.points) : t.bestSame);
-const asBoard = (rows: Rows): BoardResult => {
-  const bonuses = rowBonuses(rows);
-  return { spots: rows.flat(), status: 'played', bonuses, points: bonuses[0] + bonuses[1] + bonuses[2] };
-};
 const cardName = (c: Card) => t.card(text.cards.rank[valueOf(c)] ?? (rankOf(c) === 'T' ? '10' : rankOf(c)), t.suits[suitOf(c)]);
-
-function places(boards: BoardResult[], best: Best | null, beside: boolean): Place[] {
-  const yours = boards.flatMap((b, board) => b.spots.flatMap((id, spot) => (id ? [{ id, board, spot, grey: b.status !== 'played' }] : [])));
-  if (!best) return yours;
-  const theirs = best.boards.flatMap((rows, board) => rows.flat().map((id, spot) => ({ id, board: beside ? 1 : board, spot, grey: false })));
-  return beside ? [...yours, ...theirs] : theirs;
-}

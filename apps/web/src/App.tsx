@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
+import { stayAwake } from './kit/awake.ts';
 import { useSettings } from './settings.ts';
 import { text } from './text/index.ts';
 import { Alone } from './screens/Alone.tsx';
@@ -34,6 +35,7 @@ export function App() {
   const root = useRef<HTMLDivElement>(null), last = useRef<Route['name'] | null>(null);
   const playing = route.name === 'table' || (route.name === 'alone' && route.mode !== null);
   useLayoutEffect(() => hold(playing), [playing]);
+  useEffect(() => (playing ? stayAwake() : undefined), [playing]);
   useEffect(() => {
     const name = route.name === 'table' ? text.menus.join.table(route.code) : route.name === 'settings' && route.page ? text.menus.settings.pages[route.page] : titles[route.name];
     document.title = name ? `${name}, ${text.title}` : text.title;

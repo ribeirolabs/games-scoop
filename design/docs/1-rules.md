@@ -69,4 +69,4 @@ Offline, against your own records. A hand scores its bonuses. A foul scores 0.
 - **One hand:** 10 hands in a run. Records: best hand, best run.
 - **Two hands:** twice the cards (26, 30 or 34), two boards at once, 5 rounds in a run. Record: best round.
 - **Reset:** a small button under Play alone, there once a record exists. It asks first, then clears every record, for all three numbers of cards. A run in progress keeps its cards and points, and starts new records. Asked for by Igor.
-- After a hand, the player can ask to see the best those cards could do, out of all that were dealt. Only after, never during.
+- After a hand, the result says the most points those cards could have made, out of all that were dealt: "Most possible". Only the number, never the cards, so finding it stays the player's puzzle. Gold when the player got it. Only after, never during. Asked for by Igor.
