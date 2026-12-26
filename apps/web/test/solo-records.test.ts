@@ -225,3 +225,60 @@ describe('reset', () => {
     expect(solo.readRun(one(13))!.done).toHaveLength(10);
   });
 });
+
+describe('the game played last', () => {
+  const two = (cards: Cards): Game => ({ mode: 'two', cards });
+
+  it('is nothing before the first game', async () => {
+    expect((await open()).lastGame()).toBeNull();
+  });
+
+  it('is an open run, before the last game that is over', async () => {
+    let solo = await open();
+    solo.openRun(one(15));
+    solo.openRun(two(17));
+    expect(solo.lastGame()).toEqual(two(17));
+    solo.openRun(one(15)); // looked at again
+    solo = await open();
+    expect(solo.lastGame()).toEqual(one(15));
+    expect(solo.openGames(['one', 'two', 'sleeve'])).toEqual([one(15), two(17)]);
+    solo.endRun(one(15));
+    solo.clearRun(one(15));
+    expect(solo.lastGame()).toEqual(two(17));
+    solo.endRun(two(17));
+    expect(solo.lastGame()).toEqual(one(15)); // both are over, and this one was played last
+  });
+
+  it('goes by the order they were played in, also when the clock is put back', async () => {
+    save('scoop.solo.played', { 'one.15': Date.now() + 9_000_000 });
+    const solo = await open();
+    solo.openRun(one(15));
+    solo.openRun(two(15));
+    expect(solo.lastGame()).toEqual(two(15));
+  });
+
+  it('for whoever played before it was kept: the open run, or a game with a record', async () => {
+    save('scoop.solo.records', oldRecords);
+    let solo = await open();
+    expect(solo.lastGame()).toEqual(one(13));
+    save('scoop.solo.run.two', { ...oldRun(), mode: 'two', deal: { id: 'old-1', dealt: [...GOOD, ...GOOD], boards: [emptySpots(), emptySpots()] } });
+    solo = await open();
+    expect(solo.lastGame()).toEqual(two(13));
+    expect(solo.readRecords(13)).toEqual(oldRead);
+    expect(kept.has('scoop.solo.played')).toBe(false);
+  });
+
+  it('a run from another device shows up, after those played here', async () => {
+    const solo = await open();
+    solo.openRun(one(15));
+    solo.putSolo({ ...solo.keptSolo(), runs: [...solo.keptSolo().runs, { ...solo.readRun(one(15))!, id: 'there', cards: 17 }] });
+    expect(solo.openGames(['one'])).toEqual([one(15), one(17)]);
+    solo.endRun(one(15));
+    expect(solo.lastGame()).toEqual(one(17));
+  });
+
+  it('nonsense on the device is no game', async () => {
+    save('scoop.solo.played', { 'one.15': 'x', 'nine.3': 4, 'two.13': -1 });
+    expect((await open()).lastGame()).toBeNull();
+  });
+});

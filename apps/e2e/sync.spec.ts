@@ -46,7 +46,18 @@ class Device {
   }
   next = () => this.page.locator('.btn.next').click();
   level = () => this.page.locator('.xp-level p').first().innerText();
-  records = () => this.page.locator('.mode').first().locator('dd').allInnerTexts();
+  /** What One hand with 15 cards asks, from "Play alone". */
+  async asks(): Promise<void> {
+    await this.page.locator('.game[data-game=one]').click();
+    await this.page.getByRole('radio', { name: '15' }).check();
+  }
+  records = async () => {
+    await this.asks();
+    const all = await this.page.locator('dialog dd').allInnerTexts();
+    await this.page.keyboard.press('Escape');
+    await expect(this.page.locator('dialog')).toHaveCount(0);
+    return all;
+  };
 }
 
 test('one player on a computer and a phone', async ({ browser }) => {
@@ -99,7 +110,10 @@ test('one player on a computer and a phone', async ({ browser }) => {
     await desk.to('#/alone/one/15');
     await expect(desk.page.getByRole('heading', { name: en.solo.heading.one(2, 10) })).toBeAttached();
     await phone.to('#/alone');
-    await phone.page.getByRole('link', { name: alone.carryOn }).first().click();
+    // It has a run of its own, with 13.
+    await expect(phone.page.locator('.game[data-game=one]')).toContainText(alone.openMany(2));
+    await phone.asks();
+    await phone.page.getByRole('link', { name: alone.carryOnAt('hand 2/10') }).click();
     await phone.playHand(2);
     await phone.next();
     await phone.to('#/settings/you');
@@ -124,7 +138,7 @@ test('one player on a computer and a phone', async ({ browser }) => {
     await phone.page.evaluate(() => dispatchEvent(new Event('online')));
     await expect(phone.page.getByText(t.ended)).toBeVisible();
     await phone.page.locator('.overtaken button').click();
-    await expect(phone.page.getByRole('link', { name: alone.start }).first()).toBeVisible();
+    await expect(phone.page.locator('.game[data-game=one]')).toContainText(alone.open(13, false, 'hand 1/10'));
     await desk.to('#/alone');
     expect(await phone.records()).toEqual(await desk.records());
     expect(await phone.records()).not.toContain(alone.none);

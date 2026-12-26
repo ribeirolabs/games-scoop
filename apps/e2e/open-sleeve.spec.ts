@@ -183,15 +183,19 @@ for (const lessMotion of [true, false]) test(`with the keyboard${lessMotion ? ' 
 
 test('Play alone: open face with or without them, remembered, each with its own run', async ({ page }) => {
   await page.goto(`${url}#/alone`);
-  const face = page.locator('.mode-kinds').last(), go = face.locator('.key');
+  const face = page.getByRole('dialog', { name: en.menus.alone.openFace }), go = face.locator('.key'), open = (kind: string) => page.locator(`.game[data-game=${kind}]`).click();
+  await open('open');
   await face.getByRole('radio', { name: en.menus.alone.special }).check();
   await go.click();
   await expect(page).toHaveURL(/#\/alone\/opensleeve$/);
   await ready(page, 'h4');
   await page.goto(`${url}#/alone`);
+  await open('one');
+  await expect(page.getByRole('radio', { name: en.menus.alone.plain })).toBeChecked();
+  await page.keyboard.press('Escape');
+  await open('open');
   await expect(face.getByRole('radio', { name: en.menus.alone.special })).toBeChecked();
-  await expect(go).toHaveText(en.menus.alone.carryOn);
-  await expect(page.locator('.mode-kinds').first().getByRole('radio', { name: en.menus.alone.plain, exact: true })).toBeChecked();
-  await face.getByRole('radio', { name: en.menus.alone.plain, exact: true }).check();
-  await expect(go).not.toHaveText(en.menus.alone.carryOn);
+  await expect(go).toHaveText(en.menus.alone.carryOnAt('hand 1/10'));
+  await face.getByRole('radio', { name: en.menus.alone.plain }).check();
+  await expect(go).toHaveText(en.menus.alone.start);
 });

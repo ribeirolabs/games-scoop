@@ -314,18 +314,28 @@ export const en = {
       sayReady: 'Say when you are ready.',
     },
     alone: {
-      title: 'Play alone', start: 'Start a run', startShort: 'Start', carryOn: 'Carry on', none: 'None yet',
-      one: 'One hand', oneSay: (cards: number, hands: number) => `${cards} cards at a time, ${hands} hands in a run.`, oneShort: (cards: number, hands: number) => `${cards} cards, ${hands} hands`,
-      two: 'Two hands', twoSay: (cards: number, rounds: number) => `${cards} cards for two boards, ${rounds} rounds.`, twoShort: (cards: number, rounds: number) => `${cards} cards, ${rounds} rounds`,
+      title: 'Play alone', start: 'Start a run', none: 'None yet', close: 'Close',
+      one: 'One hand', two: 'Two hands', openFace: 'Open face',
+      oneSay: 'All your cards at once.', twoSay: 'Two boards at the same time.', openSay: 'A few at a time. Once set, they stay.', openHow: 'How it works',
+      runOf: { one: (hands: number) => `${hands} hands in a run.`, two: (rounds: number) => `${rounds} rounds in a run.` },
       bestHand: 'Best hand', bestRun: 'Best run', bestRound: 'Best round', lastRun: 'Last run',
-      cards: 'Cards for each hand',
-      cardsSay: (cards: number) => `${cards === 13 ? 'You place all 13.' : `You place 13 and leave ${cards - 13} out.`} Each number has its own records.`,
-      openFace: 'Open face', openSay: (hands: number) => `5 cards, then 3 at a time: place 2, leave 1. ${hands} hands in a run.`, openShort: (hands: number) => `17 cards, ${hands} hands.`, openHow: 'How it works',
+      cards: 'Cards for each hand', cardsSay: (cards: number) => (cards === 13 ? 'You place all 13.' : `You place 13 and leave ${cards - 13} out.`),
       /** One hand with special cards. */
-      sleeve: 'Up your sleeve', kind: 'Kind of run', plain: 'Plain', special: 'Special cards',
+      sleeve: 'Up your sleeve',
+      kind: 'Kind of run', plain: 'Plain', special: 'Special cards', plainSay: 'Just the deck.', specialSay: 'Win cards on the way. Each works once.',
+      // A run that is still open
+      at: { one: (n: number, of: number) => `hand ${n}/${of}`, two: (n: number, of: number) => `round ${n}/${of}` },
+      carryOn: 'Carry on', carryOnAt: (at: string) => `Carry on, ${at}`,
+      /** Under the name of a game. `cards` is null in open face, which has no choice of them. */
+      open: (cards: number | null, special: boolean, at: string) => `${cards === null ? (special ? 'Special cards' : 'Plain') : `${cards} cards${special ? ', special' : ''}`}: ${at}`,
+      openMany: (runs: number) => `${runs} runs open`,
+      /** Said about a choice with an open run. The eye sees a small square. */
+      openRun: 'open run',
+      /** The big button: the game played last. */
+      again: 'Same again', what: (name: string, cards: number | null, special: boolean) => `${name}${cards === null ? '' : `, ${cards} cards`}${special ? (cards === null ? ', special cards' : ', special') : ''}`,
+      whatAt: (what: string, at: string) => `${what}. ${at[0]!.toUpperCase()}${at.slice(1)}`,
       reset: 'Reset solo records', resetAsk: 'Reset your solo records?', resetSay: 'Best hands, rounds and runs, with 13, 15 and 17 cards, with and without special cards, and in open face. This can’t be undone.',
       resetKeeps: 'A run in progress is kept.', keep: 'Keep them', resetYes: 'Reset',
-      open: (cards: number) => `Your run with ${cards} cards is still open.`,
     },
     how: {
       title: 'How to play', next: 'Next', points: 'See all the points', tryIt: 'Try a hand alone', step: (n: number) => `Step ${n}`,

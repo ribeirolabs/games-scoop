@@ -45,6 +45,8 @@ label:has(input:focus-visible) { outline: 4px solid #fff; outline-offset: 4px; z
 .choice label { flex: 1; }
 .choice span { display: flex; align-items: center; justify-content: center; height: 48px; font-size: 22px; background: #3a2c4a; box-shadow: 0 4px 0 var(--panel-low); }
 .choice input:checked + span { background: var(--gold); box-shadow: 0 4px 0 var(--gold-shade); color: var(--ink); }
+.choice .mark { position: absolute; right: 8px; top: 8px; width: 10px; height: 10px; background: var(--gold); }
+.choice input:checked + span .mark { background: var(--ink); }
 .choice input:disabled { cursor: default; }
 .choice input:disabled + span { background: var(--panel-low); box-shadow: 0 4px 0 #1c1428; color: #8a6aa6; }
 

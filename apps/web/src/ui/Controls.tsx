@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type MouseEvent, type ReactNode } from 'react';
 import type { Face } from '@scoop/protocol';
 import { Back, Minus, Plus } from '../art/icons.tsx';
 import { S, wake } from '../kit/sound.ts';
@@ -12,21 +12,24 @@ interface Shape { look?: Look; height?: 44 | 48 | 56 | 60 | 64; className?: stri
 const classes = ({ look = 'dark', height = 56, className = '' }: Omit<Shape, 'children'>) => `key ${look} h${height} ${className}`;
 /** The first tap also starts the audio, which browsers hold back until then. */
 const tap = () => { wake(); S.over(); };
+/** Not when it opens in a new tab. */
+const instead = (e: MouseEvent, onStep?: () => void) => { if (onStep && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); onStep(); } };
 
 export function Button({ look, height, className, onClick, ...rest }: Shape & ButtonHTMLAttributes<HTMLButtonElement>) {
   return <button type="button" {...rest} className={classes({ look, height, className })} onClick={(e) => { tap(); onClick?.(e); }} />;
 }
-export function ButtonLink({ to, look, height, className, children }: Shape & { to: string }) {
-  return <a href={to} className={classes({ look, height, className })} onClick={tap}>{children}</a>;
+/** `onStep` when it goes there in another way than by following the link. */
+export function ButtonLink({ to, onStep, look, height, className, children }: Shape & { to: string; onStep?(): void }) {
+  return <a href={to} className={classes({ look, height, className })} onClick={(e) => { tap(); instead(e, onStep); }}>{children}</a>;
 }
 /** `onStep` when it goes back in another way than by following the link. */
 export function BackLink({ to = '#/', onStep, children = text.common.back }: { to?: string; onStep?(): void; children?: ReactNode }) {
-  return <a href={to} className="back" onClick={(e) => { tap(); if (onStep && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); onStep(); } }}><Back />{children}</a>;
+  return <a href={to} className="back" onClick={(e) => { tap(); instead(e, onStep); }}><Back />{children}</a>;
 }
 
-/** One of a few, side by side. Real radio buttons underneath, so arrow keys work. */
+/** One of a few, side by side. `mark` puts a small square on one, and is what a screen reader says about it. Real radio buttons underneath, so arrow keys work. */
 export function Choice<T extends string | number | boolean>({ label, value, options, onPick, disabled }: {
-  label: string; value: T; options: readonly { value: T; label: string }[]; onPick(value: T): void; disabled?(value: T): boolean;
+  label: string; value: T; options: readonly { value: T; label: string; mark?: string | false }[]; onPick(value: T): void; disabled?(value: T): boolean;
 }) {
   const name = useId();
   return (
@@ -35,8 +38,8 @@ export function Choice<T extends string | number | boolean>({ label, value, opti
       <div>
         {options.map((option) => (
           <label key={String(option.value)}>
-            <input type="radio" name={name} checked={option.value === value} disabled={disabled?.(option.value)} onChange={() => { tap(); onPick(option.value); }} />
-            <span>{option.label}</span>
+            <input type="radio" name={name} aria-label={option.mark ? `${option.label}, ${option.mark}` : undefined} checked={option.value === value} disabled={disabled?.(option.value)} onChange={() => { tap(); onPick(option.value); }} />
+            <span>{option.label}{option.mark && <i className="mark" />}</span>
           </label>
         ))}
       </div>

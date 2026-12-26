@@ -1,6 +1,6 @@
 # Choosing a game
 
-How a game is chosen in Play alone, in two steps. **Not approved yet, and not built.** Asked for by Igor on 26 December 2026, because the number of cards does nothing in open face. Out of `a.png`, `b.png` and `c.png` Igor chose "A and C". That was read as a mix, drawn in `mix.png` and `mix-sizes.png`. Igor has yet to say whether it can be built like this.
+How a game is chosen in Play alone, in two steps. **Approved by Igor on 26 December 2026** ("Yes", asked in the main session whether it can be built like this) and built: `apps/web/src/screens/Alone.tsx` and `alone.css`. Asked for by Igor the same day, because the number of cards does nothing in open face. Out of `a.png`, `b.png` and `c.png` Igor chose "A and C". That was read as a mix, drawn in `mix.png` and `mix-sizes.png`.
 
 Lengths are CSS pixels. `screens.css` has every number.
 
@@ -46,10 +46,15 @@ Nothing scrolls in any of them, also with an open run.
 - **Short phone, 375 by 553:** the cards stand beside the words, three of them, without the arrow. The sheet takes nearly the whole height.
 - **Phone on its side, 874 by 402:** the games beside each other, reset left of the big button. The sheet still comes from below, 694 wide, with the two choices beside each other and the records beside the button.
 - **Computer, 1280 by 800:** whole boards as pictures. **A panel in the middle, 500 wide, in place of the sheet.** A thumb is at the bottom of a phone, but a mouse is where it just clicked, and the bottom edge of a large screen is far from there. The game's other dialogs are in the middle too.
-- Not drawn: a tablet. Upright it has the page of the phone and the panel of the computer, on its side it is as the computer.
+- Not drawn: a tablet. Upright it has the page of the phone, 560 wide, and the panel of the computer. On its side it is as the computer.
 
-## For whoever builds it
-- New to keep: which game was played last, and for each run when. Today only the number of cards and Special cards are remembered.
+## Decided while building
+- Kept on the device, not shared with other devices: when each game was last opened (`scoop.solo.played`). A run that came from another device counts as open, after those played here.
+- Whoever played before that was kept gets "Carry on" for an open run, and otherwise "Same again" for a game that has a record, the last choice first.
+- Opening a game with an open run also makes that run's cards and kind the last choice.
+- Back from a game started in the sheet is the first page, not the sheet. Back from "How it works" is the sheet, as it was. A reload keeps it open.
+- Two hands counts rounds: "17 cards: round 4/5".
+- From 900 to 1239 wide the arrows go, and the boards of Two hands lie closer together.
 - Rules, records and the addresses of the games stay as they are.
 - With friends, the same first question would fit on top of the table settings once open face is on there: the number of cards would only show for closed games.
 
@@ -59,4 +64,4 @@ npm ci                                       # once, at the top of the repo
 node design/choose-game/shots.mjs <folder>   # every screen, and what does not fit
 node design/choose-game/boards.mjs <folder>  # puts them together
 ```
-They are made of the game's own parts, in `screens.jsx`, so they may need fixing when those change.
+They borrow parts of the game that changed when this was built, so the scripts only run right at commit 274d27d.

@@ -47,8 +47,8 @@ let guard: Guard | null = null;
 /** A player's code from a link, until someone looks at it. '' when the link is no good. */
 let playerCode: string | null = null;
 let current = typeof location === 'undefined' ? '' : address();
-/** Kept with every entry of the browser's history: which address of the game came before it, and how many of `useStep` are open. */
-interface Entry { from: string | null; step?: number }
+/** Kept with every entry of the browser's history: which address of the game came before it, how many of `useStep` are open, and which. */
+interface Entry { from: string | null; step?: number; open?: string }
 const entry = (): Entry | null => history.state as Entry | null;
 if (typeof history !== 'undefined' && !entry()) history.replaceState({ from: null } satisfies Entry, '');
 /** Where to go. A player's code is taken out of the address before anything else happens: it is a key. The page with the player code asks about it. */
@@ -119,14 +119,17 @@ if (typeof addEventListener === 'function') addEventListener('popstate', () => {
   const left = entry()?.step ?? 0;
   while (steps.length > left) steps.pop()!();
 });
-/** While this is on screen the browser's Back calls `onBack`, and stays at the same address. */
-export function useStep(onBack: () => void): void {
+/**
+ * While this is on screen the browser's Back calls `onBack`, and stays at the same address.
+ * `open` is what it is, for `openHere`: a reload, or coming back to it, can then open it again.
+ */
+export function useStep(onBack: () => void, open?: string): void {
   const latest = useRef(onBack);
   latest.current = onBack;
   useEffect(() => {
     const close = () => latest.current();
     steps.push(close);
-    if ((entry()?.step ?? 0) < steps.length) history.pushState({ from: entry()?.from ?? null, step: steps.length } satisfies Entry, '');
+    if ((entry()?.step ?? 0) < steps.length) history.pushState({ from: entry()?.from ?? null, step: steps.length, ...(open && { open }) } satisfies Entry, '');
     return () => {
       const at = steps.indexOf(close);
       if (at < 0) return; // the browser's Back closed it
@@ -135,4 +138,15 @@ export function useStep(onBack: () => void): void {
       queueMicrotask(() => { const extra = (entry()?.step ?? 0) - steps.length; if (extra > 0) history.go(-extra); });
     };
   }, []);
+}
+/** What was open over this screen when the browser was last at this step. */
+export const openHere = (): string | null => entry()?.open ?? null;
+/** The address before this one in the game. */
+export const cameFrom = (): string | null => entry()?.from ?? null;
+/** To another address from something that is open. It takes its step, so Back from there is the screen under it. */
+export function goFromStep(path: string): void {
+  if (!entry()?.step) return go(path);
+  history.replaceState({ from: current } satisfies Entry, '', path);
+  current = path;
+  for (const tell of listeners) tell();
 }

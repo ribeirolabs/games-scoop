@@ -62,7 +62,8 @@ async function browserFor(browser: Browser): Promise<{ context: BrowserContext; 
 /** From the home screen, by hand. */
 async function playAlone(page: Page): Promise<void> {
   await page.locator('a[href="#/alone"]').first().click();
-  await page.locator('a[href^="#/alone/one/"]').click();
+  await page.locator('.game[data-game=one]').click();
+  await page.locator('dialog a[href^="#/alone/one/"]').click();
   await expect(button(page, en.arrange.fill)).toBeEnabled();
 }
 async function settingsInGame(page: Page): Promise<void> {
