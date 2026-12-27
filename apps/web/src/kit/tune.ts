@@ -5,16 +5,18 @@
 export const BEAT = 0.5;
 const note = (n: number) => 65.41 * 2 ** (n / 12); // 0 is a low C
 /** Four bars of four, one note a beat. */
-const LINE = [0, 3, 5, 6, 7, 10, 7, 3, 5, 8, 12, 8, 7, 5, 3, 2];
+export const LINE = [0, 3, 5, 6, 7, 10, 7, 3, 5, 8, 12, 8, 7, 5, 3, 2];
 /** Walks down through other chords, and back to the start. */
-const DOWN = [8, 12, 10, 8, 7, 10, 14, 10, 5, 8, 7, 5, 7, 5, 3, 2];
+export const DOWN = [8, 12, 10, 8, 7, 10, 14, 10, 5, 8, 7, 5, 7, 5, 3, 2];
 /** The line, but the second half climbs. */
-const UP = [0, 3, 5, 6, 7, 6, 5, 3, 5, 8, 12, 15, 14, 12, 10, 7];
+export const UP = [0, 3, 5, 6, 7, 6, 5, 3, 5, 8, 12, 15, 14, 12, 10, 7];
 /** One chord for each bar. */
-const HOME = [[3, 7, 10], [3, 7, 10], [5, 8, 12], [5, 8, 12]], AWAY = [[0, 3, 7], [2, 5, 10], [3, 8, 12], [2, 5, 10]];
+export const HOME = [[3, 7, 10], [3, 7, 10], [5, 8, 12], [5, 8, 12]];
+export const AWAY = [[0, 3, 7], [2, 5, 10], [3, 8, 12], [2, 5, 10]];
 /** Off the beat, but late: two thirds of the way. */
 const LATE = BEAT * 0.66;
 
+export type Band = ReturnType<typeof band>;
 /** The players. They add to `out`. In a `round`, what rings past the end goes on at the start, so it can go around for ever. */
 export function band(out: Float32Array, rate: number, round = false) {
   let seed = 11;
@@ -33,6 +35,17 @@ export function band(out: Float32Array, rate: number, round = false) {
     brush(at: number, loud: number, length: number) { let low = 0; add(at, length, (t) => { const n = noise(); low += (n - low) * 0.35; return loud * (n - low) * Math.exp(-t * (5 / length)); }); },
     drum(at: number, loud: number) { add(at, 0.25, (t) => loud * Math.exp(-t * 16) * Math.sin(6.2832 * (48 * t + 2.2 * (1 - Math.exp(-t * 30))))); },
     stab(at: number, notes: readonly number[], loud: number, length: number) { for (const n of notes) { const f = note(n + 24); add(at, length, (t) => loud * Math.exp(-t * (3.5 / length)) * (Math.sin(6.2832 * f * t) + 0.3 * Math.sin(12.566 * f * t) * Math.exp(-t * 5))); } },
+    /** An electric piano, soft: it comes in round, and a chord hangs for as long as it is held. */
+    keys(at: number, notes: readonly number[], loud: number, length: number) {
+      for (const n of notes) { const w = 6.2832 * note(n + 24); add(at, length, (t) => loud * Math.min(1, t * 70, (length - t) * 7) * Math.exp(-t * 0.9) * Math.sin(w * t + (0.25 + 0.7 * Math.exp(-t * 5)) * Math.sin(w * t))); }
+    },
+    /** A small wooden bar with a felt mallet. For a melody. */
+    mallet(at: number, n: number, loud: number, length: number) {
+      const w = 6.2832 * note(n + 24);
+      add(at, length, (t) => loud * Math.min(1, t * 200, (length - t) * 12) * (Math.exp(-t * 2.2) * Math.sin(w * t) + 0.22 * Math.exp(-t * 7) * Math.sin(2 * w * t) + 0.12 * Math.exp(-t * 28) * Math.sin(3.98 * w * t)));
+    },
+    /** A brush drawn over the skin: it swells and goes. */
+    swish(at: number, loud: number, length: number) { let low = 0, soft = 0; add(at, length, (t) => { const n = noise(); low += (n - low) * 0.25; soft += (n - low - soft) * 0.6; return loud * soft * Math.sin(Math.PI * t / length) ** 2; }); },
   };
 }
 
@@ -41,7 +54,7 @@ interface Verse { line: readonly number[]; chords: readonly (readonly number[])[
 export const VERSE: Verse = { line: LINE, chords: HOME, drum: true, brush: 1, stabs: [1, 6, 9, 14], edge: 0 };
 
 /** One beat, the `i`th of its verse. */
-export function playBeat(to: ReturnType<typeof band>, at: number, i: number, v: Verse = VERSE): void {
+export function playBeat(to: Band, at: number, i: number, v: Verse = VERSE): void {
   i %= 16;
   to.pluck(at, v.line[i]!, 0.42, 0.48, v.edge);
   if (i % 4 === 3) to.pluck(at + LATE, v.line[(i + 1) % 16]! - 1, 0.22, 0.16, v.edge);
