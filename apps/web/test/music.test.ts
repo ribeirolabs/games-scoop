@@ -3,11 +3,12 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 /** Sound and music together, on audio that only starts in a touch. What is heard is what is started and not stopped. */
 let allowed = false;
 const made: FakeAudio[] = [], workers: FakeWorker[] = [], tabs: FakeTabs[] = [];
-interface Source { loop: boolean; from: number; stopped: boolean; music: boolean; fade: Param }
+interface Source { loop: boolean; from: number; stopped: boolean; music: boolean; tune: string; at: number; fade: Param }
 class Param {
   value = 1; to = 1; log: number[] = [];
   setValueAtTime() {} exponentialRampToValueAtTime() {} cancelScheduledValues() {}
-  setTargetAtTime(to: number) { this.to = to; this.log.push(to); }
+  when = 0;
+  setTargetAtTime(to: number, when = 0) { this.to = to; this.when = when; this.log.push(to); }
 }
 class FakeAudio extends EventTarget {
   state = allowed ? 'running' : 'suspended'; currentTime = 0; sampleRate = 48000; destination = {}; sources: Source[] = [];
@@ -22,21 +23,28 @@ class FakeAudio extends EventTarget {
   createBiquadFilter() { return this.node(); }
   createBuffer() { return { getChannelData: () => new Float32Array(8) }; }
   createBufferSource() {
-    const source: Source = { loop: false, from: 0, stopped: false, music: false, fade: new Param() }, all = this.sources;
+    const source: Source = { loop: false, from: 0, stopped: false, music: false, tune: '', at: 0, fade: new Param() }, all = this.sources;
     return Object.assign(this.node(), source, {
       connect(to: { gain?: Param }) { if (to.gain) source.fade = to.gain; },
-      start(this: { loop: boolean; buffer?: unknown }, _: number, from = 0) { Object.assign(source, { loop: this.loop, from, music: this.buffer instanceof FakeBuffer }); all.push(source); },
+      start(this: { loop: boolean; buffer?: unknown }, at: number, from = 0) { const music = this.buffer instanceof FakeBuffer; Object.assign(source, { loop: this.loop, from, music, at, tune: music ? (this.buffer as FakeBuffer).tune : '' }); all.push(source); },
       stop() { source.stopped = true; },
     });
   }
 }
-class FakeBuffer { sampleRate: number; constructor(o: { sampleRate: number }) { this.sampleRate = o.sampleRate; } copyToChannel() {} }
+class FakeBuffer {
+  sampleRate: number; duration: number; tune = '';
+  constructor(o: { sampleRate: number; length: number }) { this.sampleRate = o.sampleRate; this.duration = o.length / o.sampleRate; }
+  copyToChannel(from: { tune: string }) { this.tune = from.tune; }
+}
 class FakeWorker {
-  onmessage: ((e: { data: Float32Array }) => void) | null = null; onerror: (() => void) | null = null; rate = 0; ended = false;
+  onmessage: ((e: { data: object }) => void) | null = null; onerror: (() => void) | null = null; rate = 0; tune = ''; ended = false;
   constructor() { workers.push(this); }
-  postMessage(rate: number) { this.rate = rate; }
+  postMessage(asked: { rate: number; tune: string }) { Object.assign(this, asked); }
   terminate() { this.ended = true; }
-  finish() { this.onmessage!({ data: { length: this.rate * 64 } as Float32Array }); }
+  finish() {
+    const rate = this.tune === 'lobby' ? 24000 : this.rate;
+    this.onmessage!({ data: { samples: { length: rate * 64, tune: this.tune }, rate, beat: 0.5 } });
+  }
 }
 class FakeTabs { onmessage: (() => void) | null = null; sent = 0; constructor() { tabs.push(this); } postMessage() { this.sent++; } }
 
@@ -71,7 +79,7 @@ beforeEach(() => {
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
-test('nothing before a touch, and nothing in the menus. The tune is made there, ready for the deal', async () => {
+test('nothing before a touch. The table’s tune is made by then, ready for the deal', async () => {
   const { playMusic } = await load();
   expect(made).toHaveLength(0);
   touch();
@@ -139,6 +147,8 @@ test('the switch works in the middle of a game, and it goes on where it was', as
   expect(playing()).toHaveLength(0);
   expect(made[0]!.state).toBe('running'); // for the card sounds
   changeSettings({ music: true });
+  expect(playing()).toHaveLength(0); // it was not kept
+  workers.at(-1)!.finish();
   expect(playing()).toHaveLength(1);
   expect(playing()[0]!.from).toBeCloseTo(6);
   changeSettings({ sound: false });
@@ -180,8 +190,9 @@ test('with both off there is no audio at all, on any device', async () => {
   expect(made).toHaveLength(1);
   changeSettings({ music: true });
   allowed = true; wake(); // the switch does this in the same tap
+  expect(workers).toHaveLength(2); // made again: with Music off it is not kept
+  workers[1]!.finish();
   expect(playing()).toHaveLength(1);
-  expect(workers).toHaveLength(1); // kept
 });
 
 test('silent when hidden, back when seen, where it was', async () => {
@@ -261,4 +272,156 @@ test('no worker, no music, and the game goes on', async () => {
   const { S } = await game();
   expect(playing()).toHaveLength(0);
   expect(() => S.drop()).not.toThrow();
+});
+
+/** The app is open, both tunes are ready, and nobody plays yet. */
+async function lobby(change: object = {}) {
+  const all = await load();
+  all.changeSettings(change);
+  const close = all.playLobby();
+  touch();
+  while (workers.some((w) => !w.ended)) workers.find((w) => !w.ended)!.finish();
+  return { ...all, close };
+}
+const tunes = () => playing().map((s) => s.tune);
+
+test('outside a game: silent until a touch, then the lobby’s tune, softly. It is made first, and the table’s after it', async () => {
+  const { playLobby } = await load();
+  playLobby();
+  expect(made).toHaveLength(0);
+  touch();
+  expect(workers.map((w) => w.tune)).toEqual(['lobby']);
+  workers[0]!.finish();
+  expect(tunes()).toEqual(['lobby']);
+  expect(workers.map((w) => w.tune)).toEqual(['lobby', 'table']);
+  workers[1]!.finish();
+  touch();
+  expect(tunes()).toEqual(['lobby']);
+  expect(started()).toBe(1);
+  expect(workers).toHaveLength(2);
+});
+
+test('into a game on the lobby’s next beat, and back to where the lobby was', async () => {
+  const { playMusic } = await lobby();
+  made[0]!.currentTime = 10.1;
+  const stop = playMusic(), [old, table] = playing();
+  expect(table).toMatchObject({ tune: 'table', from: 0 });
+  expect(table!.at).toBeCloseTo(10.5);
+  expect(table!.fade).toMatchObject({ to: 0.12, when: table!.at });
+  expect(old!.fade.to).toBe(0);
+  expect(old!.fade.when).toBeCloseTo(10.2); // out of the way by then
+  made[0]!.currentTime = 12;
+  vi.advanceTimersByTime(1900);
+  expect(tunes()).toEqual(['table']);
+  made[0]!.currentTime = 80;
+  stop();
+  expect(tunes()).toEqual(['table', 'lobby']);
+  expect(playing()[1]!.from).toBeCloseTo(12);
+  vi.advanceTimersByTime(1500);
+  expect(tunes()).toEqual(['lobby']);
+});
+
+test('with too little of the beat left it takes the one after', async () => {
+  const { playMusic } = await lobby();
+  made[0]!.currentTime = 10.4;
+  playMusic();
+  expect(playing()[1]!.at).toBeCloseTo(11);
+});
+
+test('in and out of a game faster than it fades', async () => {
+  const { playMusic } = await lobby();
+  for (let i = 0; i < 9; i++) playMusic()();
+  vi.advanceTimersByTime(5000);
+  expect(tunes()).toEqual(['lobby']);
+  expect(playing()[0]!.fade.to).toBe(0.12);
+  expect(started()).toBe(2);
+  playMusic();
+  vi.advanceTimersByTime(5000);
+  expect(tunes()).toEqual(['table']);
+  expect(playing()[0]!.fade.to).toBe(0.12);
+});
+
+test('dealt before the table’s tune is there: the lobby’s plays on until it is', async () => {
+  const { playMusic, playLobby } = await load();
+  playLobby();
+  touch();
+  workers[0]!.finish();
+  playMusic();
+  vi.advanceTimersByTime(5000);
+  expect(tunes()).toEqual(['lobby']);
+  workers[1]!.finish();
+  vi.advanceTimersByTime(5000);
+  expect(tunes()).toEqual(['table']);
+});
+
+test('if the table’s tune cannot be made, the lobby’s does not stay in the game', async () => {
+  const { playMusic, playLobby } = await load();
+  playLobby();
+  touch();
+  workers[0]!.finish();
+  playMusic();
+  workers[1]!.onerror!();
+  vi.advanceTimersByTime(5000);
+  expect(tunes()).toEqual([]);
+});
+
+test('a game opened by its link: the table’s tune first, and the lobby’s ready for later', async () => {
+  const { playMusic, playLobby } = await load();
+  const stop = playMusic();
+  playLobby();
+  touch();
+  expect(workers.map((w) => w.tune)).toEqual(['table']);
+  workers[0]!.finish();
+  expect(tunes()).toEqual(['table']);
+  expect(workers.map((w) => w.tune)).toEqual(['table', 'lobby']);
+  workers[1]!.finish();
+  expect(tunes()).toEqual(['table']);
+  stop();
+  vi.advanceTimersByTime(5000);
+  expect(tunes()).toEqual(['lobby']);
+});
+
+test('Music off in the lobby: nothing is made, and what was being made stops', async () => {
+  const { changeSettings } = await lobby({ music: false });
+  expect(workers).toHaveLength(0);
+  changeSettings({ music: true });
+  expect(workers.map((w) => w.ended)).toEqual([false]);
+  changeSettings({ music: false });
+  expect(workers.map((w) => w.ended)).toEqual([true]);
+  expect(playing()).toHaveLength(0);
+});
+
+test('an iPhone in the lobby with both off keeps its own audio, and after a lock it waits for a touch', async () => {
+  const session = onPhone();
+  const { changeSettings } = await lobby({ sound: false, music: false });
+  expect(session.type).toBe('auto');
+  expect(made).toHaveLength(0);
+  changeSettings({ music: true });
+  touch();
+  while (workers.some((w) => !w.ended)) workers.find((w) => !w.ended)!.finish();
+  expect(tunes()).toEqual(['lobby']);
+  show(false);
+  show(true);
+  expect(playing()).toHaveLength(0);
+  touch();
+  expect(tunes()).toEqual(['lobby']);
+});
+
+test('two windows in the lobby: only the one touched last', async () => {
+  await lobby();
+  tabs[0]!.onmessage!();
+  vi.advanceTimersByTime(300);
+  expect(playing()).toHaveLength(0);
+  touch();
+  expect(tunes()).toEqual(['lobby']);
+});
+
+test('what steps back in the deal stays back when the table’s tune comes in', async () => {
+  const { playMusic, S } = await lobby(), gains: Param[] = [], before = Param.prototype.setTargetAtTime;
+  vi.spyOn(Param.prototype, 'setTargetAtTime').mockImplementation(function (this: Param, to: number, when?: number) { if (!gains.includes(this)) gains.push(this); before.call(this, to, when); });
+  S.flip();
+  playMusic();
+  S.slam(false);
+  expect(gains[0]!.log).toEqual([0.6, 1, 0.12, 1]); // one for both tunes
+  vi.restoreAllMocks();
 });
