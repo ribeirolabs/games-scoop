@@ -1,4 +1,4 @@
-import { LOBBY, LOBBY_RATE, lobbyLoop } from './lobby/index.ts';
+import { LOBBY, LOBBY_RATE, lobbyLoop } from './lobby.ts';
 import { BEAT, loop } from './tune.ts';
 
 export type Tune = 'table' | 'lobby';

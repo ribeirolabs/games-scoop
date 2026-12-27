@@ -1,5 +1,5 @@
-import { AWAY, DOWN, HOME, LINE, UP } from '../tune.ts';
-import type { LobbyTune } from './tune.ts';
+import { AWAY, DOWN, HOME, LINE, UP } from '../../apps/web/src/kit/tune.ts';
+import type { LobbyTune } from '../../apps/web/src/kit/lobby.ts';
 
 const BEAT = 0.75;
 /** Four bars. `step`: a bass note every so many beats. `chords`: the beats of a bar on which one falls. */

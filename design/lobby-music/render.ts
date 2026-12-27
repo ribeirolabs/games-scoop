@@ -6,16 +6,14 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { bar } from '../../apps/web/src/kit/lobby/bar.ts';
-import { hum } from '../../apps/web/src/kit/lobby/hum.ts';
-import { lobbyLoop, LOBBY_RATE } from '../../apps/web/src/kit/lobby/index.ts';
-import { slow } from '../../apps/web/src/kit/lobby/slow.ts';
-import type { LobbyTune } from '../../apps/web/src/kit/lobby/tune.ts';
+import { LOBBY, lobbyLoop, LOBBY_RATE, type LobbyTune } from '../../apps/web/src/kit/lobby.ts';
 import { loop } from '../../apps/web/src/kit/tune.ts';
+import { slow } from './a-slow-hand.ts';
+import { bar } from './b-late-bar.ts';
 
 const RATE = 48000, here = import.meta.dirname, temp = mkdtempSync(join(tmpdir(), 'lobby-'));
 /** Name, tune, the beat to begin on, and how many before someone deals. */
-const PIECES: [string, LobbyTune, number, number][] = [['a-slow-hand', slow, 0, 36], ['b-late-bar', bar, 0, 42], ['c-something-to-hum', hum, 32, 56]];
+const PIECES: [string, LobbyTune, number, number][] = [['a-slow-hand', slow, 0, 36], ['b-late-bar', bar, 0, 42], ['c-something-to-hum', LOBBY, 32, 56]];
 /** The same for all, so that they compare as they would in the game. The game itself plays at 0.12. */
 const GAIN = 0.8;
 

@@ -1,5 +1,14 @@
-import { BEAT } from '../tune.ts';
-import type { LobbyTune } from './tune.ts';
+import { band, BEAT, type Band } from './tune.ts';
+
+/** Music for outside a game. Around for ever: `band` puts what rings past the end at the start. */
+export interface LobbyTune {
+  /** Seconds a beat takes. The table's tune comes in on one. */
+  beat: number;
+  beats: number;
+  /** Makes this one about 5 dB softer than the table's tune, and about the same on a phone's speaker, where the table's bass is mostly lost. */
+  gain: number;
+  play(to: Band): void;
+}
 
 type Bar = readonly [bass: number, fifth: number, chord: readonly number[]];
 const Cm: Bar = [0, 7, [3, 7, 10]], Fm: Bar = [5, 0, [3, 8, 12]], Ab: Bar = [8, 3, [3, 7, 12]], Gm: Bar = [7, 2, [2, 5, 10]], Eb: Bar = [3, -2, [2, 7, 10]];
@@ -19,8 +28,8 @@ const HIGHER: Tune = [
 /** Then eight bars without it, so that it is good to have back. */
 const MELODY = [...TUNE, ...AGAIN, ...HIGHER];
 
-/** Something to hum: a little melody over a lazy bass, at the table's own pace but half as busy. */
-export const hum: LobbyTune = {
+/** Something to hum: a little melody over a lazy bass, at the table's own pace but half as busy. Igor's pick of the three in design/lobby-music. */
+export const LOBBY: LobbyTune = {
   beat: BEAT, beats: BARS.length * 4, gain: 0.68,
   play(to) {
     BARS.forEach(([bass, fifth, chord], k) => {
@@ -34,3 +43,12 @@ export const hum: LobbyTune = {
     });
   },
 };
+
+/** Half of what audio usually has: enough for what these instruments give, and half the memory. */
+export const LOBBY_RATE = 24000;
+
+export function lobbyLoop(tune = LOBBY, rate = LOBBY_RATE): Float32Array<ArrayBuffer> {
+  const out = new Float32Array(Math.round(tune.beat * tune.beats * rate));
+  tune.play(band(out, rate, true));
+  return out.map((v) => v * tune.gain);
+}

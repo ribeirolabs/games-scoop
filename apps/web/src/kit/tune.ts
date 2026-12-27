@@ -26,6 +26,8 @@ export function band(out: Float32Array, rate: number, round = false) {
     for (let i = 0; i < length * rate && (round || start + i < out.length); i++) out[(start + i) % out.length]! += sound(i / rate) * Math.min(1, i / 60);
   };
   return {
+    /** For a sound of one's own: `design/lobby-music` has one. */
+    add, noise,
     /** `edge`: overtones, which are all a phone's speaker has to give of a low note. */
     pluck(at: number, n: number, loud: number, length = 0.48, edge = 0) {
       const f = note(n);
@@ -44,8 +46,6 @@ export function band(out: Float32Array, rate: number, round = false) {
       const w = 6.2832 * note(n + 24);
       add(at, length, (t) => loud * Math.min(1, t * 200, (length - t) * 12) * (Math.exp(-t * 2.2) * Math.sin(w * t) + 0.22 * Math.exp(-t * 7) * Math.sin(2 * w * t) + 0.12 * Math.exp(-t * 28) * Math.sin(3.98 * w * t)));
     },
-    /** A brush drawn over the skin: it swells and goes. */
-    swish(at: number, loud: number, length: number) { let low = 0, soft = 0; add(at, length, (t) => { const n = noise(); low += (n - low) * 0.25; soft += (n - low - soft) * 0.6; return loud * soft * Math.sin(Math.PI * t / length) ** 2; }); },
   };
 }
 

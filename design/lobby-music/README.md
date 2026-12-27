@@ -1,6 +1,8 @@
 # Music outside a game
 
-Three ideas to choose from, for home, choosing a game, the waiting room, Settings and How to play. Each file plays about 28 seconds of it, then someone deals and the table's tune comes in, as in the game.
+**Igor picked C, `c-something-to-hum`.** It is in the game: `apps/web/src/kit/lobby.ts`. A and B are kept here, with their code, and are not in the game.
+
+The three ideas, for home, choosing a game, the waiting room, Settings and How to play. Each file plays about 28 seconds of it, then someone deals and the table's tune comes in, as in the game.
 
 | | Idea | Pace | Who plays | Loop |
 |---|---|---|---|---|
@@ -8,7 +10,7 @@ Three ideas to choose from, for home, choosing a game, the waiting room, Setting
 | `b-late-bar` | A small bar, late: a slow waltz | 90 a minute, three to a bar | Bass, electric piano, brushes, a few notes on a soft mallet in the gaps | 64 s |
 | `c-something-to-hum` | A little melody over a lazy bass | 120 a minute, but half as busy as the table | Mallet melody, bass, soft chords, light brushes. The melody rests for the last 16 s | 64 s |
 
-All in C minor, like the table's tune and the sounds. Made in code (`apps/web/src/kit/lobby`), no files in the game, no samples.
+All in C minor, like the table's tune and the sounds. Made in code, no files in the game, no samples.
 
 **Into the deal:** the lobby drops away for a third of a second and the table's tune comes in on the lobby's next beat, from its top. In `c` both have the same pace, so the beat never changes. In `b` a bar lasts as long as one of the table's. In `a` it picks up speed. The deal itself waits for nothing.
 
