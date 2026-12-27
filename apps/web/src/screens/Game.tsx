@@ -25,7 +25,7 @@ import { countTable } from '../xp/store.ts';
 import { matchEarned, roundEarned } from '../xp/xp.ts';
 import { useTable } from './useTable.ts';
 
-/** From the deal to the last result. It plays on between hands. */
+/** The table's tune, from the deal to the last result. It plays on between hands. Everywhere else the lobby's does. */
 const useMusic = (playing: boolean) => useEffect(() => (playing ? playMusic() : undefined), [playing]);
 
 export function Solo({ mode, cards: asked }: { mode: Mode; cards: Cards | null }) {
