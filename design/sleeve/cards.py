@@ -89,9 +89,7 @@ def loose():
 
 def change():
     im, d = base('medium'); number(d, '3')
-    for cx, cy in ((13, 34), (28, 36), (21, 23)):  # three coins
-        d.ellipse((cx - 8, cy - 7, cx + 8, cy + 9), fill=INK); d.ellipse((cx - 7, cy - 5, cx + 7, cy + 8), fill=DARK); d.ellipse((cx - 7, cy - 6, cx + 7, cy + 6), fill=GOLD); d.ellipse((cx - 5, cy - 4, cx + 5, cy + 4), outline=LIT)
-        d.polygon([(cx, cy - 3), (cx + 2, cy), (cx, cy + 3), (cx - 2, cy)], fill=DARK)
+    for at in ((12, 7), (3, 24), (20, 23)): im.alpha_composite(turned(little((13, 19), 'heart'), -14), at)  # the loose card, three times
     swap(d, 16, 48); return im
 
 
