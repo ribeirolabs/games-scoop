@@ -94,13 +94,7 @@ def change():
 
 def sweep():
     im, d = base('rare'); number(d, '5')
-    for i in range(26): d.rectangle((32 - i // 2, 6 + i, 34 - i // 2, 6 + i), fill=WOOD); d.point((34 - i // 2, 6 + i), '#5a2c1c')
-    d.polygon([(16, 30), (24, 33), (23, 36), (14, 33)], fill=RED)
-    for i in range(12):
-        a, b = 12 - i // 2, 23 + i // 6
-        d.rectangle((a, 34 + i, b, 34 + i), fill=GOLD)
-        for x in range(a, b, 3): d.point((x, 34 + i), DARK)
-    im.alpha_composite(turned(little((9, 12), 'x'), 25), (24, 35)); im.alpha_composite(turned(little((8, 11), back=True), -35), (27, 23))
+    for at in ((8, 12), (19, 12), (2, 28), (13, 28), (24, 28)): im.alpha_composite(turned(little((11, 15), 'heart'), -14), at)  # five times
     swap(d, 16, 48); return im
 
 
